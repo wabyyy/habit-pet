@@ -35,11 +35,30 @@ revoke all privileges (id, user_id, entry_date, mood, content)
   on table public.journals from public, anon, authenticated;
 grant select, insert, update on table public.journals to authenticated;
 
--- Table and column grants inherited from other roles must also respect the boundary.
+-- Restrict direct sequence access without changing identity generation.
 do $$
 declare
   journal_table regclass := 'public.journals'::regclass;
+  identity_sequence regclass := pg_get_serial_sequence('public.journals', 'id')::regclass;
 begin
+  if identity_sequence is null or not exists (
+    select 1 from pg_attribute
+    where attrelid = journal_table and attname = 'id' and attidentity in ('a', 'd')
+      and not attisdropped
+  ) then
+    raise exception 'Expected an Identity Sequence for public.journals.id';
+  end if;
+
+  execute format(
+    'revoke usage, select, update on sequence %s from anon, authenticated',
+    identity_sequence
+  );
+  if has_sequence_privilege('anon', identity_sequence, 'USAGE, SELECT, UPDATE')
+     or has_sequence_privilege('authenticated', identity_sequence, 'USAGE, SELECT, UPDATE') then
+    raise exception 'Unexpected effective journals sequence privileges; review PUBLIC and inherited role grants';
+  end if;
+
+  -- Table and column grants inherited from other roles must also respect the boundary.
   if has_table_privilege('anon', journal_table, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
      or has_any_column_privilege('anon', journal_table, 'SELECT, INSERT, UPDATE, REFERENCES')
      or has_table_privilege('authenticated', journal_table, 'DELETE, TRUNCATE, REFERENCES, TRIGGER')
