@@ -1,5 +1,9 @@
 begin transaction read only;
 set local row_security = off;
+set local timezone = 'UTC';
+
+select transaction_timestamp() as captured_at_utc, current_database() as database_name,
+       current_user as audit_role, current_setting('server_version') as server_version;
 
 select table_name, column_name, data_type, udt_name, is_nullable,
        column_default, is_identity, identity_generation, character_maximum_length
@@ -32,19 +36,27 @@ where schemaname = 'public'
 order by tablename, policyname;
 
 select attname, attacl from pg_attribute
-where attrelid = 'public.journals'::regclass and attnum > 0 and not attisdropped;
+where attrelid = 'public.journals'::regclass and attnum > 0 and not attisdropped
+order by attnum;
 
 select role_name, privilege,
-       has_table_privilege(role_name, 'public.journals', privilege) as table_access
-from unnest(array['anon', 'authenticated']) as r(role_name)
+       has_table_privilege(role_name, 'public.journals', privilege) as table_access,
+       has_table_privilege(role_name, 'public.journals', privilege || ' WITH GRANT OPTION') as grant_option
+from unnest(array['anon', 'authenticated', 'postgres', 'service_role']) as r(role_name)
 cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE',
-                        'REFERENCES', 'TRIGGER']) as p(privilege);
+                        'REFERENCES', 'TRIGGER'] ||
+                  case when current_setting('server_version_num')::int >= 170000
+                       then array['MAINTAIN'] else array[]::text[] end) as p(privilege)
+order by role_name, privilege;
 
-select role_name, col, privilege,
-       has_column_privilege(role_name, 'public.journals', col, privilege) as column_access
-from unnest(array['anon', 'authenticated']) as r(role_name)
-cross join unnest(array['id', 'user_id', 'entry_date', 'mood', 'content']) as c(col)
-cross join unnest(array['SELECT', 'INSERT', 'UPDATE']) as p(privilege);
+select role_name, a.attname as column_name, privilege,
+       has_column_privilege(role_name, a.attrelid, a.attnum, privilege) as column_access,
+       has_column_privilege(role_name, a.attrelid, a.attnum, privilege || ' WITH GRANT OPTION') as grant_option
+from pg_attribute a
+cross join unnest(array['anon', 'authenticated', 'postgres', 'service_role']) as r(role_name)
+cross join unnest(array['SELECT', 'INSERT', 'UPDATE', 'REFERENCES']) as p(privilege)
+where a.attrelid = 'public.journals'::regclass and a.attnum > 0 and not a.attisdropped
+order by role_name, a.attnum, privilege;
 
 -- Grantee OID zero identifies an explicit PUBLIC grant.
 select acl.privilege_type, acl.is_grantable
@@ -69,11 +81,13 @@ where c.oid = pg_get_serial_sequence('public.journals', 'id')::regclass
   and acl.grantee = 0;
 
 select role_name, privilege,
-       has_sequence_privilege(role_name, c.oid, privilege) as sequence_access
+       has_sequence_privilege(role_name, c.oid, privilege) as sequence_access,
+       has_sequence_privilege(role_name, c.oid, privilege || ' WITH GRANT OPTION') as grant_option
 from pg_class c
-cross join unnest(array['anon', 'authenticated']) as r(role_name)
+cross join unnest(array['anon', 'authenticated', 'postgres', 'service_role']) as r(role_name)
 cross join unnest(array['USAGE', 'SELECT', 'UPDATE']) as p(privilege)
-where c.oid = pg_get_serial_sequence('public.journals', 'id')::regclass;
+where c.oid = pg_get_serial_sequence('public.journals', 'id')::regclass
+order by role_name, privilege;
 
 select count(*) as total_rows,
        count(*) filter (where user_id is null) as null_user_id,

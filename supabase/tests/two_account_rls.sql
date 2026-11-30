@@ -61,6 +61,19 @@ end
 $$;
 
 grant select on rls_fixture to authenticated;
+set local role anon;
+do $$
+begin
+  begin
+    perform id from public.journals limit 1;
+    raise exception 'Expected anonymous journal reads to fail with insufficient_privilege';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$$;
+reset role;
+
 set local role authenticated;
 do $$
 declare
@@ -92,8 +105,22 @@ begin
     insert into public.journals (user_id, entry_date, mood, content)
       values (actor.owner_id, available_date, 'test', 'Identity fixture')
       returning id into strict inserted_id;
-    if inserted_id is null then
-      raise exception 'Expected a generated journal ID for account %', actor.account;
+    if inserted_id is null or not exists (
+      select 1 from public.journals
+      where id = inserted_id and user_id = actor.owner_id
+        and entry_date = available_date and mood = 'test' and content = 'Identity fixture'
+    ) then
+      raise exception 'Expected a generated and readable journal for account %', actor.account;
+    end if;
+
+    update public.journals set mood = 'updated', content = 'Identity fixture updated'
+      where id = inserted_id;
+    get diagnostics actual = row_count;
+    if actual <> 1 or not exists (
+      select 1 from public.journals where id = inserted_id
+        and mood = 'updated' and content = 'Identity fixture updated'
+    ) then
+      raise exception 'Expected saved journal changes for account %', actor.account;
     end if;
 
     for fixture in select * from rls_fixture loop
@@ -112,7 +139,7 @@ begin
       if fixture.relation = 'journals' then
         expected := case when fixture.account = actor.account then 1 else 0 end;
         begin
-          update public.journals set mood = mood where id::text = fixture.row_id;
+          update public.journals set mood = 'isolation-test' where id::text = fixture.row_id;
           get diagnostics actual = row_count;
         exception when insufficient_privilege then
           actual := 0;
