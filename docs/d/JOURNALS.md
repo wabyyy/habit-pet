@@ -1,57 +1,21 @@
-# D 組日記 API 與 RLS 紀錄（2026/11/30–12/06）
+# D 組日記 API 與 RLS（2026/11/30–12/06）
 
-## 已確認的線上現況
+`frontend/src/services/journal-service.js` 接受共用的已登入 Supabase client。
 
-2026-11-30 使用 Supabase publishable key 與兩個一般測試帳號做唯讀盤點：
+- `listJournals({ from, to })` 依日期倒序列出本人日記，可選日期區間。
+- `createJournal({ entryDate, mood, content })` 從登入狀態取得 owner。
+- `updateJournal(id, { entryDate, mood, content })` 依 id 與目前使用者查找並修改。
 
-- `journals` 存在，欄位為 `id bigint`、`user_id uuid`、`entry_date date`、`mood text`、`content text`。
-- 兩個帳號查詢 `journals`、`habits`、`activity_logs` 均成功，當時各自可見 0 筆。
-- REST OpenAPI 現在要求 secret key，專案也未啟用 `pg_graphql`，所以一般帳號無法列出 constraint 與 policy 名稱。
-- 現有環境沒有 Dashboard 瀏覽器控制、Supabase access token、資料庫連線或 service role；因此不能宣稱已完成管理層級的 schema/policy 盤點或已套用 migration。
-
-沒有把密碼、secret key 或 service role 寫入 repository、指令輸出或文件。
-
-## Journal service
-
-`frontend/src/services/journal-service.js` 提供：
-
-- `listJournals({ from, to })`：依日期倒序讀取目前登入者的日記，可選日期區間。
-- `createJournal({ entryDate, mood, content })`：新增日記；`user_id` 永遠由登入 session 取得。
-- `updateJournal(id, { entryDate, mood, content })`：只修改目前登入者可見的日記。
-
-日期必須是有效 `YYYY-MM-DD`；心情去除前後空白後為 1–32 字元；內容為 1–5000 字元。前端 owner filter 是縱深防禦，真正的跨帳號邊界仍由 RLS 負責。
-
-## 待核准的線上變更
-
-Migration：`supabase/migrations/202611300001_d_journal_rls.sql`
-
-1. 鎖定並檢查既有 `journals`，不重建資料表。
-2. 保持 RLS 啟用，移除 journals 的舊 policies，避免任何舊 permissive policy 與新 policy 以 `OR` 合併而繞過限制。
-3. 將五個既有欄位設為 `NOT NULL`，加入 mood/content 長度 constraints。
-4. `anon` 無權限；`authenticated` 僅有 `SELECT/INSERT/UPDATE/DELETE`。
-5. 四個操作都使用 `auth.uid() = user_id`。DELETE 僅供 owner 清除自己的整合測試 fixture，應用 service 未暴露刪除功能。
-
-套用前需以管理連線執行 preflight，確認所有既有資料符合 NOT NULL 與長度規則，並保存當時的 policy 定義。若有不相容資料，應先停止而非強制修改資料。
+日期格式為 YYYY-MM-DD。心情與內容裁掉首尾空白後分別接受 1–32 和 1–5000 個字元。實際跨帳號保護由專案 RLS 提供。
 
 ## 測試
 
-本機測試：
+在 frontend 執行 `npm test`、`npm run check`、`npm run build`。HTTP 測試讀取本機測試環境。環境變數 `HABIT_PET_TEST_ENV` 可指定既有的本機 .env 路徑。
 
-```powershell
-cd frontend
-npm ci
-npm test
-npm run check
-npm run build
-```
+- `HABIT_PET_RLS_MODE=readonly` 時，`npm run test:rls` 只做雙向唯讀探測，跳過有資料的案例。
+- 有資料的 HTTP 測試使用 `HABIT_PET_RLS_FIXTURES` JSON。鍵為 journals、habits、activity_logs，各值為兩個字串 ID，依 A、B 排序。每方依指定 ID 查本人及對方的資料。對 activity_logs 如兩方都被禁止讀取，HTTP 案例會標為跳過，改由管理 SQL 確認實際資料存在及拒絕結果。
+- 用 `supabase/tests/two_account_rls.sql` 執行交易內實體 fixture 測試。以管理連線和 psql 執行並提供 `-v fixture_sql=/path/to/seed.sql`。seed 檔應依已確認的欄位、外鍵與活動類型，為兩個專用測試帳號各新增一筆 journals、habits、activity_logs。將六筆資料註冊進暫存表 `rls_fixture(relation, account, owner_id, row_id, owner_visible)`。若已確認 activity_logs 應拒絕所有用戶讀取，將該表兩筆的 owner_visible 設 false。seed 檔不得自行提交。腳本先用管理角色確認每筆資料及其 owner，再各別切換為 A 與 B 比對本人及跨帳號讀取，並直接驗證 journal 修改。測試交易最後回滾。自動流水號仍可能前進。
 
-線上 RLS 測試只從環境變數讀取兩個測試帳號，不接受 service role：
+線上已知與待確認項目見 [migration 審查](../../supabase/CHANGE_REVIEW_D.md)。
 
-```powershell
-$env:HABIT_PET_TEST_ENV = 'C:\safe\path\.env'
-npm run test:rls
-```
-
-測試會新增三篇未來日期的 journal fixture，驗證本人新增／讀取／修改與雙向跨帳號拒絕，最後由各 owner 刪除。`habits` 與 `activity_logs` 會驗證兩個帳號的可見資料全部屬於本人，並對另一帳號 ID 做雙向查詢；它不會修改這兩張表。
-
-若這兩張表沒有 fixture（2026-11-30 盤點時皆為 0 筆），測試只能確認當下查詢結果的隔離，不能取代由管理連線在 transaction 內 seed、驗證並 rollback 的資料承載測試。
+2026-11-30 測試結果。前端 28 項測試、語法檢查與建置通過。本機 PostgreSQL 合成資料驗證了不相容資料會擋下 migration、既有政策與權限保留、六筆 fixture 隔離、故意放寬 policy 時測試會失敗，以及回滾後資料清空。線上 HTTP 唯讀模式三項通過，三項有 fixture 的案例跳過。

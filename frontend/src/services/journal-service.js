@@ -26,9 +26,9 @@ export function normalizeJournal(input) {
     typeof input?.content === "string" ? input.content.trim() : "";
   if (!validDate(entryDate))
     throw new JournalError("VALIDATION_ERROR", "請選擇有效的日記日期。");
-  if (!mood || mood.length > 32)
+  if (!mood || [...mood].length > 32)
     throw new JournalError("VALIDATION_ERROR", "心情需要 1～32 個字元。");
-  if (!content || content.length > 5000)
+  if (!content || [...content].length > 5000)
     throw new JournalError("VALIDATION_ERROR", "日記內容需要 1～5000 個字元。");
   return { entryDate, mood, content };
 }

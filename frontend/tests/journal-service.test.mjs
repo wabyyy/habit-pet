@@ -102,6 +102,19 @@ test("maps database names without exposing user_id", () => {
   });
 });
 
+test("journal length counts Unicode code points like PostgreSQL", () => {
+  const input = {
+    entryDate: "2026-11-30",
+    mood: "🙂".repeat(32),
+    content: "內容",
+  };
+  assert.equal(normalizeJournal(input).mood, input.mood);
+  assert.throws(
+    () => normalizeJournal({ ...input, mood: input.mood + "🙂" }),
+    JournalError,
+  );
+});
+
 test("requires authentication before every query or write", async () => {
   const client = fake({ user: null });
   const service = createSupabaseJournalService(client);
