@@ -2,7 +2,7 @@ begin transaction read only;
 set local row_security = off;
 
 select table_name, column_name, data_type, udt_name, is_nullable,
-       column_default, is_identity, character_maximum_length
+       column_default, is_identity, identity_generation, character_maximum_length
 from information_schema.columns
 where table_schema = 'public'
   and table_name in ('journals', 'habits', 'activity_logs')
@@ -46,9 +46,33 @@ from unnest(array['anon', 'authenticated']) as r(role_name)
 cross join unnest(array['id', 'user_id', 'entry_date', 'mood', 'content']) as c(col)
 cross join unnest(array['SELECT', 'INSERT', 'UPDATE']) as p(privilege);
 
-select c.oid::regclass as id_sequence, c.relacl,
-       has_sequence_privilege('authenticated', c.oid, 'USAGE') as authenticated_usage
+-- Grantee OID zero identifies an explicit PUBLIC grant.
+select acl.privilege_type, acl.is_grantable
 from pg_class c
+cross join lateral aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) as acl
+where c.oid = 'public.journals'::regclass and acl.grantee = 0;
+
+select a.attname, acl.privilege_type, acl.is_grantable
+from pg_attribute a
+cross join lateral aclexplode(a.attacl) as acl
+where a.attrelid = 'public.journals'::regclass
+  and a.attnum > 0 and not a.attisdropped and acl.grantee = 0;
+
+select c.oid::regclass as id_sequence, c.relacl
+from pg_class c
+where c.oid = pg_get_serial_sequence('public.journals', 'id')::regclass;
+
+select acl.privilege_type, acl.is_grantable
+from pg_class c
+cross join lateral aclexplode(coalesce(c.relacl, acldefault('s', c.relowner))) as acl
+where c.oid = pg_get_serial_sequence('public.journals', 'id')::regclass
+  and acl.grantee = 0;
+
+select role_name, privilege,
+       has_sequence_privilege(role_name, c.oid, privilege) as sequence_access
+from pg_class c
+cross join unnest(array['anon', 'authenticated']) as r(role_name)
+cross join unnest(array['USAGE', 'SELECT', 'UPDATE']) as p(privilege)
 where c.oid = pg_get_serial_sequence('public.journals', 'id')::regclass;
 
 select count(*) as total_rows,

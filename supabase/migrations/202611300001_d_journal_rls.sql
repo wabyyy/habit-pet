@@ -1,4 +1,4 @@
--- Draft pending live catalog and data review. This file changes validation only.
+-- Draft based on the live journal inventory. Apply only after review.
 begin;
 set local lock_timeout = '5s';
 lock table public.journals in access exclusive mode;
@@ -24,13 +24,38 @@ end
 $$;
 
 alter table public.journals
-  alter column user_id set not null,
-  alter column entry_date set not null,
   alter column mood set not null,
-  alter column content set not null,
   add constraint journals_mood_length_valid
     check (char_length(btrim(mood, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF')) between 1 and 32),
   add constraint journals_content_length_valid
     check (char_length(btrim(content, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF')) between 1 and 5000);
+
+revoke all privileges on table public.journals from public, anon, authenticated;
+revoke all privileges (id, user_id, entry_date, mood, content)
+  on table public.journals from public, anon, authenticated;
+grant select, insert, update on table public.journals to authenticated;
+
+-- Table and column grants inherited from other roles must also respect the boundary.
+do $$
+declare
+  journal_table regclass := 'public.journals'::regclass;
+begin
+  if has_table_privilege('anon', journal_table, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+     or has_any_column_privilege('anon', journal_table, 'SELECT, INSERT, UPDATE, REFERENCES')
+     or has_table_privilege('authenticated', journal_table, 'DELETE, TRUNCATE, REFERENCES, TRIGGER')
+     or has_any_column_privilege('authenticated', journal_table, 'REFERENCES')
+     or has_table_privilege('authenticated', journal_table, 'SELECT WITH GRANT OPTION, INSERT WITH GRANT OPTION, UPDATE WITH GRANT OPTION')
+     or has_any_column_privilege('authenticated', journal_table, 'SELECT WITH GRANT OPTION, INSERT WITH GRANT OPTION, UPDATE WITH GRANT OPTION') then
+    raise exception 'Unexpected effective journals privileges; review inherited role grants';
+  end if;
+
+  if current_setting('server_version_num')::int >= 170000 then
+    if has_table_privilege('anon', journal_table, 'MAINTAIN')
+       or has_table_privilege('authenticated', journal_table, 'MAINTAIN') then
+      raise exception 'Unexpected effective journals MAINTAIN privilege';
+    end if;
+  end if;
+end
+$$;
 
 commit;
