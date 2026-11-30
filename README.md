@@ -52,6 +52,7 @@ git switch -c feat/your-name-habits
 | `frontend/scripts/`、`frontend/tests/`             | 開發、建置與測試                                    |
 | `docs/a/`                                          | A 的串接、同步、部署與安全檢查狀態                  |
 | `supabase/migrations/`                             | 已確認的資料庫變更紀錄，由 C／D 接續維護            |
+| `docs/d/JOURNALS.md`                               | D 組日記 API、RLS 盤點與整合測試說明                |
 
 使用 Node.js 22 或以上的支援版本：
 
