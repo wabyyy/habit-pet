@@ -1,12 +1,20 @@
 # D 組 journals migration 審查
 
-Draft PR。線上尚未套用，政策比對與資料相容性等待管理連線。
+Draft PR。已記錄線上資料相容性計數，完整管理盤點仍待確認。線上 migration 等待核准。
 
 ## 目前已知與待查
 
 兩個測試登入能讀取三張表的 API，2026-11-30 查詢各自可見 0 筆。唯讀欄位探測確認 journals 的 `id`、`user_id`、`entry_date`、`mood`、`content` 可查，錯誤訊息確認前三者為 bigint、uuid、date。mood 和 content 的精確型別與完整欄位清單仍需查 catalog。
 
-用 [唯讀 preflight](review/journals_preflight.sql) 確認欄位與預設值、PK/FK/unique/check、RLS 啟用與強制狀態、每條 policy 的角色/操作/USING/WITH CHECK、表與欄位的直接和有效 grants、ID sequence 使用權，以及全表空值和不合長度的筆數。查詢只回傳資料筆數與 metadata。若角色被 RLS 過濾，資料檢查會報錯。
+依使用者回報的 Supabase SQL Editor [唯讀 preflight](review/journals_preflight.sql) 最後一個查詢結果：
+
+- `total_rows = 0`
+- `null_user_id = 0`、`null_entry_date = 0`、`null_mood = 0`、`null_content = 0`
+- `invalid_mood = 0`、`invalid_content = 0`
+
+盤點當下 `public.journals` 為空，既有資料不會阻礙草案的 NOT NULL 或長度約束。實際套用時會在鎖內再次檢查，以涵蓋盤點後新增的資料。
+
+其餘查詢結果仍待提供。欄位型別、預設值及可空性、constraints 與索引、RLS 啟用與強制狀態、每條 policy 的角色／操作／USING／WITH CHECK、表與欄位的直接及有效 grants，以及 ID sequence 使用權皆待核對。
 
 ## Migration 差異與決策
 
