@@ -11,9 +11,12 @@ Draft PR。`670a457` 的 migration 設計已獲准進入套用準備，實際線
 | 資料 | 0 筆。四項 NULL 計數與兩項長度異常計數均為 0。 |
 | 欄位 | `id bigint NOT NULL`（Identity）、`user_id uuid NOT NULL`、`entry_date date NOT NULL`、`mood text` 可空、`content text NOT NULL`。 |
 | Constraints | `journals_pkey`、`journals_user_id_entry_date_key`、`journals_user_id_fkey`（指向 `profiles(id)`）。尚無 mood/content 長度約束。 |
-| RLS | `journals_select_own`、`journals_insert_own`、`journals_update_own` 對 authenticated 按 `auth.uid() = user_id` 限制。UPDATE 的 USING 與 WITH CHECK 均為本人條件。 |
+| RLS | 已啟用。`journals_select_own`、`journals_insert_own`、`journals_update_own` 對 authenticated 按 `auth.uid() = user_id` 限制。UPDATE 的 USING 與 WITH CHECK 均為本人條件。 |
 | 目前表權限 | anon 和 authenticated 均有 SELECT、INSERT、UPDATE、DELETE、TRUNCATE、REFERENCES、TRIGGER。 |
+| 欄位有效權限 | anon、authenticated 對 id、user_id、entry_date、mood、content 五欄的 SELECT、INSERT、UPDATE 均為 true，共 10 組角色／欄位結果。 |
+| PUBLIC 直接授權 | 表級 0 筆、欄位級 0 筆。 |
 | Identity Sequence ACL | anon、authenticated、postgres、service_role 各有 USAGE、SELECT、UPDATE 共 12 筆直接授權，皆為 `is_grantable = false`。盤點未見 PUBLIC 直接授權。 |
+| Identity Sequence 有效權限 | anon 與 authenticated 的 USAGE、SELECT、UPDATE 六項均為 true。 |
 
 更新後的 [唯讀 preflight](review/journals_preflight.sql) 會列出 PUBLIC 的表／欄位／序列 grants，並查兩個角色的有效序列 USAGE／SELECT／UPDATE。
 
@@ -44,4 +47,4 @@ Draft PR。`670a457` 的 migration 設計已獲准進入套用準備，實際線
 4. 用兩個專用測試帳號完成驗收。以單一管理交易建立測試 fixture，驗證匿名讀取遭拒、兩帳號各自新增／查閱／修改、自動取得 ID，以及 journals、habits、activity_logs 的雙向隔離。保存各項結果、退出狀態與清理結果。測試資料在交易回滾後消失，序列產生的號碼可能跳號。須使用已核對且無外部副作用的 seed 檔。
 5. PR #4 保持 Draft，記錄執行時間、測試成功／失敗結果，以及兩份完整證據的受限保存位置。任何測試失敗時停止後續操作，清理測試 fixture 後回報。若 migration 已提交，回報其狀態，等待決定是否另行回復 schema 或 ACL。
 
-目前線上驗收待執行。尚無本輪資料庫管理連線，無法重新確認結構、RLS 或 ACL，也尚未取得本輪完整的套用前快照。
+目前線上驗收待執行。上方是使用者回報的盤點基準。實際執行前須用已授權的管理連線重新唯讀核對最新狀態並保存完整快照。如有差異，停止並先回報。正式環境尚未取得執行授權。
