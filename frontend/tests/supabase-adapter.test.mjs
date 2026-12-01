@@ -73,7 +73,7 @@ test("database IDs, unit codes and timezone map to the A interface", () => {
   assert.equal(result.goal.target, 60);
   assert.equal(result.createdOn, "2026-11-23");
   assert.deepEqual(result.weekdays, [1, 5]);
-  assert.equal(result.todayProgress.value, 0);
+  assert.equal(result.todayProgress, null);
 });
 test("no login means no data query and no write", async () => {
   const c = fake({ user: false }),
@@ -128,5 +128,81 @@ test("reads filter the validated current user as well as relying on RLS", async 
   await s.listHabits();
   assert.ok(
     c.calls.some((c) => c.filter === "user_id" && c.value === "signed-in-user"),
+  );
+});
+
+test("cloud activity is explicitly unavailable without C API; no local fallback or fabricated progress", async () => {
+  const s = createSupabaseHabitService(fake());
+  assert.equal(s.activityReady, false);
+  assert.equal((await s.listHabits())[0].todayProgress, null);
+  await assert.rejects(
+    () => s.recordActivity({}),
+    (e) => e.code === "CLOUD_SETUP_PENDING",
+  );
+  await assert.rejects(
+    () => s.listActivities(),
+    (e) => e.code === "CLOUD_SETUP_PENDING",
+  );
+});
+test("injected C API supplies authoritative daily status and receives only allowed activity fields", async () => {
+  const calls = [];
+  const activityApi = {
+    async listDailyProgress() {
+      return [{ habitId: "7", value: 60, isCompleted: true }];
+    },
+    async listActivities() {
+      return [];
+    },
+    async recordActivity(input, options) {
+      calls.push({ input, options });
+      return { id: "101" };
+    },
+  };
+  const s = createSupabaseHabitService(fake(), { activityApi });
+  assert.equal((await s.listHabits())[0].todayProgress.isCompleted, true);
+  await s.recordActivity(
+    {
+      habitId: "7",
+      quantity: 35,
+      occurredAt: "2026-11-23T02:00:00Z",
+      user_id: "forged",
+      submittedAt: "forged",
+      food: 999,
+    },
+    { requestId: "same-retry" },
+  );
+  assert.deepEqual(Object.keys(calls[0].input).sort(), [
+    "habitId",
+    "notes",
+    "occurredAt",
+    "quantity",
+  ]);
+  assert.equal(calls[0].options.requestId, "same-retry");
+  assert.equal(calls[0].options.expectedRevision, 1);
+  const noAuth = createSupabaseHabitService(fake({ user: false }), {
+    activityApi,
+  });
+  await assert.rejects(
+    () => noAuth.recordActivity({}),
+    (e) => e.code === "UNAUTHENTICATED",
+  );
+  assert.equal(calls.length, 1);
+});
+test("incomplete or failed cloud status never becomes zero or a false completion", async () => {
+  const activityApi = {
+    listDailyProgress: async () => [],
+    listActivities: async () => [],
+    recordActivity: async () => ({}),
+  };
+  await assert.rejects(
+    () => createSupabaseHabitService(fake(), { activityApi }).listHabits(),
+    (e) => e.code === "CLOUD_ERROR",
+  );
+  activityApi.listDailyProgress = async () => {
+    throw Error("offline");
+  };
+  await assert.rejects(
+    () => createSupabaseHabitService(fake(), { activityApi }).listHabits(),
+    (e) => e.code === "CLOUD_ERROR" && !e.message.includes("offline"),
   );
 });

@@ -1,0 +1,21 @@
+import { illustration as art } from "../components/illustrations.js";
+import { escapeHTML as e } from "../utils/html.js";
+import { dateInZone } from "../domain/habits.js";
+import { formatActivityTime, sortActivities } from "../domain/activities.js";
+
+export function activityTimeline(activities, timezone) {
+  let previousDate;
+  return `<ol class="activity-timeline">${sortActivities(activities)
+    .map((a) => {
+      const newDate = previousDate !== a.habitDate;
+      previousDate = a.habitDate;
+      const backfilled =
+        dateInZone(new Date(a.submittedAt), timezone) !== a.habitDate;
+      return `<li class="timeline-entry">${newDate ? `<div class="timeline-date">${art("calendar")}<span>${e(a.habitDate.replaceAll("-", " / "))}</span></div>` : ""}<div class="timeline-event"><div class="timeline-time"><time datetime="${e(a.occurredAt)}">${formatActivityTime(a.occurredAt, timezone)}</time><span>實際活動</span></div><article class="activity-card"><span class="habit-art ${e(a.iconId)}">${art(a.iconId)}</span><div class="activity-details"><h3>${e(a.name)}</h3><p class="activity-amount">${a.goalType === "check" ? "完成一次小約定" : `${e(a.quantity)} ${e(a.unitLabel)}`}${backfilled ? '<span class="backfill-tag">補登</span>' : ""}</p>${a.notes ? `<p class="activity-notes">${e(a.notes)}</p>` : ""}<p class="submitted-time">送出時間 <time datetime="${e(a.submittedAt)}">${formatActivityTime(a.submittedAt, timezone, true)}</time></p></div><span class="activity-saved" aria-label="已記錄">${art("check")}</span></article></div></li>`;
+    })
+    .join("")}</ol>`;
+}
+export function createActivitiesPage({ state, timezone, activityReady }) {
+  return () =>
+    `<section class="activity-page"><div class="activity-toolbar"><div class="history-filter" role="group" aria-label="活動日期範圍"><button class="filter-button ${!state.allActivities ? "selected" : ""}" data-action="history-day" aria-pressed="${!state.allActivities}">指定日期</button><button class="filter-button ${state.allActivities ? "selected" : ""}" data-action="history-all" aria-pressed="${state.allActivities}">全部紀錄</button></div><label class="history-date">${art("calendar")}<span class="sr-only">活動日期</span><input name="historyDate" aria-label="活動日期" type="date" value="${e(state.date)}" ${state.allActivities ? "disabled" : ""}></label></div><p class="timeline-intro">${art("clock")}依實際活動時間排列，最近的在上面。<span>時區 ${e(timezone)}</span></p>${!activityReady ? `<div class="empty-card"><h2>活動功能正在接通中</h2><p>雲端活動介面完成後，就能在這裡查看紀錄。</p></div>` : state.activityError ? `<div class="empty-card error-card"><p role="alert">${e(state.activityError.message)}</p><button class="button secondary" data-action="reload">重新讀取</button></div>` : state.activities.length ? activityTimeline(state.activities, timezone) : `<div class="empty-card activity-empty"><span class="empty-art">${art("book")}</span><h2>這裡，等著收下你的小小努力。</h2><p>${state.allActivities ? "完成第一個小約定，就把它記下來吧。" : "這天還沒有活動紀錄，也可以補登已完成的事。"}</p><button class="button secondary" data-action="record">${art("plus")}記錄活動</button></div>`}</section>`;
+}

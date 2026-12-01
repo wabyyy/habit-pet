@@ -128,10 +128,18 @@ test("normalization strips extra client properties and deduplicates weekdays", (
   assert.ok(!("user_id" in clean));
   assert.ok(!("food" in clean));
 });
-test("changing units does not relabel sample minutes as pages", async () => {
+test("changing units does not relabel recorded minutes as pages", async () => {
   const s = createLocalHabitService({ storage: memory(), now: clock });
   const read = (await s.listHabits()).find((h) => h.id === "demo-read");
-  assert.equal(read.todayProgress.value, 25);
+  await s.recordActivity({
+    habitId: read.id,
+    quantity: 25,
+    occurredAt: clock().toISOString(),
+  });
+  assert.equal(
+    (await s.listHabits()).find((h) => h.id === read.id).todayProgress.value,
+    25,
+  );
   await s.updateHabit(
     read.id,
     { ...read, goal: { type: "quantity", target: 10, unitId: "page" } },

@@ -16,3 +16,9 @@ user_consents 目前有本人查閱政策，尚無同意紀錄；B／D 仍須確
 - https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable
 - https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable
 - https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
+
+## 2026/12/02｜A 本機活動與打卡
+
+本週未修改遠端資料表、RPC、RLS、Auth 或金鑰。活動畫面與本機儲存完成，雲端入口需注入 C 的 ActivityApi 才可提交。API 缺少、每日狀態缺漏、網路或權限錯誤不會靜默切成本機，也不會顯示假成功。新增的文字內容透過 escapeHTML／textContent 呈現；本機驗證正數、精度、實際時間、排程與習慣版本，測過失敗寫入及重複送出。
+
+這些前端檢查不能取代 C 的所有權、原子交易、去重、伺服器時間與 RLS。真實雙帳號雲端活動驗收尚未進行，不宣稱系統沒有任何漏洞。對接項目與驗收見 WEEK3_INTEGRATION.md。

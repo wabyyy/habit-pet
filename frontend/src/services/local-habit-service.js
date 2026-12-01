@@ -6,6 +6,11 @@ import {
   scheduledOn,
   HabitError,
 } from "../domain/habits.js";
+import {
+  normalizeActivity,
+  dailyProgress,
+  sortActivities,
+} from "../domain/activities.js";
 const KEY = "slow-days:a-week2:v1";
 const copy = (v) => structuredClone(v);
 function initial(today) {
@@ -23,7 +28,7 @@ function initial(today) {
     revision: 1,
   });
   return {
-    version: 1,
+    version: 2,
     revision: 1,
     requests: [],
     habits: [
@@ -40,16 +45,7 @@ function initial(today) {
         type: "check",
       }),
     ],
-    sampleProgress: [
-      { habitId: "demo-water", date: today, value: 1, goalType: "check" },
-      {
-        habitId: "demo-read",
-        date: today,
-        value: 25,
-        goalType: "quantity",
-        unitId: "minute",
-      },
-    ],
+    activities: [],
   };
 }
 export function createLocalHabitService({
@@ -72,12 +68,15 @@ export function createLocalHabitService({
       write(s);
       return s;
     }
+    let s;
     try {
-      const s = JSON.parse(raw);
+      s = JSON.parse(raw);
       if (
-        s.version !== 1 ||
+        ![1, 2].includes(s.version) ||
         !Array.isArray(s.habits) ||
-        !Array.isArray(s.sampleProgress) ||
+        (s.version === 1
+          ? !Array.isArray(s.sampleProgress)
+          : !Array.isArray(s.activities)) ||
         !Array.isArray(s.requests)
       )
         throw Error();
@@ -90,13 +89,34 @@ export function createLocalHabitService({
         )
           throw Error();
       }
-      return s;
+      if (
+        s.version === 2 &&
+        s.activities.some(
+          (a) =>
+            typeof a.id !== "string" ||
+            typeof a.habitId !== "string" ||
+            !Number.isFinite(a.quantity) ||
+            a.quantity <= 0 ||
+            !Number.isFinite(Date.parse(a.occurredAt)) ||
+            !Number.isFinite(Date.parse(a.submittedAt)) ||
+            !["check", "quantity"].includes(a.goalType) ||
+            typeof a.habitDate !== "string",
+        )
+      )
+        throw Error();
     } catch {
       throw new HabitError(
         "STORAGE_INVALID",
         "這份本機草稿暫時讀不到，請保留資料並聯絡組員協助。",
       );
     }
+    if (s.version === 1) {
+      // sampleProgress 僅為舊畫面示意，不能當成使用者活動。
+      s = { ...s, version: 2, activities: [] };
+      delete s.sampleProgress;
+      write(s);
+    }
+    return s;
   }
   function write(s) {
     try {
@@ -110,6 +130,8 @@ export function createLocalHabitService({
   }
   return {
     mode: "local",
+    activityReady: true,
+    timezone: zone,
     storageKey: KEY,
     async listUnits() {
       return copy(UNITS);
@@ -122,25 +144,76 @@ export function createLocalHabitService({
       return s.habits
         .filter((h) => !scheduledOnly || scheduledOn(h, date))
         .map((h) => {
-          const value = s.sampleProgress
-            .filter(
-              (p) =>
-                p.habitId === h.id &&
-                p.date === date &&
-                p.goalType === h.goal.type &&
-                (h.goal.type === "check" || p.unitId === h.goal.unitId),
-            )
-            .reduce((v, p) => v + p.value, 0);
           return {
             ...copy(h),
-            todayProgress: {
-              date,
-              value,
-              isCompleted:
-                h.goal.type === "check" ? value >= 1 : value >= h.goal.target,
-            },
+            todayProgress: dailyProgress(h, s.activities, date),
           };
         });
+    },
+    async listActivities({ date } = {}) {
+      return copy(
+        sortActivities(
+          read().activities.filter((a) => !date || a.habitDate === date),
+        ),
+      );
+    },
+    async recordActivity(input, { requestId, expectedRevision } = {}) {
+      const s = read();
+      const prior =
+        requestId && s.activities.find((a) => a.requestId === requestId);
+      if (prior) {
+        if (
+          String(input.habitId) !== prior.habitId ||
+          (prior.goalType === "quantity" &&
+            input.quantity !== prior.quantity) ||
+          new Date(input.occurredAt).toISOString() !== prior.occurredAt ||
+          (input.notes || "").trim() !== prior.notes
+        )
+          throw new HabitError(
+            "REQUEST_CONFLICT",
+            "這次送出內容已變更，請關閉後重新開啟表單。",
+          );
+        return copy(prior);
+      }
+      const h = s.habits.find((h) => h.id === input.habitId);
+      if (
+        h &&
+        expectedRevision !== undefined &&
+        h.revision !== expectedRevision
+      )
+        throw new HabitError(
+          "CONFLICT",
+          "這個習慣的設定已改變，請關閉表單並重新整理後再記錄。",
+        );
+      const at = now();
+      const safe = normalizeActivity(input, h, { now: at, timezone: zone });
+      const duplicate =
+        h.goal.type === "check" &&
+        s.activities.find(
+          (a) =>
+            a.habitId === h.id &&
+            a.habitDate === safe.habitDate &&
+            a.goalType === "check",
+        );
+      if (duplicate) return copy(duplicate);
+      const activity = {
+        id: newId(),
+        ...safe,
+        name: h.name,
+        iconId: h.iconId,
+        goalType: h.goal.type,
+        unitId: h.goal.type === "check" ? "count" : h.goal.unitId,
+        unitLabel:
+          h.goal.type === "check"
+            ? "次"
+            : UNITS.find((u) => u.id === h.goal.unitId).label,
+        submittedAt: at.toISOString(),
+        requestId: requestId || newId(),
+      };
+      s.activities.push(activity);
+      s.revision++;
+      write(s);
+      return copy(activity);
     },
     async createHabit(input, { requestId } = {}) {
       const normalized = normalizeHabit(input);
