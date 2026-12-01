@@ -86,11 +86,19 @@ try {
     await row("給自己一杯水").locator(".completion-mark").isDisabled(),
     true,
   );
+  await row("讓背部好好動一動").locator(".completion-mark").click();
+  await page.getByRole("button", { name: "完成並打勾", exact: true }).click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal(
+    await page.locator("[data-history-count]").textContent(),
+    "最近 3 筆／共 4 筆",
+  );
+  assert.equal(await page.locator(".today-history .activity-card").count(), 3);
   await page.locator(".nav-link[data-view=activities]:visible").click();
   await page.locator(".activity-page .activity-card").first().waitFor();
-  assert.equal(await page.locator(".activity-page .activity-card").count(), 3);
+  assert.equal(await page.locator(".activity-page .activity-card").count(), 4);
   assert.match(
-    await page.locator(".activity-page .activity-card").nth(1).textContent(),
+    await page.locator(".activity-page .activity-card").nth(2).textContent(),
     /35 分鐘/,
   );
   assert.match(
@@ -124,10 +132,14 @@ try {
   await page.getByRole("button", { name: "全部紀錄", exact: true }).click();
   await page.waitForFunction(
     () =>
-      document.querySelectorAll(".activity-page .activity-card").length === 4,
+      document.querySelectorAll(".activity-page .activity-card").length === 5,
   );
   await page.locator(".nav-link[data-view=today]:visible").click();
   await page.getByRole("button", { name: "今天", exact: true }).click();
+  assert.equal(
+    await page.locator("[data-history-count]").textContent(),
+    "最近 3 筆／共 4 筆",
+  );
   await row("讀一點喜歡的書").locator(".completion-mark").click();
   await page.locator("[name=quantity]").fill("-1");
   await page.getByRole("button", { name: "記下這次努力", exact: true }).click();

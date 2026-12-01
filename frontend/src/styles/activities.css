@@ -493,3 +493,10 @@
   outline: 2px solid #a7b58d;
   border-color: transparent;
 }
+
+.history-count {
+  margin: 6px 0 0 30px;
+  font-size: 0.72rem;
+  line-height: 1.8;
+  color: var(--muted);
+}

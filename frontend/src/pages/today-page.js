@@ -1,3 +1,4 @@
+import { sortActivities } from "../domain/activities.js";
 import { activityTimeline } from "./activities-page.js";
 import { illustration as art, sleepyCat } from "../components/illustrations.js";
 import { escapeHTML as e, weekdayText } from "../utils/html.js";
@@ -31,6 +32,10 @@ export function createTodayPage({
     ).join("")}</div></section>`;
   }
   function todayView() {
+    const dayActivities = sortActivities(
+      (state.activities || []).filter((a) => a.habitDate === state.date),
+    );
+    const recentActivities = dayActivities.slice(0, 3);
     const habits = state.habits.filter((h) => scheduledOn(h, state.date)),
       done = habits.filter((h) => h.todayProgress?.isCompleted).length,
       pct = habits.length ? Math.round((done / habits.length) * 100) : 0;
@@ -41,7 +46,7 @@ export function createTodayPage({
       },
     ).join(
       "",
-    )}</div><section class="today-history"><div class="section-heading"><h2>${art("clock")}這天的小腳印</h2><button class="text-button" data-view="activities">查看活動紀錄 ${art("arrow", "forward-arrow")}</button></div>${state.activityError ? '<p class="history-placeholder">活動暫時沒讀到，請到活動紀錄重新讀取。</p>' : state.activities?.some((a) => a.habitDate === state.date) ? activityTimeline(state.activities.filter((a) => a.habitDate === state.date).slice(0, 3), timezone) : '<p class="history-placeholder">記下一次努力，就會在這裡留下小腳印。</p>'}</section></section><aside class="daily-aside"><section class="small-note"><div class="note-illustration">${art("book")}${art("cup")}</div><span class="eyebrow">LITTLE REMINDER</span><h2>把想做的事，<br>放進日常裡。</h2><p>讓習慣有一個適合的時段，<br>也給自己一點彈性。</p><button class="button secondary" data-view="settings">${art("grid")}整理我的習慣</button></section><div class="daily-note"><span>慢慢來的小練習</span><p>先從一件簡單的小事開始，<br>不必一次改變所有事情。</p>${art("plant")}</div></aside></div>`;
+    )}</div><section class="today-history"><div class="section-heading"><div class="history-heading-copy"><h2>${art("clock")}這天的小腳印</h2>${state.activityReady !== false && !state.activityError ? `<p class="history-count" data-history-count>最近 ${recentActivities.length} 筆／共 ${dayActivities.length} 筆</p>` : ""}</div><button class="text-button" data-view="activities">查看活動紀錄 ${art("arrow", "forward-arrow")}</button></div>${state.activityError ? '<p class="history-placeholder">活動暫時沒讀到，請到活動紀錄重新讀取。</p>' : dayActivities.length ? activityTimeline(recentActivities, timezone) : '<p class="history-placeholder">記下一次努力，就會在這裡留下小腳印。</p>'}</section></section><aside class="daily-aside"><section class="small-note"><div class="note-illustration">${art("book")}${art("cup")}</div><span class="eyebrow">LITTLE REMINDER</span><h2>把想做的事，<br>放進日常裡。</h2><p>讓習慣有一個適合的時段，<br>也給自己一點彈性。</p><button class="button secondary" data-view="settings">${art("grid")}整理我的習慣</button></section><div class="daily-note"><span>慢慢來的小練習</span><p>先從一件簡單的小事開始，<br>不必一次改變所有事情。</p>${art("plant")}</div></aside></div>`;
   }
 
   return todayView;
