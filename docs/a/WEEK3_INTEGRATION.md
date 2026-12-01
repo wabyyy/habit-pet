@@ -11,9 +11,10 @@ A 已完成兩種目標的活動輸入、每日進度、達標顯示、補登與
 1. 今日習慣保留早上、中午、晚上。點習慣名稱或右側圓鈕，開啟活動表單。
 2. 勾選型：確認實際活動時間，按「完成並打勾」。同一習慣、同一天只記一次。
 3. 數量型：輸入這次的量，例如 25 分鐘，下一次再記 35 分鐘，即為 60/60；超過目標仍保留實際量。
-4. 實際時間可補登到習慣建立後、符合排程的日期，不接受未來活動。本週沒有計時器或預約開始時間。
+4. 實際活動時間明確定義為「實際完成時間」。分鐘型（minute／min）的開始時刻 = occurredAt − quantity 分鐘，同一習慣的兩段時段不可重疊，首尾相接允許。檢查涵蓋完成日期不同但時段跨午夜的紀錄；其他習慣、頁數、次數與勾選型不套用。表單與時間軸會顯示推算時段，兩筆送出時間仍可以相同。實際時間可補登到習慣建立後、符合排程的日期，不接受未來活動。本週沒有計時器或預約開始時間。
 5. 首頁「這天的小腳印」僅顯示所選日期按實際時間排序的最近 3 筆，旁邊標示「最近 N 筆／共 M 筆」；點查看活動紀錄可看完整資料。活動頁可看指定日期／全部紀錄，以實際時間由新到舊排序。每筆另列送出時間，跨日補登會標記「補登」。
-6. 本週不提供活動修改、取消、飼料獎勵、累積連續天數或日記。
+6. 頁尾的「重設本機測試資料」只覆寫這個網站來源的 slow-days:a-week2:v1，恢復 4 個示範習慣與 0 筆活動，並更換習慣 ID 避免舊分頁表單寫回；不清除其他 localStorage、Supabase 帳號或日記。?reset=week3-overlap 只開啟同一個重設視窗，需按「恢復示範資料」才會重設，之後重新整理不會自動再重設。
+7. 本週不提供活動修改、取消、飼料獎勵、累積連續天數或日記。
 
 ## 檔案分工
 
@@ -58,6 +59,14 @@ activityApi 的方法由 C 包裝自己的 RPC／端點；A 沒有預設或猜�
 
 雲端的數量與達標結果以 C 回傳為準；A 不在瀏覽器替雲端推算達標或發飼料。沒有 activityApi 時，todayProgress 為 null、畫面顯示「暫未開放」，不虛構 0/60。缺漏狀態或查詢失敗會顯示錯誤。
 
+### 分鐘型時段一致性（C 寫入端需同步實作）
+
+occurredAt 是這筆活動的實際完成時刻。只針對同一登入使用者、同一 habitId 的有效 quantity 紀錄，且 unit 為 minute／min 時檢查：start = occurredAt − quantity × 60 秒，end = occurredAt。與既有紀錄有 start < existingEnd 且 end > existingStart 時，丟 HabitError('ACTIVITY_OVERLAP', 安全的中文說明, 'occurredAt') 並拒絕寫入；前後相接允許。請跨完成日期查詢，避免跨午夜漏檢。頁數／次數、不同習慣及勾選型不受影響。
+
+本機已完成上述規則，失敗不寫入，也不增加進度。雲端目前仍待 C API；C 必須在自己的資料庫寫入交易中，按習慣序列化／鎖定後檢查並儲存，不能只先 SELECT 再分開 INSERT。先處理同一 requestId 的成功重試，再檢查新活動，避免把重試當成與自己重疊。A 的雲端 adapter 保留 requestId，將 C 回傳的 HabitError 顯示在表單；不額外用過期列表擋住成功重試，也不宣稱已有伺服器端保護。本次未改 SQL、RPC 或 RLS。
+
+目前仍是手動輸入分鐘數與完成時間，沒有啟動／停止計時器。新的規則不會自動猜測、改寫或刪掉舊紀錄。要清除本機舊測試資料，可使用上方重設入口。完整計時器與可編輯的開始／結束欄位仍待小組另排。
+
 ### recordActivity(input, { requestId, expectedRevision })
 
 ```json
@@ -98,7 +107,7 @@ C 需在單一後端交易中驗證 auth.uid()、習慣所有權、版本與排�
 
 ### 錯誤
 
-可丟 HabitError，包含安全的繁體中文 message、code 與可選 field（habitId、quantity、occurredAt、notes）。例如 CONFLICT、INVALID_QUANTITY、FUTURE_ACTIVITY、NOT_SCHEDULED、REQUEST_CONFLICT、UNAUTHENTICATED。其餘錯誤轉為一般雲端失敗提示；不要把 SQL、金鑰、個資或完整內部回應直接放入 message。
+可丟 HabitError，包含安全的繁體中文 message、code 與可選 field（habitId、quantity、occurredAt、notes）。例如 CONFLICT、INVALID_QUANTITY、FUTURE_ACTIVITY、NOT_SCHEDULED、ACTIVITY_OVERLAP、REQUEST_CONFLICT、UNAUTHENTICATED。其餘錯誤轉為一般雲端失敗提示；不要把 SQL、金鑰、個資或完整內部回應直接放入 message。
 
 ## 本機與歷史規則
 

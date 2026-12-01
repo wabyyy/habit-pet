@@ -138,12 +138,62 @@ export function formatActivityTime(
   iso,
   timezone = "Asia/Taipei",
   full = false,
+  precision = "minute",
 ) {
   return new Intl.DateTimeFormat("zh-TW", {
     timeZone: timezone,
     ...(full ? { year: "numeric", month: "2-digit", day: "2-digit" } : {}),
     hour: "2-digit",
     minute: "2-digit",
+    ...(precision !== "minute" ? { second: "2-digit" } : {}),
+    ...(precision === "millisecond" ? { fractionalSecondDigits: 3 } : {}),
     hourCycle: "h23",
   }).format(new Date(iso));
+}
+
+/** 分鐘型紀錄以 occurredAt 表示完成時刻；採 [開始, 結束)，首尾相接不重疊。 */
+export function activityInterval(activity) {
+  if (
+    activity?.goalType !== "quantity" ||
+    !["minute", "min"].includes(activity.unitId)
+  )
+    return null;
+  const end = Date.parse(activity.occurredAt);
+  const duration = Math.round(activity.quantity * 60000);
+  if (!Number.isFinite(end) || !Number.isFinite(duration) || duration <= 0)
+    return null;
+  return { start: end - duration, end };
+}
+export function assertNoActivityOverlap(candidate, activities) {
+  const range = activityInterval(candidate);
+  if (!range) return;
+  const conflicting = activities.find((a) => {
+    if (
+      a.habitId !== candidate.habitId ||
+      (candidate.id && a.id === candidate.id)
+    )
+      return false;
+    const prior = activityInterval(a);
+    return prior && range.start < prior.end && range.end > prior.start;
+  });
+  if (conflicting)
+    throw new HabitError(
+      "ACTIVITY_OVERLAP",
+      "這段時間與同一習慣的既有紀錄重疊。請確認分鐘數及實際完成時間。",
+      "occurredAt",
+    );
+}
+export function formatActivityInterval(activity, timezone = "Asia/Taipei") {
+  const range = activityInterval(activity);
+  if (!range) return "";
+  const start = new Date(range.start),
+    end = new Date(range.end);
+  const crossDate = dateInZone(start, timezone) !== dateInZone(end, timezone);
+  const precision =
+    range.start % 1000 || range.end % 1000
+      ? "millisecond"
+      : range.start % 60000 || range.end % 60000
+        ? "second"
+        : "minute";
+  return `${formatActivityTime(start, timezone, crossDate, precision)}–${formatActivityTime(end, timezone, crossDate, precision)}`;
 }

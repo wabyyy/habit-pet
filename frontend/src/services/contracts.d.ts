@@ -31,6 +31,8 @@ export interface HabitService {
   storageKey?: string;
   timezone?: string;
   activityReady?: boolean;
+  /** 僅本機測試服務提供，不得接到雲端資料刪除。 */
+  resetDemoData?(): Promise<void>;
   listActivities(options?: { date?: string }): Promise<Activity[]>;
   recordActivity(
     input: ActivityInput,
@@ -60,6 +62,7 @@ export interface MountOptions {
 export interface ActivityInput {
   habitId: string;
   quantity: number;
+  /** 活動實際完成時刻；分鐘型以此減 quantity 推算開始。 */
   occurredAt: string;
   notes?: string;
 }

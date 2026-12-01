@@ -8,13 +8,14 @@ import {
 } from "../domain/habits.js";
 import {
   normalizeActivity,
+  assertNoActivityOverlap,
   dailyProgress,
   sortActivities,
 } from "../domain/activities.js";
 const KEY = "slow-days:a-week2:v1";
 const copy = (v) => structuredClone(v);
-function initial(today) {
-  const now = new Date().toISOString();
+function initial(today, at = new Date()) {
+  const now = at.toISOString();
   const make = (id, name, period, iconId, goal) => ({
     id,
     name,
@@ -64,7 +65,8 @@ export function createLocalHabitService({
       );
     }
     if (raw === null) {
-      const s = initial(dateInZone(now(), zone));
+      const at = now();
+      const s = initial(dateInZone(at, zone), at);
       write(s);
       return s;
     }
@@ -133,6 +135,13 @@ export function createLocalHabitService({
     activityReady: true,
     timezone: zone,
     storageKey: KEY,
+    async resetDemoData() {
+      const at = now();
+      const fresh = initial(dateInZone(at, zone), at);
+      // 更換 ID，讓其他分頁開著的舊表單無法覆寫重設後的示範習慣。
+      fresh.habits = fresh.habits.map((h) => ({ ...h, id: newId() }));
+      write(fresh);
+    },
     async listUnits() {
       return copy(UNITS);
     },
@@ -210,6 +219,7 @@ export function createLocalHabitService({
         submittedAt: at.toISOString(),
         requestId: requestId || newId(),
       };
+      assertNoActivityOverlap(activity, s.activities);
       s.activities.push(activity);
       s.revision++;
       write(s);

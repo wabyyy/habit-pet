@@ -98,7 +98,7 @@ test("timeline follows activity time despite reverse submission order; notes are
   const rows = await s.listActivities();
   assert.equal(rows[0].quantity, 25);
   const html = activityTimeline(rows, "Asia/Taipei");
-  assert.ok(html.includes("實際活動"));
+  assert.ok(html.includes("實際完成"));
   assert.ok(html.includes("送出時間"));
   assert.ok(html.includes("&lt;img"));
   assert.ok(!html.includes("<img src=x"));
@@ -134,13 +134,13 @@ test("quantity validation and future/non-scheduled dates never write", async () 
 test("over-target and two-decimal values keep actual quantities without duplicate counts", async () => {
   const { service: s } = setup();
   await s.recordActivity(readInput(0.1));
-  await s.recordActivity(readInput(0.2));
+  await s.recordActivity(readInput(0.2, "2026-12-02T02:01:00Z"));
   assert.equal(
     (await s.listHabits()).find((h) => h.id === "demo-read").todayProgress
       .value,
     0.3,
   );
-  await s.recordActivity(readInput(70));
+  await s.recordActivity(readInput(70, "2026-12-02T04:00:00Z"));
   assert.equal(
     (await s.listHabits()).find((h) => h.id === "demo-read").todayProgress
       .value,
@@ -259,4 +259,141 @@ test("timeline sorts instants correctly when ISO offsets differ", async () => {
     rows.map((a) => a.id),
     ["2", "1"],
   );
+});
+
+test("same completion time and partial overlap are rejected; adjacent sessions and identical submission times are allowed", async () => {
+  const { service: s, storage } = setup();
+  const first = readInput(25, "2026-12-01T20:05:00Z"); // 12/02 04:05
+  await s.recordActivity(first, { requestId: "session-first" });
+  const before = storage.getItem(key);
+  for (const end of ["2026-12-01T20:05:00Z", "2026-12-01T20:20:00Z"]) {
+    await assert.rejects(
+      () => s.recordActivity(readInput(35, end)),
+      (e) => e.code === "ACTIVITY_OVERLAP" && e.field === "occurredAt",
+    );
+    assert.equal(storage.getItem(key), before);
+  }
+  await s.recordActivity(readInput(35, "2026-12-01T20:40:00Z"), {
+    requestId: "session-second",
+  });
+  assert.equal(
+    (await s.listHabits()).find((h) => h.id === "demo-read").todayProgress
+      .value,
+    60,
+  );
+  const rows = await s.listActivities();
+  assert.equal(rows.length, 2);
+  assert.equal(new Set(rows.map((a) => a.submittedAt)).size, 1);
+  const replay = await s.recordActivity(first, { requestId: "session-first" });
+  assert.equal(replay.id, rows[1].id);
+  assert.equal((await s.listActivities()).length, 2);
+});
+test("overlap is scoped to the same minute-based habit; different habits, pages and counts remain independent", async () => {
+  const { service: s } = setup();
+  const reading = (await s.listHabits()).find((h) => h.id === "demo-read");
+  await s.recordActivity(readInput(25));
+  const other = await s.createHabit({ ...reading, name: "另一個分鐘習慣" });
+  await s.recordActivity({ ...readInput(35), habitId: other.id });
+  for (const unitId of ["page", "count"]) {
+    const h = await s.createHabit({
+      ...reading,
+      name: unitId,
+      goal: { type: "quantity", target: 60, unitId },
+    });
+    await s.recordActivity({ ...readInput(25), habitId: h.id });
+    await s.recordActivity({ ...readInput(35), habitId: h.id });
+    assert.equal(
+      (await s.listHabits()).find((x) => x.id === h.id).todayProgress.value,
+      60,
+    );
+  }
+  assert.equal((await s.listActivities()).length, 6);
+});
+test("overlap checks include sessions whose completion dates fall on different days", async () => {
+  const { service: s, advance } = setup("2026-12-01T04:00:00Z");
+  await s.listHabits();
+  advance("2026-12-01T16:30:00Z");
+  await s.recordActivity(readInput(30, "2026-12-01T16:10:00Z")); // 23:40–00:10
+  await assert.rejects(
+    () => s.recordActivity(readInput(30, "2026-12-01T15:55:00Z")),
+    (e) => e.code === "ACTIVITY_OVERLAP",
+  );
+  assert.equal((await s.listActivities()).length, 1);
+});
+test("interval math supports database min code and cross-midnight timezone display", async () => {
+  const { activityInterval, assertNoActivityOverlap, formatActivityInterval } =
+    await import("../src/domain/activities.js");
+  const a = {
+    id: "a",
+    habitId: "h",
+    goalType: "quantity",
+    unitId: "min",
+    quantity: 25,
+    occurredAt: "2026-12-01T16:05:00Z",
+  };
+  assert.equal(activityInterval(a).end - activityInterval(a).start, 25 * 60000);
+  const display = formatActivityInterval(a, "Asia/Taipei");
+  assert.match(display, /2026\/12\/01/);
+  assert.match(display, /2026\/12\/02/);
+  assert.throws(
+    () => assertNoActivityOverlap({ ...a, id: "b", unitId: "minute" }, [a]),
+    (e) => e.code === "ACTIVITY_OVERLAP",
+  );
+  assert.doesNotThrow(() => assertNoActivityOverlap(a, [a]));
+});
+test("reset restores four zero-progress habits, clears only this app key and invalidates stale activity forms", async () => {
+  const { service: s, storage, options } = setup();
+  await s.recordActivity(readInput(25));
+  const old = (await s.listHabits()).find((h) => h.id === "demo-read");
+  await s.createHabit({ ...old, name: "測試用新增習慣" });
+  storage.setItem("unrelated-app", "preserve");
+  const otherTab = createLocalHabitService(options);
+  await s.resetDemoData();
+  const habits = await s.listHabits();
+  assert.equal(habits.length, 4);
+  assert.ok(habits.every((h) => h.todayProgress.value === 0));
+  assert.equal((await s.listActivities()).length, 0);
+  assert.equal(storage.getItem("unrelated-app"), "preserve");
+  assert.equal(habits.find((h) => h.name === "讀一點喜歡的書").goal.target, 60);
+  await assert.rejects(
+    () =>
+      otherTab.recordActivity(
+        { ...readInput(25), habitId: old.id },
+        { expectedRevision: old.revision },
+      ),
+    (e) => e.code === "NOT_FOUND",
+  );
+  assert.equal(
+    (await createLocalHabitService(options).listActivities()).length,
+    0,
+  );
+});
+test("failed reset retains every original habit and activity", async () => {
+  const { service: s, storage } = setup();
+  await s.recordActivity(readInput(25));
+  const before = storage.getItem(key);
+  storage.setItem = () => {
+    throw Error("quota");
+  };
+  await assert.rejects(
+    () => s.resetDemoData(),
+    (e) => e.code === "STORAGE_UNAVAILABLE",
+  );
+  assert.equal(storage.getItem(key), before);
+  assert.equal((await s.listActivities()).length, 1);
+});
+
+test("fractional minute intervals retain seconds and milliseconds in the display", async () => {
+  const { formatActivityInterval } =
+    await import("../src/domain/activities.js");
+  const text = formatActivityInterval(
+    {
+      goalType: "quantity",
+      unitId: "minute",
+      quantity: 0.01,
+      occurredAt: "2026-12-01T20:05:00Z",
+    },
+    "Asia/Taipei",
+  );
+  assert.equal(text, "04:04:59.400–04:05:00.000");
 });

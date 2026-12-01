@@ -500,3 +500,35 @@
   line-height: 1.8;
   color: var(--muted);
 }
+
+.activity-time-preview {
+  margin: -8px 0 18px;
+  border: 1px solid #dfe5d2;
+  border-radius: 11px;
+  padding: 11px 13px;
+  background: #f0f4e7;
+  color: var(--sage-dark);
+  font-size: 0.78rem;
+  line-height: 1.8;
+}
+.activity-interval {
+  overflow-wrap: anywhere;
+  margin: 8px 0 0;
+  color: var(--sage-dark);
+  font-size: 0.74rem;
+  line-height: 1.8;
+}
+.reset-description {
+  font-size: 0.86rem;
+  color: var(--muted);
+  line-height: 1.9;
+}
+.reset-description strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.app-footer .reset-demo-button {
+  padding: 0;
+  min-height: 28px;
+  font-size: inherit;
+}

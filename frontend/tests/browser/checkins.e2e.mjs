@@ -69,7 +69,30 @@ try {
   }
   await record(25, "2026-12-02T09:00", "<img src=x onerror=alert(1)>");
   assert.match(await row("讀一點喜歡的書").textContent(), /25/);
-  await record(35, "2026-12-02T10:00");
+  await row("讀一點喜歡的書").locator(".completion-mark").click();
+  await page.locator("[name=quantity]").fill("35");
+  await page.locator("[name=occurredAt]").fill("2026-12-02T09:00");
+  await page.getByRole("button", { name: "記下這次努力", exact: true }).click();
+  await page.getByRole("alert").filter({ hasText: "重疊" }).waitFor();
+  assert.equal(
+    await row("讀一點喜歡的書").locator(".row-quantity strong").textContent(),
+    "25",
+  );
+  assert.equal(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("slow-days:a-week2:v1")).activities
+          .length,
+    ),
+    1,
+  );
+  await page.locator("[name=occurredAt]").fill("2026-12-02T09:35");
+  assert.match(
+    await page.locator("[data-activity-time-preview]").textContent(),
+    /09:00–09:35/,
+  );
+  await page.getByRole("button", { name: "記下這次努力", exact: true }).click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
   assert.match(await row("讀一點喜歡的書").textContent(), /已達標/);
   assert.equal(
     await row("讀一點喜歡的書").locator(".row-quantity strong").textContent(),
@@ -109,7 +132,7 @@ try {
     await page.locator(".activity-page .activity-card img").count(),
     0,
   );
-  assert.match(await page.locator(".activity-page").textContent(), /實際活動/);
+  assert.match(await page.locator(".activity-page").textContent(), /實際完成/);
   assert.match(await page.locator(".activity-page").textContent(), /送出時間/);
   await page.screenshot({
     path: `${artifacts}/desktop-activities.png`,
@@ -228,9 +251,64 @@ try {
     await row("讀一點喜歡的書").locator(".row-quantity strong").textContent(),
     "0",
   );
+  await page.evaluate(() => localStorage.setItem("qa-unrelated-data", "keep"));
+  const countBeforeReset = await page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem("slow-days:a-week2:v1")).activities
+        .length,
+  );
+  await page.goto(base + "/?reset=week3-overlap");
+  await page.getByRole("dialog", { name: "重新開始測試？" }).waitFor();
+  assert.ok(!new URL(page.url()).searchParams.has("reset"));
+  await page.getByRole("button", { name: "先保留資料", exact: true }).click();
+  assert.equal(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("slow-days:a-week2:v1")).activities
+          .length,
+    ),
+    countBeforeReset,
+  );
+  await page
+    .getByRole("button", { name: "重設本機測試資料", exact: true })
+    .click();
+  await page.getByRole("button", { name: "恢復示範資料", exact: true }).click();
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await row("讀一點喜歡的書").waitFor();
+  assert.equal(await page.locator(".habit-row").count(), 4);
+  assert.equal(
+    await row("讀一點喜歡的書").locator(".row-quantity strong").textContent(),
+    "0",
+  );
+  assert.equal(
+    await page.locator("[data-history-count]").textContent(),
+    "最近 0 筆／共 0 筆",
+  );
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("qa-unrelated-data")),
+    "keep",
+  );
+  assert.equal(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("slow-days:a-week2:v1")).activities
+          .length,
+    ),
+    0,
+  );
+  await page.reload();
+  await row("讀一點喜歡的書").waitFor();
+  assert.equal(
+    await page.locator("[data-history-count]").textContent(),
+    "最近 0 筆／共 0 筆",
+  );
+  await page.screenshot({
+    path: `${artifacts}/reset-ready-mobile.png`,
+    fullPage: true,
+  });
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: quantity 25+35, check completion, persistence, backfill, sorting, escaped notes, validation, 320–1440px layout, modal, Taiwan midnight (browser in UTC).",
+    "PASS: overlap rejection, adjacent 25+35, unchanged totals on failure, check completion, persistence, backfill, sorting, reset/cancel/privacy, 320–1440px layout, Taiwan midnight.",
   );
   console.log(`Screenshots: ${artifacts}`);
 } finally {
