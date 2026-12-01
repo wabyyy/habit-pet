@@ -11,9 +11,9 @@ const artifacts = process.env.QA_ARTIFACT_DIR || "/tmp/habit-pet-week3";
 await mkdir(artifacts, { recursive: true });
 let browser;
 try {
-  for (let attempt = 0; attempt < 80; attempt++) {
+  for (let attempt = 0; server && attempt < 80; attempt++) {
     try {
-      if ((await fetch(base)).ok) break;
+      if ((await fetch(base, { signal: AbortSignal.timeout(2000) })).ok) break;
     } catch {}
     await new Promise((resolve) => setTimeout(resolve, 100));
     if (attempt === 79) throw Error("Preview server did not start");
