@@ -53,11 +53,12 @@ export function createLocalHabitService({
   storage = globalThis.localStorage,
   now = () => new Date(),
   zone = "Asia/Taipei",
+  storageKey = KEY,
 } = {}) {
   function read() {
     let raw;
     try {
-      raw = storage.getItem(KEY);
+      raw = storage.getItem(storageKey);
     } catch {
       throw new HabitError(
         "STORAGE_UNAVAILABLE",
@@ -122,7 +123,7 @@ export function createLocalHabitService({
   }
   function write(s) {
     try {
-      storage.setItem(KEY, JSON.stringify(s));
+      storage.setItem(storageKey, JSON.stringify(s));
     } catch {
       throw new HabitError(
         "STORAGE_UNAVAILABLE",
@@ -134,7 +135,7 @@ export function createLocalHabitService({
     mode: "local",
     activityReady: true,
     timezone: zone,
-    storageKey: KEY,
+    storageKey,
     async resetDemoData() {
       const at = now();
       const fresh = initial(dateInZone(at, zone), at);

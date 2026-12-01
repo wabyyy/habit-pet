@@ -4,8 +4,8 @@ await rm("dist", { recursive: true, force: true });
 await mkdir("dist", { recursive: true });
 await cp("src", "dist", { recursive: true });
 await build({
-  entryPoints: ["src/main.js"],
-  outfile: "dist/main.js",
+  entryPoints: ["src/main.js", "src/auth.js"],
+  outdir: "dist",
   bundle: true,
   format: "esm",
   platform: "browser",

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
+import { mockAuth, fixtureUsers } from "./auth-fixture.mjs";
 import { createLocalHabitService } from "../../src/services/local-habit-service.js";
 const base = process.env.QA_BASE_URL || "http://127.0.0.1:5173";
 const server = process.env.QA_BASE_URL
@@ -29,6 +30,7 @@ try {
     timezoneId: "UTC",
     locale: "zh-TW",
   });
+  await mockAuth(context, { signedIn: true });
   const map = new Map();
   const storage = {
     getItem: (k) => map.get(k) ?? null,
@@ -42,7 +44,10 @@ try {
     ({ key, seed }) => {
       if (!localStorage.getItem(key)) localStorage.setItem(key, seed);
     },
-    { key: "slow-days:a-week2:v1", seed: [...map.values()][0] },
+    {
+      key: "slow-days:a-week2:v1:user:11111111-1111-4111-8111-111111111111",
+      seed: [...map.values()][0],
+    },
   );
   const page = await context.newPage();
   const errors = [];
@@ -81,8 +86,11 @@ try {
   assert.equal(
     await page.evaluate(
       () =>
-        JSON.parse(localStorage.getItem("slow-days:a-week2:v1")).activities
-          .length,
+        JSON.parse(
+          localStorage.getItem(
+            "slow-days:a-week2:v1:user:11111111-1111-4111-8111-111111111111",
+          ),
+        ).activities.length,
     ),
     1,
   );
@@ -254,8 +262,11 @@ try {
   await page.evaluate(() => localStorage.setItem("qa-unrelated-data", "keep"));
   const countBeforeReset = await page.evaluate(
     () =>
-      JSON.parse(localStorage.getItem("slow-days:a-week2:v1")).activities
-        .length,
+      JSON.parse(
+        localStorage.getItem(
+          "slow-days:a-week2:v1:user:11111111-1111-4111-8111-111111111111",
+        ),
+      ).activities.length,
   );
   await page.goto(base + "/?reset=week3-overlap");
   await page.getByRole("dialog", { name: "重新開始測試？" }).waitFor();
@@ -264,8 +275,11 @@ try {
   assert.equal(
     await page.evaluate(
       () =>
-        JSON.parse(localStorage.getItem("slow-days:a-week2:v1")).activities
-          .length,
+        JSON.parse(
+          localStorage.getItem(
+            "slow-days:a-week2:v1:user:11111111-1111-4111-8111-111111111111",
+          ),
+        ).activities.length,
     ),
     countBeforeReset,
   );
@@ -291,8 +305,11 @@ try {
   assert.equal(
     await page.evaluate(
       () =>
-        JSON.parse(localStorage.getItem("slow-days:a-week2:v1")).activities
-          .length,
+        JSON.parse(
+          localStorage.getItem(
+            "slow-days:a-week2:v1:user:11111111-1111-4111-8111-111111111111",
+          ),
+        ).activities.length,
     ),
     0,
   );

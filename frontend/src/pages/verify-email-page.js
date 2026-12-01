@@ -1,3 +1,4 @@
+import { illustration } from "../components/illustrations.js";
 
 /**
  * B 前端｜信箱驗證提示頁面
@@ -8,7 +9,7 @@ export function createVerifyEmailPage() {
     <section class="auth-page">
       <div class="auth-card">
         <div class="auth-brand">
-          <span class="auth-leaf">🌱</span>
+          <span class="auth-leaf">${illustration("sprout")}</span>
           <h1>慢慢日常</h1>
           <p>LITTLE STEPS, LOVELY DAYS</p>
         </div>

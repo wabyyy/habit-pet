@@ -1,3 +1,4 @@
+import { illustration } from "../components/illustrations.js";
 
 /**
  * B 前端｜忘記密碼頁面
@@ -8,7 +9,7 @@ export function createForgotPasswordPage() {
     <section class="auth-page">
       <div class="auth-card">
         <div class="auth-brand">
-          <span class="auth-leaf">🌱</span>
+          <span class="auth-leaf">${illustration("sprout")}</span>
           <h1>慢慢日常</h1>
           <p>LITTLE STEPS, LOVELY DAYS</p>
         </div>

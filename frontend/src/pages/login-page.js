@@ -1,14 +1,15 @@
+import { illustration } from "../components/illustrations.js";
 
 /**
  * B 前端｜登入頁面
- * 目前先完成 UI，尚未串接 Supabase。
+ * 由共用帳號入口串接 Supabase Auth。
  */
 export function createLoginPage() {
   return `
     <section class="auth-page">
       <div class="auth-card">
         <div class="auth-brand">
-          <span class="auth-leaf">🌱</span>
+          <span class="auth-leaf">${illustration("sprout")}</span>
           <h1>慢慢日常</h1>
           <p>LITTLE STEPS, LOVELY DAYS</p>
         </div>
