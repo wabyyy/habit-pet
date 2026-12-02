@@ -1,2 +1,2 @@
-import { mountHabitApp } from "./habit-app.js";
-mountHabitApp(document.getElementById("habit-app"));
+import { startAccountWorkspace } from "./account-workspace.js";
+void startAccountWorkspace(document.getElementById("habit-app"));

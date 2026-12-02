@@ -1,0 +1,88 @@
+/* A+B integration: retain the original cat and page layout. */
+.account-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-width: 0;
+  margin-left: auto;
+}
+.account-profile {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #61764f;
+  font-size: 0.83rem;
+  text-decoration: none;
+}
+.account-sign-out {
+  font-size: 0.78rem;
+  border: 1px solid #dce1ce;
+  border-radius: 10px;
+  padding: 6px 12px;
+  color: #657955;
+  white-space: nowrap;
+}
+.account-sign-out:disabled {
+  opacity: 0.5;
+}
+.account-message {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  color: #8b6350;
+}
+.account-message:empty {
+  display: none;
+}
+.account-status {
+  max-width: 540px;
+  margin: 15vh auto;
+  padding: 32px 24px;
+  display: grid;
+  gap: 20px;
+}
+.auth-leaf .art-icon,
+.b-profile-sprout .art-icon {
+  display: inline-block;
+  width: 42px;
+  height: 48px;
+}
+.b-profile-home {
+  display: block;
+  text-align: center;
+  margin-top: 22px;
+  color: #637a50;
+}
+.auth-page,
+.b-profile-screen {
+  font-family: inherit;
+}
+@media (max-width: 850px) {
+  .topbar:has(.account-controls) {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 78px;
+    row-gap: 12px;
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+  .topbar:has(.account-controls) .local-indicator {
+    display: none;
+  }
+  .account-controls {
+    gap: 8px;
+  }
+  .account-profile {
+    max-width: 100px;
+    font-size: 0.75rem;
+  }
+}
+@media (max-width: 360px) {
+  .account-profile {
+    max-width: 76px;
+  }
+  .account-sign-out {
+    padding: 6px 8px;
+  }
+}

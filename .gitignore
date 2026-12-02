@@ -12,7 +12,7 @@ secrets/
 *.key
 
 # Dependencies, caches and generated output
-node_modules/
+node_modules
 dist/
 build/
 coverage/

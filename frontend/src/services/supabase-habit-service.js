@@ -1,3 +1,4 @@
+import { normalizeActivity, sortActivities } from "../domain/activities.js";
 import {
   HabitError,
   normalizeHabit,
@@ -29,12 +30,8 @@ export function mapDatabaseHabit(row, { date, timezone = "Asia/Taipei" } = {}) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     createdOn: dateInZone(new Date(row.created_at), timezone),
-    // 活動與達標由 C 的下一階段實作；不把本機示範進度帶入真實帳號。
-    todayProgress: {
-      date: date || dateInZone(new Date(), timezone),
-      value: 0,
-      isCompleted: false,
-    },
+    // 未接上 C 的每日狀態時，以未知呈現，不能假裝為零。
+    todayProgress: null,
   };
 }
 function failure(error) {
@@ -57,7 +54,7 @@ function failure(error) {
 /** 注入 B／D 共用的已登入 client。資料庫 RLS 與 RPC 再驗證所有權。 */
 export function createSupabaseHabitService(
   client,
-  { timezone = "Asia/Taipei" } = {},
+  { timezone = "Asia/Taipei", activityApi } = {},
 ) {
   if (!client?.auth || !client?.from || !client?.rpc)
     throw new TypeError("A shared Supabase client is required");
@@ -104,8 +101,30 @@ export function createSupabaseHabitService(
       );
     return mapDatabaseHabit(data, { timezone });
   }
-  return {
+  const activityReady = Boolean(
+    activityApi &&
+    ["listDailyProgress", "listActivities", "recordActivity"].every(
+      (k) => typeof activityApi[k] === "function",
+    ),
+  );
+  function requireActivities() {
+    if (!activityReady)
+      throw new HabitError(
+        "CLOUD_SETUP_PENDING",
+        "雲端活動功能仍在準備中，請稍後再試。",
+      );
+  }
+  async function callActivity(method, ...args) {
+    try {
+      return await activityApi[method](...args);
+    } catch (error) {
+      throw error instanceof HabitError ? error : failure(error);
+    }
+  }
+  const cloud = {
     mode: "supabase",
+    timezone,
+    activityReady,
     listUnits,
     async listHabits({
       date = dateInZone(new Date(), timezone),
@@ -121,9 +140,80 @@ export function createSupabaseHabitService(
         .eq("is_active", true)
         .order("created_at");
       if (error) throw failure(error);
-      return (data || [])
-        .map((row) => mapDatabaseHabit(row, { date, timezone }))
-        .filter((h) => !scheduledOnly || scheduledOn(h, date));
+      const habits = (data || []).map((row) =>
+        mapDatabaseHabit(row, { date, timezone }),
+      );
+      if (activityReady) {
+        const rows = await callActivity("listDailyProgress", { date });
+        if (!Array.isArray(rows))
+          throw new HabitError("CLOUD_ERROR", "每日進度未讀取完成，請重試。");
+        for (const h of habits) {
+          const progress = rows.find((p) => String(p.habitId) === h.id);
+          if (
+            !progress ||
+            typeof progress.value !== "number" ||
+            !Number.isFinite(progress.value) ||
+            progress.value < 0 ||
+            typeof progress.isCompleted !== "boolean"
+          )
+            throw new HabitError("CLOUD_ERROR", "每日進度未讀取完成，請重試。");
+          h.todayProgress = {
+            date,
+            value: progress.value,
+            isCompleted: progress.isCompleted,
+          };
+        }
+      }
+      return habits.filter((h) => !scheduledOnly || scheduledOn(h, date));
+    },
+    async listActivities({ date } = {}) {
+      requireActivities();
+      await currentUser();
+      const rows = await callActivity("listActivities", { date });
+      if (
+        !Array.isArray(rows) ||
+        rows.some(
+          (a) =>
+            typeof a.id !== "string" ||
+            typeof a.habitId !== "string" ||
+            typeof a.name !== "string" ||
+            !Number.isFinite(a.quantity) ||
+            a.quantity <= 0 ||
+            !Number.isFinite(Date.parse(a.occurredAt)) ||
+            !Number.isFinite(Date.parse(a.submittedAt)) ||
+            !["check", "quantity"].includes(a.goalType) ||
+            typeof a.habitDate !== "string",
+        )
+      )
+        throw new HabitError("CLOUD_ERROR", "活動紀錄未讀取完成，請重試。");
+      return sortActivities(rows);
+    },
+    async recordActivity(input, options = {}) {
+      requireActivities();
+      await currentUser();
+      const h = (await cloud.listHabits()).find(
+        (h) => h.id === String(input.habitId),
+      );
+      const safe = normalizeActivity(input, h, { timezone });
+      const result = await callActivity(
+        "recordActivity",
+        {
+          habitId: safe.habitId,
+          quantity: safe.quantity,
+          occurredAt: safe.occurredAt,
+          notes: safe.notes,
+        },
+        {
+          requestId: options.requestId || newId(),
+          expectedRevision: options.expectedRevision ?? h.revision,
+        },
+      );
+      if (!result?.id)
+        throw new HabitError(
+          "CLOUD_ERROR",
+          "尚未確認記錄結果，請用原表單再試一次。",
+        );
+      return result;
     },
     createHabit(input, options) {
       return save(null, input, options);
@@ -134,4 +224,5 @@ export function createSupabaseHabitService(
       return save(String(id), input, options);
     },
   };
+  return cloud;
 }

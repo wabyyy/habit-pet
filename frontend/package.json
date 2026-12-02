@@ -1,15 +1,17 @@
 {
   "name": "slow-days-a-week2",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "A 11/23–11/29：今日習慣、新增與編輯、早中晚、內建圖示與兩種目標。",
+  "description": "A 11/30–12/06：活動輸入、兩種目標打卡、每日達標與活動時間軸。",
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
     "test": "node --test tests/*.test.mjs",
-    "format": "prettier --write src scripts tests package.json"
+    "format": "prettier --write src scripts tests package.json",
+    "test:browser": "node tests/browser/checkins.e2e.mjs",
+    "test:integration": "node tests/browser/account-integration.e2e.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -19,6 +21,7 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "playwright": "1.65.1",
     "prettier": "3.10.1"
   }
 }

@@ -1,0 +1,20 @@
+/* 僅影響 B 的個人資料預覽頁，不變動 A 的共用 CSS */
+.b-profile-screen { min-height: 100vh; background: #faf8f0; display: grid; place-items: center; padding: 28px 16px; box-sizing: border-box; color: #203d1b; }
+.b-profile-card { box-sizing: border-box; width: min(100%, 610px); background: #fffefa; border: 1px solid #e9e7d9; border-radius: 30px; padding: 48px 55px; box-shadow: 0 18px 45px rgba(33, 52, 24, .045); }
+.b-profile-header { text-align: center; }
+.b-profile-sprout { font-size: 39px; line-height: 1.4; }
+.b-profile-brand { margin-top: 12px; font-size: 31px; letter-spacing: .18em; font-weight: 700; }
+.b-profile-tagline { font-size: 11px; color: #83966b; letter-spacing: .22em; margin: 12px 0 52px; }
+.b-profile-header h1 { font-size: 27px; margin: 0; }
+.b-profile-subtitle { color: #9aa48b; font-size: 15px; line-height: 1.7; margin: 19px 0 34px; }
+.b-profile-form { display: flex; flex-direction: column; }
+.b-profile-form label { font-size: 16px; font-weight: 600; margin: 12px 0 10px; }
+.b-profile-form input, .b-profile-form select { box-sizing: border-box; width: 100%; min-height: 57px; border-radius: 16px; border: 1px solid #dce1ce; background: #fff; padding: 13px 18px; color: #203d1b; font: inherit; font-size: 16px; }
+.b-profile-form input:focus-visible, .b-profile-form select:focus-visible { outline: 2px solid #8d9f70; outline-offset: 1px; }
+.b-profile-form input[readonly] { background: #f4f5ed; color: #5f7756; }
+.b-profile-hint { color: #869476; font-size: 12px; line-height: 1.6; margin: 6px 0 12px; }
+.b-profile-primary { border: 0; border-radius: 16px; background: #97a77c; color: white; font: inherit; font-weight: 700; font-size: 18px; padding: 18px; margin-top: 22px; cursor: pointer; }
+.b-profile-primary:disabled { opacity: .65; cursor: wait; }
+.b-profile-message { min-height: 1.5em; text-align: center; color: #526d48; margin-top: 14px; font-size: 14px; }
+.b-profile-logout { display: block; border: 0; background: transparent; color: #768962; text-decoration: underline; font: inherit; margin: 14px auto 0; padding: 10px; cursor: pointer; }
+@media(max-width: 640px) { .b-profile-card { padding: 32px 22px; border-radius: 20px; } .b-profile-brand { font-size: 26px; } .b-profile-tagline { margin-bottom: 36px; } }
