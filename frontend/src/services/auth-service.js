@@ -13,7 +13,7 @@ export function getAuthService() {
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth-preview.html#login`,
+          emailRedirectTo: `${window.location.origin}/auth-preview.html`,
         },
       });
       if (error) throw error;
@@ -22,7 +22,8 @@ export function getAuthService() {
 
     async signIn(email, password) {
       const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(), password,
+        email: email.trim(),
+        password,
       });
       if (error) throw error;
       return data;
@@ -42,7 +43,9 @@ export function getAuthService() {
     async resetPassword(email) {
       const { data, error } = await supabase.auth.resetPasswordForEmail(
         email.trim(),
-        { redirectTo: `${window.location.origin}/auth-preview.html?mode=recovery` },
+        {
+          redirectTo: `${window.location.origin}/auth-preview.html?mode=recovery`,
+        },
       );
       if (error) throw error;
       return data;

@@ -59,6 +59,21 @@ try {
   await page.getByRole("button", { name: "建立帳號", exact: true }).click();
   await page.waitForURL(/#verify-email$/);
   assert.equal(
+    state.requested.find((request) => request.path.endsWith("/signup"))
+      .redirectTo,
+    `${base}/auth-preview.html`,
+    "signup redirect must exactly match the configured URL without a fragment",
+  );
+  // Real SDK initialization from a synthetic confirmation response, without #login.
+  const confirmation = fixtureSession();
+  await page.goto(
+    `${base}/auth-preview.html#access_token=${confirmation.access_token}&refresh_token=${confirmation.refresh_token}&type=signup&expires_in=3600&token_type=bearer`,
+  );
+  await page.locator(".habit-row").first().waitFor();
+  assert.ok(page.url().includes("/index.html"));
+  await page.getByRole("button", { name: "登出", exact: true }).click();
+  await page.locator("#login-form").waitFor();
+  assert.equal(
     await page.evaluate(() =>
       JSON.stringify(localStorage).includes("fixture-password"),
     ),
@@ -72,6 +87,11 @@ try {
     .getByRole("status")
     .filter({ hasText: "寄信次數已達上限" })
     .waitFor();
+  assert.equal(
+    state.requested.find((request) => request.path.endsWith("/recover"))
+      .redirectTo,
+    `${base}/auth-preview.html?mode=recovery`,
+  );
   state.mailRateLimited = false;
   await page.goto(`${base}/auth-preview.html#reset-password`);
   assert.equal(await page.locator("#reset-password-form").count(), 0);

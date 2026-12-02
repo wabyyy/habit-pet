@@ -57,7 +57,11 @@ export async function mockAuth(context, { signedIn = false } = {}) {
     async (route) => {
       const req = route.request(),
         url = new URL(req.url());
-      state.requested.push({ path: url.pathname, method: req.method() });
+      state.requested.push({
+        path: url.pathname,
+        method: req.method(),
+        redirectTo: url.searchParams.get("redirect_to"),
+      });
       const send = (body, status = 200) =>
         route.fulfill({
           status,

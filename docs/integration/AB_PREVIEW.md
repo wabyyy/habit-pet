@@ -29,7 +29,7 @@ https://slow-days-companion-git-integration-a-b-login-katty930126-3392.vercel.ap
 https://slow-days-companion-git-integration-a-b-login-katty930126-3392.vercel.app/auth-preview.html?mode=recovery
 ```
 
-註冊那筆允許網址不能帶 `#login`：Supabase 比對時會移除 URL fragment，若允許清單仍包含 `#login`，就無法匹配，會退回預設 Site URL。前端註冊仍可送出 `auth-preview.html#login`，不需修改程式；請以本節不含 fragment 的網址加入允許清單。原本帶 `#login` 的允許項目可移除。
+註冊的程式參數和允許清單統一使用 `auth-preview.html`，不加 `#login`。本專案的實測結果顯示：加入不帶 fragment 的網址後，不帶 fragment 的請求能回到 Vercel，原先帶 `#login` 的請求仍退回 localhost；因此前端也一併移除 fragment，不依賴不同 Auth 版本的 fragment 比對行為。郵件回來時，SDK 仍會處理實際的驗證 session，頁面不需要 `#login` 才能顯示登入入口。
 
 實際完整網址也列在整合 PR 的預覽與待驗收段落。`origin` 是網址開頭的 `https://...vercel.app`，不含路徑。不要以本次預覽取代正式 Site URL，也不要為測試加入所有網域的萬用允許規則。
 
@@ -37,9 +37,21 @@ https://slow-days-companion-git-integration-a-b-login-katty930126-3392.vercel.ap
 
 B 的原 PR 記錄 429 寄信限制；這不會因合併或公開 GitHub 而解除。如果目前使用 Supabase 預設 SMTP，只能寄給組織成員信箱且有寄信限制；對一般信箱開放需要 D／管理者設定自訂 SMTP。不要以關閉信箱驗證代替處理寄信問題。
 
-實測：2026/12/02，使用明確無效的測試 token、不跟隨跳轉、不寄信、不寫帳號，確認重設密碼返回網址已被接受，但註冊返回網址仍退回 localhost。修正允許清單後，需再次確認該註冊網址也回到 Vercel；不能把測試 token 的無效結果當成帳號驗證失敗。
+實測：2026/12/02，使用明確無效的測試 token、不跟隨跳轉、不寄信、不寫帳號，已確認註冊（不帶 fragment）及重設密碼返回網址都被本專案接受。這只驗證返回位置，不等同真實驗證信已通過驗收。
 
-官方原始碼：[IsRedirectURLValid](https://github.com/supabase/auth/blob/master/internal/utilities/request.go) 的允許清單比對會移除 fragment。官方說明：[Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)、[SMTP](https://supabase.com/docs/guides/auth/auth-smtp)。
+官方說明：[Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)、[SMTP](https://supabase.com/docs/guides/auth/auth-smtp)。
+
+## 合併到正式網址前
+
+正式站的 origin 和預覽不同。請先在 Redirect URLs 另外加入以下兩筆，保留原本本機與預覽項目：
+
+```text
+https://slow-days-companion.vercel.app/auth-preview.html
+https://slow-days-companion.vercel.app/auth-preview.html?mode=recovery
+```
+
+正式合併並部署後，從正式站重新要求信件驗收。Site URL 可在正式整合版上線後改成 `https://slow-days-companion.vercel.app`；不要再用舊信判斷新設定有沒有生效。
+
 
 ## 手動驗收
 
