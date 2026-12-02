@@ -66,6 +66,9 @@ try {
   );
   // Real SDK initialization from a synthetic confirmation response, without #login.
   const confirmation = fixtureSession();
+  // A real email link visits Supabase and returns in a new document. A hash-only
+  // goto on the current page would skip SDK initialization entirely.
+  await page.goto("about:blank");
   await page.goto(
     `${base}/auth-preview.html#access_token=${confirmation.access_token}&refresh_token=${confirmation.refresh_token}&type=signup&expires_in=3600&token_type=bearer`,
   );
