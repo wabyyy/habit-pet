@@ -25,17 +25,21 @@
 在這份整合預覽網址產生後，到 Supabase → Authentication → URL Configuration → Redirect URLs，保留既有項目，另外加入這份固定分支網址的兩個完整路徑：
 
 ```text
-<本分支固定預覽 origin>/auth-preview.html#login
-<本分支固定預覽 origin>/auth-preview.html?mode=recovery
+https://slow-days-companion-git-integration-a-b-login-katty930126-3392.vercel.app/auth-preview.html
+https://slow-days-companion-git-integration-a-b-login-katty930126-3392.vercel.app/auth-preview.html?mode=recovery
 ```
 
-實際完整網址列在整合 PR 的預覽與待驗收段落。`origin` 是網址開頭的 `https://...vercel.app`，不含路徑。不要以本次預覽取代正式 Site URL，也不要為測試加入所有網域的萬用允許規則。
+註冊那筆允許網址不能帶 `#login`：Supabase 比對時會移除 URL fragment，若允許清單仍包含 `#login`，就無法匹配，會退回預設 Site URL。前端註冊仍可送出 `auth-preview.html#login`，不需修改程式；請以本節不含 fragment 的網址加入允許清單。原本帶 `#login` 的允許項目可移除。
+
+實際完整網址也列在整合 PR 的預覽與待驗收段落。`origin` 是網址開頭的 `https://...vercel.app`，不含路徑。不要以本次預覽取代正式 Site URL，也不要為測試加入所有網域的萬用允許規則。
 
 請在這份預覽重新要求驗證信或重設信，再開啟新信；舊信仍保存原本的返回網址。註冊需真實完成信箱驗證；既有、已驗證的測試帳號可直接測登入和整合畫面。
 
 B 的原 PR 記錄 429 寄信限制；這不會因合併或公開 GitHub 而解除。如果目前使用 Supabase 預設 SMTP，只能寄給組織成員信箱且有寄信限制；對一般信箱開放需要 D／管理者設定自訂 SMTP。不要以關閉信箱驗證代替處理寄信問題。
 
-官方說明：[Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)、[SMTP](https://supabase.com/docs/guides/auth/auth-smtp)。
+實測：2026/12/02，使用明確無效的測試 token、不跟隨跳轉、不寄信、不寫帳號，確認重設密碼返回網址已被接受，但註冊返回網址仍退回 localhost。修正允許清單後，需再次確認該註冊網址也回到 Vercel；不能把測試 token 的無效結果當成帳號驗證失敗。
+
+官方原始碼：[IsRedirectURLValid](https://github.com/supabase/auth/blob/master/internal/utilities/request.go) 的允許清單比對會移除 fragment。官方說明：[Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)、[SMTP](https://supabase.com/docs/guides/auth/auth-smtp)。
 
 ## 手動驗收
 
