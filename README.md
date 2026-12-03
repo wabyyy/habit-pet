@@ -2,7 +2,7 @@
 
 習慣養成 × 寵物成長，四人共同開發的資料庫課程專案。
 
-> 本次匯入 A 的 11/23–11/29 前端：今日習慣、新增／編輯、早中晚分類、內建圖示與兩種目標。公開畫面仍使用瀏覽器本機儲存。其他功能依 Pull Request 與實際驗收確認進度。
+> A＋B 整合預覽包含 A 的 #5 與 B 的 #6，登入後可進今日習慣，個人資料與登出入口已接通。習慣與活動仍按帳號保存在本機，跨裝置不會同步。真實驗證信與正式會員資料串接仍待驗收，詳見 [整合與測試說明](docs/integration/AB_PREVIEW.md)。
 
 ## 技術與目標
 
@@ -46,7 +46,7 @@ git switch -c feat/your-name-habits
 
 | 路徑                                               | 用途                                                |
 | -------------------------------------------------- | --------------------------------------------------- |
-| `frontend/src/pages/`                              | A 的今日與設定頁，之後供 B 加入登入、寵物、好友頁面 |
+| `frontend/src/pages/`                              | A 的今日、設定與活動頁，B 加入登入、寵物、好友頁面 |
 | `frontend/src/components/`、`frontend/src/styles/` | 共用畫面元件、插畫與響應式樣式                      |
 | `frontend/src/services/`                           | 本機資料服務與 Supabase 串接介面                    |
 | `frontend/scripts/`、`frontend/tests/`             | 開發、建置與測試                                    |
@@ -72,7 +72,7 @@ npm run build
 
 打包結果在 `frontend/dist/`，不提交產物與 node_modules。Vercel 的 Root Directory 應設定為 `frontend`。
 
-目前 A 與 B 的登入流程尚未合併；B／D 提供同一個登入 client 後，依 [串接說明](docs/a/INTEGRATION.md) 掛載 A 模組。資料庫的習慣設定 migration 已套用，詳見 [變更紀錄](supabase/CHANGE_REVIEW.md)，請勿重複執行。前端設定僅含可公開的 publishable key。
+目前 A 習慣與活動預覽已接上 B 登入，資料按帳號保存在本機。D 的日記 API 使用 B 登入的同一個 Supabase client，串接與驗收說明見 [D 日記 API](docs/d/JOURNALS.md)。既有習慣設定 migration 已套用，詳見 [變更紀錄](supabase/CHANGE_REVIEW.md)，請勿重複執行。前端設定僅含可公開的 publishable key。
 
 ## 每次協作流程
 

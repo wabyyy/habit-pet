@@ -1,6 +1,6 @@
-# 慢慢日常｜A 前端（11/23–11/29）
+# 慢慢日常｜A＋B 整合預覽
 
-這份資料夾只放 A 的今日習慣與設定功能，供組員合併到同一個前端專案。沿用核可的奶油白、鼠尾草綠與手繪風格，保留手機版貓咪上方文字的位置。
+此分支已整合 A 的 #5 與 B 的 #6，詳細流程、帳號本機資料範圍及驗證信設定請看 [整合說明](../docs/integration/AB_PREVIEW.md)。沿用核可的奶油白、鼠尾草綠與手繪風格，保留手機版貓咪上方文字的位置。
 
 ## 目前狀態
 
@@ -8,7 +8,7 @@
 - 公開展示仍使用各瀏覽器的本機資料，不是跨裝置同步。
 - Supabase 專案與 13 張表已確認，包含 D 新增的 user_consents；雲端 service adapter 已準備。
 - 正式資料庫 SQL 已經使用者明確同意後套用，並以交易回滾驗證本人儲存、重送去重、版本衝突、跨帳號隔離及匿名拒絕。請閱讀 `../supabase/CHANGE_REVIEW.md`，勿重複執行該 migration。
-- A、B 前端尚未合併；A 將接 B／D 的共用登入 client，不建立第二套帳號流程。
+- 本分支已接通 A／B 登入與畫面流程，使用同一個 Supabase client；正式 profiles、user_consents 與雲端活動仍待 C／D 整合。
 - Vercel 專案已建立，由 A 的帳號管理；部署網址為 https://slow-days-companion.vercel.app 。發布與更新方式見 `../docs/a/DEPLOYMENT.md`。驗證信與密碼重設回跳路徑仍待 B／D 確認。
 
 ## 資料夾分類

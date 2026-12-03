@@ -1,6 +1,6 @@
 # D 組日記 API 與 RLS（2026/11/30–12/06）
 
-`frontend/src/services/journal-service.js` 接受共用的已登入 Supabase client。
+`frontend/src/services/journal-service.js` 的 `getJournalService()` 使用與 A/B 帳號功能相同的 `getSharedSupabaseClient()`。登入後可直接呼叫以下 API。這個 service 在每次操作都讀取當前使用者，切換帳號時沿用目前的登入狀態。
 
 - `listJournals({ from, to })` 依日期倒序列出本人日記，可選日期區間。
 - `createJournal({ entryDate, mood, content })` 從登入狀態取得 owner。
@@ -11,6 +11,8 @@
 ## 測試
 
 在 frontend 執行 `npm test`、`npm run check`、`npm run build`。HTTP 測試讀取本機測試環境。環境變數 `HABIT_PET_TEST_ENV` 可指定既有的本機 .env 路徑。
+
+`npm test` 包含 A/B 登入與 D 日記共用 session 的案例，透過本機 HTTP fixture 檢查 CRUD 請求的權杖、owner，以及登出與切換帳號，不需連線 Supabase。
 
 - `HABIT_PET_RLS_MODE=readonly` 時，`npm run test:rls` 只做雙向唯讀探測，跳過有資料的案例。
 - 有資料的 HTTP 測試使用 `HABIT_PET_RLS_FIXTURES` JSON。鍵為 journals、habits、activity_logs，各值為兩個字串 ID，依 A、B 排序。每方依指定 ID 查本人及對方的資料。對 activity_logs 如兩方都被禁止讀取，HTTP 案例會標為跳過，改由管理 SQL 確認實際資料存在及拒絕結果。

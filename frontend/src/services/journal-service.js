@@ -1,4 +1,10 @@
+import { getSharedSupabaseClient } from "./supabase-client.js";
+
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export function getJournalService() {
+  return createSupabaseJournalService(getSharedSupabaseClient());
+}
 
 export class JournalError extends Error {
   constructor(code, message) {

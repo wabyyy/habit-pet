@@ -1,5 +1,6 @@
 // 給組員在自己的電腦預覽：npm run dev。雲端預覽由平台另行管理。
 import http from "node:http";
+import { build } from "esbuild";
 import { readFile, stat } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 const base = resolve("src"),
@@ -8,6 +9,7 @@ const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
+  ".png": "image/png",
   ".svg": "image/svg+xml",
   ".json": "application/json; charset=utf-8",
 };
@@ -17,6 +19,23 @@ http
       const pathname = decodeURIComponent(
         new URL(req.url, "http://localhost").pathname,
       );
+      // Bundle the two browser entry points with the pinned local SDK.
+      if (["/main.js", "/auth.js"].includes(pathname)) {
+        const output = await build({
+          entryPoints: ["src" + pathname],
+          bundle: true,
+          format: "esm",
+          platform: "browser",
+          target: "es2022",
+          write: false,
+        });
+        res.writeHead(200, {
+          "content-type": types[".js"],
+          "cache-control": "no-store",
+        });
+        res.end(output.outputFiles[0].contents);
+        return;
+      }
       const file = resolve(
         base,
         "." + pathname + (pathname.endsWith("/") ? "index.html" : ""),
