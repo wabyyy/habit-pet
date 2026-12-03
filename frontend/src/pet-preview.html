@@ -1,20 +1,23 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>我的寵物｜慢慢日常</title>
-  <link rel="stylesheet" href="./styles/pet.css">
-</head>
-
-<body>
-  <div id="pet-app"></div>
-
-  <script type="module">
-    import { initPetSelection } from "./pages/pet-select-page.js";
-
-    initPetSelection(document.getElementById("pet-app"));
-  </script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#faf8f1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>我的小夥伴｜慢慢日常</title>
+    <link rel="icon" href="assets/brand-mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles/cozy-common.css" />
+    <link rel="stylesheet" href="styles/pet.css" />
+    <link rel="stylesheet" href="styles/companion-motion.css" />
+    <link rel="stylesheet" href="styles/account.css" />
+  </head>
+  <body>
+    <div id="pet-app"></div>
+    <noscript>請開啟 JavaScript，使用寵物領養與陪伴功能。</noscript>
+    <script type="module" src="pet.js"></script>
+  </body>
 </html>

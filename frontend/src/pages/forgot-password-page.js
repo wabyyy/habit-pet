@@ -1,18 +1,14 @@
-import { illustration } from "../components/illustrations.js";
+import { authBrand } from "../components/brand-ui.js";
 
 /**
  * B 前端｜忘記密碼頁面
- * 目前僅完成畫面，尚未串接 Supabase。
+ * 沿用既有 Supabase 帳號流程，這次僅調整視覺。
  */
 export function createForgotPasswordPage() {
   return `
     <section class="auth-page">
       <div class="auth-card">
-        <div class="auth-brand">
-          <span class="auth-leaf">${illustration("sprout")}</span>
-          <h1>慢慢日常</h1>
-          <p>LITTLE STEPS, LOVELY DAYS</p>
-        </div>
+        ${authBrand()}
 
         <div class="auth-heading">
           <h2>忘記密碼了嗎？</h2>

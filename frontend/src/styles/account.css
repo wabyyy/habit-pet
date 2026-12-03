@@ -86,3 +86,16 @@
     padding: 6px 8px;
   }
 }
+/* The fourth navigation destination remains visible on narrow phones. */
+@media (max-width: 700px) {
+  .mobile-tabs .nav-link {
+    padding-left: 9px;
+    padding-right: 9px;
+    gap: 6px;
+    font-size: 0.75rem;
+  }
+  .mobile-tabs .nav-link .art-icon {
+    width: 20px;
+    height: 20px;
+  }
+}
