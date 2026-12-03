@@ -1,6 +1,6 @@
 # C｜習慣與打卡 API（11/23–12/06）
 
-SQL：`supabase/migrations/202612030001_c_activity_checkins.sql`（**尚未套用**，見文末）。
+SQL：`supabase/migrations/202612030001_c_activity_checkins.sql`（2026-12-03 已套用）。
 前端包裝：`frontend/src/services/c-activity-api.js`，實作 A 在 `docs/a/WEEK3_INTEGRATION.md` 定義的 ActivityApi。
 
 ## 掛載方式
