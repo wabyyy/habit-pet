@@ -1,0 +1,379 @@
+/* Ground anchors are shared by the rug, artwork and props, at every width.
+   The source crops have 3px padding: visible paws sit at 343 / 360. */
+.skip-link {
+  top: 8px;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  top: 8px;
+}
+.skip-link:focus-visible {
+  transform: none;
+}
+.login-scene {
+  --rug-bottom: 27px;
+  --rug-height: 69px;
+  --floor: calc(var(--rug-bottom) + var(--rug-height) * 0.45);
+  --actor-size: 400px;
+}
+.pet-scene {
+  --rug-bottom: 25px;
+  --rug-height: 77px;
+  --floor: calc(var(--rug-bottom) + var(--rug-height) * 0.45);
+  --actor-size: 290px;
+}
+.scene-rug {
+  bottom: var(--rug-bottom);
+  height: var(--rug-height);
+}
+.cat-sprite {
+  background: none;
+  clip-path: none;
+}
+.cat-sprite > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: hidden;
+}
+.login-cat,
+.pet-touch {
+  width: var(--actor-size);
+  height: var(--actor-size);
+  max-width: none;
+  margin: 0;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(var(--floor) - var(--actor-size) * 0.0472222);
+  transform-origin: 50% 95.2778%;
+}
+.breathing {
+  transform-origin: 50% 95.2778%;
+  animation: grounded-breathe 4.6s ease-in-out infinite;
+}
+.pet-shadow {
+  position: absolute;
+  width: 42%;
+  height: 11px;
+  border-radius: 50%;
+  background: #959e73;
+  opacity: 0.12;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(var(--floor) - 6px);
+  pointer-events: none;
+}
+.login-shadow {
+  width: 57%;
+  height: 12px;
+}
+.login-plant {
+  bottom: calc(var(--floor) - 10px);
+}
+.pet-plant {
+  bottom: calc(var(--floor) - 7px);
+}
+.pet-bowl {
+  bottom: calc(var(--floor) - 22px);
+}
+.pet-motion-body,
+.pet-pose {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 95.2778%;
+}
+.pet-pose .cat-sprite {
+  width: 100%;
+  height: 100%;
+}
+.pet-hand {
+  position: absolute;
+  top: 13%;
+  left: 30%;
+  opacity: 0;
+  color: #b29879;
+  pointer-events: none;
+}
+.pet-hand .icon {
+  width: 31px;
+  height: 31px;
+  fill: #f8e5d0;
+}
+.pet-touch[data-growth="baby"] .pet-hand {
+  top: 28%;
+}
+.pet-touch[data-growth="adult"] .pet-hand {
+  top: 0;
+}
+.pet-doze {
+  position: absolute;
+  right: 20%;
+  top: 44%;
+  color: #a1ac8a;
+  font-family: Georgia, serif;
+  font-size: 18px;
+  opacity: 0;
+  pointer-events: none;
+}
+.pet-doze span {
+  position: absolute;
+  left: 12px;
+  top: -12px;
+  font-size: 12px;
+}
+.pet-scene[data-action="petting"] .pet-motion-body {
+  animation: pet-nuzzle var(--petting-duration) ease-in-out both;
+}
+.pet-scene[data-action="petting"] .pet-hand {
+  animation: gentle-stroke var(--petting-duration) ease-in-out both;
+}
+.pet-scene[data-action="petting"] .pet-hearts .icon {
+  animation: love-rise 1.55s 0.12s ease-out both;
+}
+.pet-scene[data-action="petting"] .pet-hearts .icon:nth-child(2) {
+  animation-delay: 0.28s;
+}
+.pet-scene[data-action="petting"] .pet-hearts .icon:nth-child(3) {
+  animation-delay: 0.45s;
+}
+.pet-scene[data-action="eating"] .pet-motion-body {
+  animation: approach-bowl var(--eating-duration) ease-in-out both;
+}
+.pet-scene[data-action="eating"] .pet-pose {
+  animation: little-chews 0.3s 0.8s ease-in-out 6;
+}
+.pet-scene[data-action="eating"] .breathing {
+  animation: none;
+}
+.pet-scene[data-action="eating"] .bowl-food {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: meal-disappears 1.6s 0.8s ease-out both;
+}
+.food-particles {
+  position: absolute;
+  left: var(--food-left);
+  top: var(--food-top);
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  z-index: 4;
+}
+.food-particles i {
+  position: absolute;
+  width: 5px;
+  height: 4px;
+  background: #ad8b59;
+  border-radius: 2px;
+  opacity: 0;
+}
+.pet-scene[data-action="eating"] .food-particles i {
+  animation: food-pour 0.7s ease-in both;
+}
+.pet-scene[data-action="eating"] .food-particles i:nth-child(2) {
+  animation-delay: 0.16s;
+  margin-left: 7px;
+}
+.pet-scene[data-action="eating"] .food-particles i:nth-child(3) {
+  animation-delay: 0.29s;
+  margin-left: -6px;
+}
+.pet-scene[data-action="eating"] .food-particles i:nth-child(4) {
+  animation-delay: 0.4s;
+  margin-left: 3px;
+}
+.tasty-note {
+  position: absolute;
+  left: calc(var(--food-left) + 12px);
+  top: calc(var(--food-top) - 47px);
+  padding: 5px 9px;
+  border-radius: 12px 12px 12px 2px;
+  font-size: 10px;
+  color: #a38c60;
+  background: #fff5d8;
+  opacity: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.pet-scene[data-action="eating"] .tasty-note {
+  animation: tasty-pop 1.4s 1.3s ease-out both;
+}
+.pet-scene[data-action="look"] .pet-motion-body {
+  animation: curious-look var(--look-duration) ease-in-out;
+}
+.pet-scene[data-action="stretch"] .pet-motion-body {
+  animation: quiet-stretch var(--stretch-duration) ease-in-out;
+}
+.pet-scene[data-action="doze"] .pet-doze {
+  animation: sleepy var(--doze-duration) ease-in-out both;
+}
+.motion-paused .pet-hearts .icon {
+  opacity: 0 !important;
+}
+@keyframes grounded-breathe {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.018);
+  }
+}
+@keyframes pet-nuzzle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  24%,
+  70% {
+    transform: rotate(var(--nuzzle-angle)) translateX(-2px);
+  }
+  48% {
+    transform: rotate(-1deg) translateX(1px);
+  }
+}
+@keyframes gentle-stroke {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(-6px, -13px) rotate(-15deg);
+  }
+  18%,
+  72% {
+    opacity: 0.85;
+  }
+  30%,
+  65% {
+    transform: translate(8px, 2px) rotate(6deg);
+  }
+  48% {
+    transform: translate(-4px, -7px) rotate(-8deg);
+  }
+}
+@keyframes approach-bowl {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  22%,
+  78% {
+    transform: translateX(var(--eat-travel));
+  }
+}
+@keyframes little-chews {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.973);
+  }
+}
+@keyframes meal-disappears {
+  from {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  to {
+    transform: scaleY(0.22);
+    opacity: 0.18;
+  }
+}
+@keyframes food-pour {
+  0% {
+    opacity: 0;
+    transform: translate(7px, -40px) rotate(0);
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+    transform: translate(0, -2px) rotate(120deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 2px) rotate(140deg);
+  }
+}
+@keyframes tasty-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.9);
+  }
+  20%,
+  75% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes curious-look {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(-1.8deg);
+  }
+  65% {
+    transform: rotate(1.4deg);
+  }
+}
+@keyframes quiet-stretch {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(var(--stretch-amount), 0.975);
+  }
+}
+@media (max-width: 1000px) {
+  .login-scene {
+    --rug-bottom: 27px;
+    --rug-height: 69px;
+    --actor-size: 340px;
+  }
+  .pet-scene {
+    --actor-size: 260px;
+  }
+}
+@media (max-width: 700px) {
+  .login-scene {
+    --rug-bottom: 9px;
+    --rug-height: 47px;
+    --actor-size: 300px;
+  }
+  .pet-scene {
+    --rug-bottom: 23px;
+    --rug-height: 62px;
+    --actor-size: 230px;
+  }
+  .pet-shadow {
+    height: 9px;
+    width: 45%;
+  }
+  .login-shadow {
+    width: 63%;
+  }
+}
+@media (max-width: 360px) {
+  .login-scene {
+    --actor-size: 270px;
+  }
+  .pet-scene {
+    --actor-size: 220px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-scene *,
+  .login-scene * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -249,27 +249,6 @@ p {
   display: block;
   width: 300px;
   aspect-ratio: 1;
-  background-image: url("./assets/cat-growth.png");
-  background-size: 300% 100%;
-  background-repeat: no-repeat;
-  background-position: 0 50%;
-}
-.cat-young {
-  background-position-x: 50%;
-}
-.cat-adult {
-  background-position-x: 100%;
-}
-.growth-cat.cat-baby {
-  clip-path: inset(0 6% 0 0);
-}
-.growth-cat.cat-young {
-  background-position-x: 48.5%;
-}
-.dream-cat {
-  background-image: url("./assets/cat-stages.png");
-  background-size: 300% 300%;
-  background-position: 50% 100%;
 }
 .breathing {
   transform-origin: 50% 91%;

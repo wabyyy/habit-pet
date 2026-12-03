@@ -1,3 +1,4 @@
+import { catProfile, loginCatProfile } from "./pet-profile.js";
 // Original line illustrations for the isolated visual preview.
 export function icon(name, className = "") {
   const paths = {
@@ -15,6 +16,7 @@ export function icon(name, className = "") {
     friends:
       '<circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M17 3a4 4 0 0 1 0 8m2 4c2 1 3 3 3 6"/>',
     pause: '<path d="M8 5v14m8-14v14"/>',
+    hand: '<path d="M7 13V6a2 2 0 0 1 4 0v5-8a2 2 0 0 1 4 0v8-6a2 2 0 0 1 4 0v8-4a2 2 0 0 1 4 0v5c0 7-4 9-9 9-4 0-6-3-8-5l-3-4a2 2 0 0 1 3-3l3 3"/>',
     play: '<path d="m7 4 13 8-13 8Z"/>',
     check: '<path d="m5 12 5 5L20 6"/>',
     edit: '<path d="m16 3 5 5-12 12-6 1 1-6L16 3Zm-2 3 5 5"/>',
@@ -52,6 +54,19 @@ export function foodBag() {
 }
 
 export function catSprite(stage = "baby", mood = "sleepy", className = "") {
-  const dreaming = className.includes("login-cat");
-  return `<span class="cat-sprite cat-${stage} ${dreaming ? "dream-cat" : "growth-cat"} ${className}" role="img" aria-label="奶油色小貓，${{ baby: "幼年期", young: "成長期", adult: "成年期" }[stage]}，${dreaming ? "睡得很安穩" : "安靜陪伴"}"></span>`;
+  const profile = className.includes("login-cat")
+    ? loginCatProfile
+    : catProfile;
+  const pose =
+    { sleepy: "napping", normal: "idle", happy: "idle" }[mood] || mood;
+  const [x, y, width, height] = profile.frames[stage][pose];
+  const left = (profile.canvas - width) / 2,
+    top = profile.floor - height;
+  const label = {
+    idle: "安靜陪伴",
+    petted: "舒服地瞇眼蹭蹭",
+    eating: "低頭吃飯",
+    napping: "安穩地睡覺",
+  }[pose];
+  return `<span class="cat-sprite cat-${stage} ${className}" data-pose="${pose}" role="img" aria-label="奶油色小貓，${{ baby: "幼年期", young: "成長期", adult: "成年期" }[stage]}，${label}"><svg viewBox="0 0 360 360" aria-hidden="true"><svg x="${left}" y="${top}" width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}" overflow="hidden"><image href="${profile.sheet}" width="${profile.sheetSize[0]}" height="${profile.sheetSize[1]}" /></svg></svg></span>`;
 }

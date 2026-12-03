@@ -1,4 +1,6 @@
 import { icon, plant, openBook, foodBag, catSprite } from "./art.js";
+import { catProfile } from "./pet-profile.js";
+import { createPetMotion } from "./pet-motion.js";
 
 // Deliberately isolated: no Supabase imports, credentials, storage or account writes.
 // All interaction state lasts only while this preview tab remains open.
@@ -8,8 +10,10 @@ const toast = document.querySelector("#preview-toast");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let manualPause = false;
 let toastTimer;
-let feedbackTimer;
-let feedTimer;
+let petMotion = null;
+let resizeObserver = null;
+let loginTimer;
+let renderRevision = 0;
 let stagePreview = null;
 let feeding = false;
 let currentView;
@@ -43,6 +47,7 @@ function syncMotion() {
   motionButton.title = reducedMotion.matches
     ? "已依裝置的減少動態效果設定暫停動畫"
     : "";
+  petMotion?.setPaused(paused || document.hidden);
 }
 motionButton.addEventListener("click", () => {
   manualPause = !manualPause;
@@ -58,7 +63,7 @@ function loginPage() {
       <h1 id="login-title">今天，也慢慢來。</h1>
       <p class="story-subtitle">從一件小事開始，<br class="desktop-break" />和小夥伴一起長大。</p>
       <div class="login-scene" aria-label="小貓在書本與植物旁安靜休息">
-        <span class="scene-sun"></span><span class="scene-rug"></span>
+        <span class="scene-sun"></span><span class="scene-rug"></span><span class="pet-shadow login-shadow"></span>
         ${plant("login-plant")}
         ${catSprite("young", "sleepy", "login-cat breathing")}
         ${openBook()}
@@ -99,10 +104,11 @@ function petPage() {
       <div class="pet-living-room">
         <div class="pet-name"><h2>麻糬</h2><button class="icon-button" id="rename-pet" type="button" aria-label="幫小貓取名字">${icon("edit")}</button><span class="level-tag">${stagePreview ? "外觀預覽" : `Lv. ${level}`}<span>·</span>${info.name}${info.id === "baby" ? "期" : ""}</span></div>
         <div class="pet-scene">
-          <span class="pet-sun"></span><span class="scene-rug pet-rug"></span>
+          <span class="pet-sun"></span><span class="scene-rug pet-rug"></span><span class="pet-shadow"></span>
           ${plant("pet-plant")}
-          <button class="pet-touch" id="pet-touch" type="button" aria-label="摸摸小夥伴">${catSprite(stage, "normal", "breathing")}<span class="pet-hearts" aria-hidden="true">${icon("heart")}${icon("heart")}${icon("heart")}</span></button>
-          <svg class="pet-bowl" viewBox="0 0 90 60" fill="none" aria-hidden="true"><path d="m15 18-8 32c20 8 51 8 73 0l-8-32" fill="#efd6a3" stroke="#b09671" stroke-width="2.5"/><ellipse cx="44" cy="18" rx="29" ry="8" fill="#d4b685" stroke="#b09671" stroke-width="2.5"/><path d="m23 18 6-6 7 7 9-9 7 10 9-7 5 6" stroke="#997a54" stroke-width="3" stroke-linecap="round"/><path d="M35 42c0-7 12-8 14 0s-6 3-7 3-8 3-7-3Z" fill="#b69b6c"/><circle cx="33" cy="34" r="2" fill="#b69b6c"/><circle cx="40" cy="31" r="2" fill="#b69b6c"/><circle cx="47" cy="33" r="2" fill="#b69b6c"/></svg>
+          <button class="pet-touch" id="pet-touch" type="button" aria-label="摸摸小夥伴"><span class="pet-motion-body"><span class="pet-pose">${catSprite(stage, "idle", "breathing")}</span></span><span class="pet-hand" aria-hidden="true">${icon("hand")}</span><span class="pet-hearts" aria-hidden="true">${icon("heart")}${icon("heart")}${icon("heart")}</span><span class="pet-doze" aria-hidden="true">z<span>z</span></span></button>
+          <svg class="pet-bowl" viewBox="0 0 90 60" fill="none" aria-hidden="true"><path d="m15 18-8 32c20 8 51 8 73 0l-8-32" fill="#efd6a3" stroke="#b09671" stroke-width="2.5"/><ellipse cx="44" cy="18" rx="29" ry="8" fill="#d4b685" stroke="#b09671" stroke-width="2.5"/><g class="bowl-food"><path d="m23 18 6-6 7 7 9-9 7 10 9-7 5 6" stroke="#997a54" stroke-width="3" stroke-linecap="round"/></g><path d="M35 42c0-7 12-8 14 0s-6 3-7 3-8 3-7-3Z" fill="#b69b6c"/><circle cx="33" cy="34" r="2" fill="#b69b6c"/><circle cx="40" cy="31" r="2" fill="#b69b6c"/><circle cx="47" cy="33" r="2" fill="#b69b6c"/></svg>
+          <span class="food-particles" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="tasty-note" aria-hidden="true">好吃！</span>
           <span class="pet-touch-hint">輕輕點一下，摸摸牠</span>
         </div>
         <p class="pet-greeting" id="pet-feedback" aria-live="polite">你來了，小夥伴很開心。</p>
@@ -122,8 +128,11 @@ function petPage() {
 }
 
 function render(options = {}) {
-  clearTimeout(feedbackTimer);
-  clearTimeout(feedTimer);
+  petMotion?.dispose();
+  petMotion = null;
+  resizeObserver?.disconnect();
+  clearTimeout(loginTimer);
+  renderRevision += 1;
   feeding = false;
   const view = location.hash === "#pet" ? "pet" : "login";
   const changed = currentView !== view;
@@ -143,6 +152,48 @@ function render(options = {}) {
     root
       .querySelector("#pet-touch")
       .setAttribute("aria-label", `摸摸${pet.name}`);
+    const stage = stagePreview || naturalStage();
+    const scene = root.querySelector(".pet-scene");
+    root.querySelector("#pet-touch").dataset.growth = stage;
+    const pose = root.querySelector(".pet-pose");
+    petMotion = createPetMotion({
+      scene,
+      profile: catProfile,
+      paused: manualPause || reducedMotion.matches || document.hidden,
+      drawPose: (state) => {
+        pose.innerHTML = catSprite(stage, state, "breathing");
+      },
+    });
+    function alignEating() {
+      if (!scene.isConnected) return;
+      const room = scene.getBoundingClientRect();
+      const actor = root.querySelector("#pet-touch").getBoundingClientRect();
+      const bowl = root.querySelector(".pet-bowl").getBoundingClientRect();
+      const artWidth =
+        (catProfile.frames[stage].eating[2] / catProfile.canvas) * actor.width;
+      const artLeft = actor.left + (actor.width - artWidth) / 2;
+      const mouth =
+        actor.left + actor.width * catProfile.motion.mouths[stage].x;
+      const delta = Math.max(
+        room.left + 3 - artLeft,
+        Math.min(
+          bowl.left + bowl.width * 0.58 - mouth,
+          room.right - 3 - artLeft - artWidth,
+        ),
+      );
+      scene.style.setProperty("--eat-travel", `${delta}px`);
+      scene.style.setProperty(
+        "--food-left",
+        `${bowl.left - room.left + bowl.width * 0.5}px`,
+      );
+      scene.style.setProperty(
+        "--food-top",
+        `${bowl.top - room.top + bowl.height * 0.27}px`,
+      );
+    }
+    resizeObserver = new ResizeObserver(alignEating);
+    resizeObserver.observe(scene);
+    alignEating();
   }
   if (changed) {
     window.scrollTo(0, 0);
@@ -150,20 +201,9 @@ function render(options = {}) {
   }
 }
 
-function react(message) {
-  clearTimeout(feedbackTimer);
-  const touch = root.querySelector("#pet-touch");
-  if (!touch) return;
-  touch.classList.remove("is-loved");
-  // Restart the short response without touching the page's ongoing breathing motion.
-  requestAnimationFrame(() => {
-    if (!touch.isConnected) return;
-    touch.classList.add("is-loved");
-    root.querySelector("#pet-feedback").textContent = message;
-  });
-  feedbackTimer = setTimeout(() => {
-    if (touch.isConnected) touch.classList.remove("is-loved");
-  }, 1400);
+function react(message, action = "petting") {
+  root.querySelector("#pet-feedback").textContent = message;
+  return petMotion.play(action);
 }
 
 root.addEventListener("click", (event) => {
@@ -174,7 +214,7 @@ root.addEventListener("click", (event) => {
     document.body.classList.add("entering");
     button.disabled = true;
     button.querySelector("span").textContent = "小夥伴準備好了…";
-    setTimeout(
+    loginTimer = setTimeout(
       () => {
         document.body.classList.remove("entering");
         location.hash = "pet";
@@ -197,9 +237,10 @@ root.addEventListener("click", (event) => {
       .focus({ preventScroll: true });
   }
   if (button.id === "pet-touch") {
-    react(`${pet.name}開心地收下了你的摸摸。`);
+    if (petMotion.busy) return;
+    react(`${pet.name}舒服地瞇起眼睛，輕輕蹭了蹭。`);
   }
-  if (button.id === "feed-pet" && !feeding && pet.food > 0) {
+  if (button.id === "feed-pet" && !feeding && !petMotion.busy && pet.food > 0) {
     feeding = true;
     button.disabled = true;
     const oldLevel = Math.floor(pet.totalExp / 100) + 1;
@@ -209,22 +250,26 @@ root.addEventListener("click", (event) => {
     render();
     feeding = true;
     root.querySelector("#feed-pet").disabled = true;
+    const revision = renderRevision;
     const level = Math.floor(pet.totalExp / 100) + 1;
     react(
       level > oldLevel
         ? `${pet.name}升到 Lv. ${level} 了，長大了一點點！`
-        : `吃飽飽，${pet.name}開心地蹭了蹭你。`,
-    );
-    say(
-      level > oldLevel
-        ? `長大了一點點！Lv. ${oldLevel} → Lv. ${level}`
-        : "收下你的心意，成長經驗 +25",
-    );
-    feedTimer = setTimeout(() => {
+        : `${pet.name}低下頭，認真地吃著飯飯。`,
+      "eating",
+    ).then((result) => {
+      if (revision !== renderRevision || !result.completed) return;
       feeding = false;
       const feed = root.querySelector("#feed-pet");
       if (feed) feed.disabled = pet.food === 0;
-    }, 700);
+      root.querySelector("#pet-feedback").textContent =
+        `${pet.name}吃飽了，滿足地舔了舔嘴巴。`;
+      say(
+        level > oldLevel
+          ? `長大了一點點！Lv. ${oldLevel} → Lv. ${level}`
+          : "收下你的心意，成長經驗 +25",
+      );
+    });
   }
   if (button.id === "rename-pet") {
     const dialog = root.querySelector("#name-dialog");
@@ -255,4 +300,7 @@ root.addEventListener("input", (event) => {
   if (event.target.id === "pet-name-input") event.target.setCustomValidity("");
 });
 window.addEventListener("hashchange", () => render({ focus: true }));
+document.addEventListener("visibilitychange", () =>
+  petMotion?.setPaused(document.hidden || manualPause || reducedMotion.matches),
+);
 render();
