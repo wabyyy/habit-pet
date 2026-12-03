@@ -4,7 +4,7 @@ await rm("dist", { recursive: true, force: true });
 await mkdir("dist", { recursive: true });
 await cp("src", "dist", { recursive: true });
 await build({
-  entryPoints: ["src/main.js", "src/auth.js"],
+  entryPoints: ["src/main.js", "src/auth.js", "src/pet.js"],
   outdir: "dist",
   bundle: true,
   format: "esm",

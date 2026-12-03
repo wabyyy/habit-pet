@@ -1,4 +1,5 @@
 const strokes = {
+  paw: '<ellipse cx="10" cy="15" rx="3" ry="4" fill="#d5dfbe"/><ellipse cx="18" cy="10" rx="3" ry="4" fill="#d5dfbe"/><ellipse cx="26" cy="12" rx="3" ry="4" fill="#d5dfbe"/><ellipse cx="32" cy="19" rx="3" ry="4" fill="#d5dfbe"/><path d="M12 28c0-9 13-14 19-4s-5 10-9 8-10 3-10-4Z" fill="#d5dfbe"/>',
   cup: '<path d="M8 8h20l-2 25H10Z" fill="#d9e9ec"/><path d="M9 16q10 4 18 0M8 8q10-4 20 0"/>',
   book: '<path d="M20 11C14 7 6 7 3 10v25c6-3 12-3 17 0 5-3 11-3 17 0V10c-6-3-12-3-17 1Z" fill="#fcf0d3"/><path d="M20 11v24M7 14q5-2 9 0m-9 5q5-2 9 0m8-5q5-2 9 0m-9 5q5-2 9 0"/>',
   dumbbell:
