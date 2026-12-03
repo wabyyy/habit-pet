@@ -352,9 +352,16 @@
 .completion-mark {
   border: 1.3px solid #cbd5bb;
   border-radius: 50%;
-  width: 25px;
-  height: 25px;
-  flex-shrink: 0;
+  --completion-size: 36px;
+  width: var(--completion-size);
+  height: var(--completion-size);
+  min-width: var(--completion-size);
+  min-height: var(--completion-size);
+  flex: 0 0 var(--completion-size);
+  padding: 0;
+  line-height: 1;
+  -webkit-appearance: none;
+  appearance: none;
   display: grid;
   place-items: center;
   color: #fffdf5;

@@ -347,8 +347,7 @@
     font-size: 0.81rem;
   }
   .completion-mark {
-    width: 23px;
-    height: 23px;
+    --completion-size: 33px;
   }
   .completion-mark > .art-icon {
     width: 19px;
