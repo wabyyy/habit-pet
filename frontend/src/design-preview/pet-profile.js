@@ -20,15 +20,22 @@ export const catProfile = {
       napping: [1116, 430, 283, 196],
     },
     adult: {
-      idle: [88, 721, 234, 314],
-      petted: [413, 721, 249, 310],
+      idle: [88, 703, 234, 332],
+      petted: [413, 714, 249, 317],
       eating: [736, 778, 313, 235],
       napping: [1110, 789, 303, 233],
     },
   },
   motion: {
     petting: { duration: 1800 },
-    eating: { duration: 3400 },
+    eating: {
+      duration: 4200,
+      phases: [
+        { id: "approach", pose: "idle", duration: 950 },
+        { id: "meal", pose: "eating", duration: 2300 },
+        { id: "return", pose: "idle", duration: 950 },
+      ],
+    },
     look: { duration: 1800 },
     stretch: { duration: 2200 },
     doze: { duration: 3200 },

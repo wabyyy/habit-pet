@@ -163,6 +163,14 @@ function render(options = {}) {
       drawPose: (state) => {
         pose.innerHTML = catSprite(stage, state, "breathing");
       },
+      onPhase: (phase) => {
+        const messages = {
+          approach: `${pet.name}先靠近飯碗，準備吃飯。`,
+          meal: `${pet.name}停在碗旁，低下頭慢慢吃飯。`,
+          return: `${pet.name}吃飽了，抬起頭回到原位。`,
+        };
+        root.querySelector("#pet-feedback").textContent = messages[phase];
+      },
     });
     function alignEating() {
       if (!scene.isConnected) return;
@@ -246,24 +254,20 @@ root.addEventListener("click", (event) => {
     const oldLevel = Math.floor(pet.totalExp / 100) + 1;
     pet.food -= 1;
     pet.totalExp += 25;
-    stagePreview = null;
+    // Keep an explicitly selected appearance while previewing its animation.
+    // With no appearance preview, naturalStage() still follows the new level.
     render();
     feeding = true;
     root.querySelector("#feed-pet").disabled = true;
     const revision = renderRevision;
     const level = Math.floor(pet.totalExp / 100) + 1;
-    react(
-      level > oldLevel
-        ? `${pet.name}升到 Lv. ${level} 了，長大了一點點！`
-        : `${pet.name}低下頭，認真地吃著飯飯。`,
-      "eating",
-    ).then((result) => {
+    react(`${pet.name}先靠近飯碗，準備吃飯。`, "eating").then((result) => {
       if (revision !== renderRevision || !result.completed) return;
       feeding = false;
       const feed = root.querySelector("#feed-pet");
       if (feed) feed.disabled = pet.food === 0;
       root.querySelector("#pet-feedback").textContent =
-        `${pet.name}吃飽了，滿足地舔了舔嘴巴。`;
+        `${pet.name}吃飽了，滿足地休息一下。`;
       say(
         level > oldLevel
           ? `長大了一點點！Lv. ${oldLevel} → Lv. ${level}`

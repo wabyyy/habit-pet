@@ -1,7 +1,13 @@
 /** Shared presentation controller: species artwork and timing are injected.
  * Owns one action and cancels on view changes. Never writes rewards or data.
  */
-export function createPetMotion({ scene, profile, drawPose, paused = false }) {
+export function createPetMotion({
+  scene,
+  profile,
+  drawPose,
+  onPhase,
+  paused = false,
+}) {
   let stopped = false,
     suspended = paused,
     active = null;
@@ -14,11 +20,15 @@ export function createPetMotion({ scene, profile, drawPose, paused = false }) {
       `--${action}-duration`,
       `${motion[action].duration}ms`,
     );
+    for (const phase of motion[action].phases || []) {
+      scene.style.setProperty(`--${phase.id}-duration`, `${phase.duration}ms`);
+    }
   }
   scene.style.setProperty("--nuzzle-angle", motion.nuzzleAngle);
   scene.style.setProperty("--stretch-amount", motion.stretchAmount);
   function rest() {
     scene.dataset.action = "idle";
+    delete scene.dataset.phase;
     scene.setAttribute("aria-busy", "false");
     drawPose("idle");
   }
@@ -46,8 +56,6 @@ export function createPetMotion({ scene, profile, drawPose, paused = false }) {
       return Promise.resolve({ completed: false });
     clearTimeout(idleTimer);
     if (suspended) return Promise.resolve({ completed: true, reduced: true });
-    const poses = { petting: "petted", eating: "eating", doze: "napping" };
-    drawPose(poses[action] || "idle");
     scene.dataset.action = action;
     scene.setAttribute(
       "aria-busy",
@@ -55,7 +63,24 @@ export function createPetMotion({ scene, profile, drawPose, paused = false }) {
     );
     return new Promise((resolve) => {
       active = { action, resolve };
-      actionTimer = setTimeout(finish, motion[action].duration);
+      const phases = motion[action].phases;
+      if (phases?.length) {
+        function runPhase(index) {
+          if (stopped || !active) return;
+          const phase = phases[index];
+          if (!phase) return finish();
+          scene.dataset.phase = phase.id;
+          drawPose(phase.pose);
+          onPhase?.(phase.id);
+          actionTimer = setTimeout(() => runPhase(index + 1), phase.duration);
+        }
+        runPhase(0);
+      } else {
+        delete scene.dataset.phase;
+        const poses = { petting: "petted", eating: "eating", doze: "napping" };
+        drawPose(poses[action] || "idle");
+        actionTimer = setTimeout(finish, motion[action].duration);
+      }
     });
   }
   function setPaused(value) {

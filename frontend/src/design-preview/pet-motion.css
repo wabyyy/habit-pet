@@ -14,13 +14,13 @@
   --rug-bottom: 27px;
   --rug-height: 69px;
   --floor: calc(var(--rug-bottom) + var(--rug-height) * 0.45);
-  --actor-size: 400px;
+  --actor-size: 300px;
 }
 .pet-scene {
   --rug-bottom: 25px;
   --rug-height: 77px;
   --floor: calc(var(--rug-bottom) + var(--rug-height) * 0.45);
-  --actor-size: 290px;
+  --actor-size: 250px;
 }
 .scene-rug {
   bottom: var(--rug-bottom);
@@ -53,7 +53,7 @@
 }
 .pet-shadow {
   position: absolute;
-  width: 42%;
+  width: calc(var(--actor-size) * 0.65);
   height: 11px;
   border-radius: 50%;
   background: #959e73;
@@ -64,7 +64,7 @@
   pointer-events: none;
 }
 .login-shadow {
-  width: 57%;
+  width: calc(var(--actor-size) * 0.7);
   height: 12px;
 }
 .login-plant {
@@ -138,18 +138,29 @@
   animation-delay: 0.45s;
 }
 .pet-scene[data-action="eating"] .pet-motion-body {
-  animation: approach-bowl var(--eating-duration) ease-in-out both;
+  transform: translateX(var(--eat-travel));
 }
-.pet-scene[data-action="eating"] .pet-pose {
-  animation: little-chews 0.3s 0.8s ease-in-out 6;
+.pet-scene[data-action="eating"] > .pet-shadow {
+  transform: translateX(var(--eat-travel));
+}
+.pet-scene[data-phase="approach"] .pet-motion-body,
+.pet-scene[data-phase="approach"] > .pet-shadow {
+  animation: walk-to-bowl var(--approach-duration) ease-in-out both;
+}
+.pet-scene[data-phase="return"] .pet-motion-body,
+.pet-scene[data-phase="return"] > .pet-shadow {
+  animation: walk-from-bowl var(--return-duration) ease-in-out both;
+}
+.pet-scene[data-phase="meal"] .pet-pose {
+  animation: little-chews 0.3s 0.15s ease-in-out 6;
 }
 .pet-scene[data-action="eating"] .breathing {
   animation: none;
 }
-.pet-scene[data-action="eating"] .bowl-food {
+.pet-scene[data-phase="meal"] .bowl-food {
   transform-box: fill-box;
   transform-origin: 50% 90%;
-  animation: meal-disappears 1.6s 0.8s ease-out both;
+  animation: meal-disappears 1.6s 0.15s ease-out both;
 }
 .food-particles {
   position: absolute;
@@ -196,8 +207,8 @@
   z-index: 4;
   pointer-events: none;
 }
-.pet-scene[data-action="eating"] .tasty-note {
-  animation: tasty-pop 1.4s 1.3s ease-out both;
+.pet-scene[data-phase="meal"] .tasty-note {
+  animation: tasty-pop 1.4s 0.7s ease-out both;
 }
 .pet-scene[data-action="look"] .pet-motion-body {
   animation: curious-look var(--look-duration) ease-in-out;
@@ -251,14 +262,20 @@
     transform: translate(-4px, -7px) rotate(-8deg);
   }
 }
-@keyframes approach-bowl {
-  0%,
-  100% {
+@keyframes walk-to-bowl {
+  from {
     transform: translateX(0);
   }
-  22%,
-  78% {
+  to {
     transform: translateX(var(--eat-travel));
+  }
+}
+@keyframes walk-from-bowl {
+  from {
+    transform: translateX(var(--eat-travel));
+  }
+  to {
+    transform: translateX(0);
   }
 }
 @keyframes little-chews {
@@ -337,37 +354,37 @@
   .login-scene {
     --rug-bottom: 27px;
     --rug-height: 69px;
-    --actor-size: 340px;
+    --actor-size: 275px;
   }
   .pet-scene {
-    --actor-size: 260px;
+    --actor-size: 230px;
   }
 }
 @media (max-width: 700px) {
   .login-scene {
     --rug-bottom: 9px;
     --rug-height: 47px;
-    --actor-size: 300px;
+    --actor-size: 235px;
   }
   .pet-scene {
     --rug-bottom: 23px;
     --rug-height: 62px;
-    --actor-size: 230px;
+    --actor-size: 205px;
   }
   .pet-shadow {
     height: 9px;
-    width: 45%;
+    width: calc(var(--actor-size) * 0.65);
   }
   .login-shadow {
-    width: 63%;
+    width: calc(var(--actor-size) * 0.7);
   }
 }
 @media (max-width: 360px) {
   .login-scene {
-    --actor-size: 270px;
+    --actor-size: 220px;
   }
   .pet-scene {
-    --actor-size: 220px;
+    --actor-size: 195px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
