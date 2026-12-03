@@ -27,6 +27,7 @@ export async function startAccountWorkspace(
   let disposeHabit,
     activeId,
     activeZone,
+    activeName,
     disposed = false,
     sequence = 0;
   const clear = () => {
@@ -51,20 +52,33 @@ export async function startAccountWorkspace(
         login();
         return;
       }
-      const service = createService(user);
+      // A failed profile read must not block the account's local habits.
+      const profile = await auth.getProfile(user.id).catch(() => null);
+      if (disposed || run !== sequence) return;
+      if (!profile && activeId === user.id && disposeHabit) return;
+      const account = {
+        id: user.id,
+        email: user.email,
+        nickname: profile?.nickname,
+        timezone: profile?.timezone,
+      };
+      const service = createService(account);
+      const name = account.nickname || account.email;
       if (
         activeId === user.id &&
         activeZone === service.timezone &&
+        activeName === name &&
         disposeHabit
       )
         return;
       clear();
       activeId = user.id;
       activeZone = service.timezone;
+      activeName = name;
       disposeHabit = mount(root, {
         service,
         timezone: service.timezone,
-        account: user,
+        account,
       });
       document.title = "慢慢日常｜我的習慣小本本";
     } catch (error) {

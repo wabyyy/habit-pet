@@ -8,7 +8,7 @@
 - 公開展示仍使用各瀏覽器的本機資料，不是跨裝置同步。
 - Supabase 專案與 13 張表已確認，包含 D 新增的 user_consents；雲端 service adapter 已準備。
 - 正式資料庫 SQL 已經使用者明確同意後套用，並以交易回滾驗證本人儲存、重送去重、版本衝突、跨帳號隔離及匿名拒絕。請閱讀 `../supabase/CHANGE_REVIEW.md`，勿重複執行該 migration。
-- 本分支已接通 A／B 登入與畫面流程，使用同一個 Supabase client；正式 profiles、user_consents 與雲端活動仍待 C／D 整合。
+- A／B 登入、D 個人資料與日記共用一個 Supabase client。個人資料從 `public.profiles` 讀取，登入 Email 從 Auth 取得；user_consents 與雲端活動仍待串接。
 - Vercel 專案已建立，由 A 的帳號管理；部署網址為 https://slow-days-companion.vercel.app 。發布與更新方式見 `../docs/a/DEPLOYMENT.md`。驗證信與密碼重設回跳路徑仍待 B／D 確認。
 
 ## 資料夾分類

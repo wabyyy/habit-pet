@@ -1,4 +1,4 @@
-// Fake HTTP auth only: never creates real accounts or sends mail.
+// Fake HTTP Auth and Profiles: no requests reach the real project.
 export const fixtureUsers = [
   {
     id: "11111111-1111-4111-8111-111111111111",
@@ -21,7 +21,7 @@ export function userData(index = 0) {
     email_confirmed_at: "2026-01-01T00:00:00Z",
     created_at: "2026-01-01T00:00:00Z",
     app_metadata: { provider: "email" },
-    user_metadata: { nickname: u.nickname, timezone: "Asia/Taipei" },
+    user_metadata: { nickname: `舊 Auth 暱稱 ${index}`, timezone: "UTC" },
   };
 }
 export function fixtureSession(index = 0) {
@@ -44,8 +44,15 @@ export async function mockAuth(context, { signedIn = false } = {}) {
     mailRateLimited: false,
     rejectLogin: false,
     failedUser: false,
+    failedProfileRead: false,
+    failedProfileWrite: false,
     requested: [],
-    profiles: {},
+    profiles: fixtureUsers.map((user, index) => ({
+      id: user.id,
+      nickname: user.nickname,
+      timezone: "Asia/Taipei",
+      friend_code: index ? "HP-BBBBBBBB" : "HP-AAAAAAAA",
+    })),
   };
   if (signedIn)
     await context.addInitScript((session) => {
@@ -80,6 +87,30 @@ export async function mockAuth(context, { signedIn = false } = {}) {
           req.postDataJSON().email === fixtureUsers[1].email ? 1 : 0;
         return send(fixtureSession(state.index));
       }
+      if (url.pathname === "/rest/v1/profiles") {
+        const token = req.headers().authorization?.replace("Bearer ", "");
+        const index = fixtureUsers.findIndex(
+          (_, idx) => fixtureSession(idx).access_token === token,
+        );
+        const row = state.profiles[index];
+        if (!row || url.searchParams.get("id") !== `eq.${row.id}`) {
+          return send({ code: "42501", message: "Profile access denied" }, 403);
+        }
+        if (req.method() === "GET") {
+          if (state.failedProfileRead)
+            return send({ message: "Profile temporarily unavailable" }, 503);
+          return send(row);
+        }
+        if (req.method() === "PATCH") {
+          if (state.failedProfileWrite)
+            return send({ message: "Profile update failed" }, 503);
+          const body = req.postDataJSON();
+          if (Object.keys(body).sort().join(",") !== "nickname,timezone")
+            return send({ message: "Unexpected profile fields" }, 400);
+          return send(Object.assign(row, body));
+        }
+        throw Error(`Unexpected profiles request: ${req.method()}`);
+      }
       if (url.pathname.endsWith("/user")) {
         if (state.failedUser)
           return send({ message: "temporarily unavailable" }, 503);
@@ -89,16 +120,7 @@ export async function mockAuth(context, { signedIn = false } = {}) {
             "{}",
         );
         const index = payload.sub === fixtureUsers[1].id ? 1 : 0;
-        if (req.method() === "PUT")
-          state.profiles[index] = {
-            ...state.profiles[index],
-            ...req.postDataJSON().data,
-          };
-        const user = userData(index);
-        return send({
-          ...user,
-          user_metadata: { ...user.user_metadata, ...state.profiles[index] },
-        });
+        return send(userData(index));
       }
       if (url.pathname.endsWith("/logout")) return send({});
       if (

@@ -136,9 +136,70 @@ try {
     fixtureUsers[0].email,
   );
   assert.equal(await page.locator("[name=friendCode]").isEditable(), false);
+  assert.equal(
+    await page.locator("[name=friendCode]").inputValue(),
+    "HP-AAAAAAAA",
+  );
+  assert.equal(
+    await page.locator("[name=nickname]").inputValue(),
+    fixtureUsers[0].nickname,
+  );
+  assert.equal(
+    await page.locator("[name=timezone]").inputValue(),
+    "Asia/Taipei",
+  );
   await page.locator("[name=nickname]").fill("小葉的新日常");
+  await page.locator("[name=timezone]").selectOption("Asia/Tokyo");
+  state.failedProfileWrite = true;
+  await page.getByRole("button", { name: "儲存個人資料" }).click();
+  await page.getByRole("status").filter({ hasText: "儲存失敗" }).waitFor();
+  assert.equal(state.profiles[0].nickname, fixtureUsers[0].nickname);
+  assert.equal(
+    await page.locator("[name=nickname]").inputValue(),
+    "小葉的新日常",
+  );
+  state.failedProfileWrite = false;
   await page.getByRole("button", { name: "儲存個人資料" }).click();
   await page.getByRole("status").filter({ hasText: "已儲存" }).waitFor();
+  const beforeReload = state.requested.length;
+  await page.reload();
+  await page.locator("#profile-form").waitFor();
+  assert.ok(
+    state.requested
+      .slice(beforeReload)
+      .some(
+        (request) =>
+          request.path === "/rest/v1/profiles" && request.method === "GET",
+      ),
+  );
+  assert.equal(
+    await page.locator("[name=nickname]").inputValue(),
+    "小葉的新日常",
+  );
+  assert.equal(
+    await page.locator("[name=timezone]").inputValue(),
+    "Asia/Tokyo",
+  );
+
+  state.failedProfileRead = true;
+  await page.reload();
+  await page.getByRole("heading", { name: "無法載入個人資料" }).waitFor();
+  assert.equal(await page.locator("#profile-form").count(), 0);
+  state.failedProfileRead = false;
+  await page.getByRole("button", { name: "再試一次" }).click();
+  await page.locator("#profile-form").waitFor();
+  assert.equal(
+    await page.locator("[name=nickname]").inputValue(),
+    "小葉的新日常",
+  );
+  assert.equal(
+    await page.locator("[name=timezone]").inputValue(),
+    "Asia/Tokyo",
+  );
+  assert.equal(
+    await page.locator("[name=friendCode]").inputValue(),
+    "HP-AAAAAAAA",
+  );
   await page.getByRole("link", { name: "回到今日習慣" }).click();
   await page.locator(".habit-row").first().waitFor();
   assert.equal(
@@ -168,8 +229,25 @@ try {
   await login(fixtureUsers[1].email);
   assert.equal(await count(fixtureUsers[1].id), 0);
   assert.equal(await count(fixtureUsers[0].id), 1);
-  await page.getByRole("button", { name: "登出", exact: true }).click();
+  await page.getByRole("link", { name: "個人資料", exact: true }).click();
+  await page.locator("#profile-form").waitFor();
+  assert.equal(
+    await page.locator("[name=nickname]").inputValue(),
+    fixtureUsers[1].nickname,
+  );
+  assert.equal(
+    await page.locator("[name=friendCode]").inputValue(),
+    "HP-BBBBBBBB",
+  );
+  assert.equal(
+    await page.locator("[name=timezone]").inputValue(),
+    "Asia/Taipei",
+  );
+  await page.getByRole("button", { name: "登出帳號" }).click();
   await page.locator("#login-form").waitFor();
+  await page.goto(`${base}/auth-preview.html#profile`);
+  await page.waitForURL(/#login$/);
+  assert.equal(await page.locator("#profile-form").count(), 0);
   await login(fixtureUsers[0].email);
   assert.equal(await count(fixtureUsers[0].id), 1);
   const other = await context.newPage();
@@ -201,7 +279,18 @@ try {
     null,
   );
   assert.deepEqual(errors, []);
-  assert.ok(!state.requested.some((req) => req.path.includes("/rest/")));
+  assert.ok(
+    state.requested
+      .filter((req) => req.path.startsWith("/rest/"))
+      .every((req) => req.path === "/rest/v1/profiles"),
+  );
+  assert.equal(
+    state.requested.filter(
+      (req) => req.path === "/auth/v1/user" && req.method === "PUT",
+    ).length,
+    1,
+    "only the password reset should write Auth user data",
+  );
   console.log(
     "PASS: A+B integration using HTTP auth fixture; no real accounts or email. Artifacts:",
     artifacts,
