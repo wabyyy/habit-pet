@@ -1,0 +1,20 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的寵物｜慢慢日常</title>
+  <link rel="stylesheet" href="./styles/pet.css">
+</head>
+
+<body>
+  <div id="pet-app"></div>
+
+  <script type="module">
+    import { initPetSelection } from "./pages/pet-select-page.js";
+
+    initPetSelection(document.getElementById("pet-app"));
+  </script>
+</body>
+</html>
