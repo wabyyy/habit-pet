@@ -1,3 +1,4 @@
+import { createCloudBackend, installCloudApi } from "./cloud-fixture.mjs";
 // Fake HTTP auth only: never creates real accounts or sends mail.
 export const fixtureUsers = [
   {
@@ -38,7 +39,10 @@ export function fixtureSession(index = 0) {
     user,
   };
 }
-export async function mockAuth(context, { signedIn = false } = {}) {
+export async function mockAuth(
+  context,
+  { signedIn = false, backend = createCloudBackend() } = {},
+) {
   const state = {
     index: 0,
     mailRateLimited: false,
@@ -46,6 +50,7 @@ export async function mockAuth(context, { signedIn = false } = {}) {
     failedUser: false,
     requested: [],
     profiles: {},
+    backend,
   };
   if (signedIn)
     await context.addInitScript((session) => {
@@ -122,5 +127,6 @@ export async function mockAuth(context, { signedIn = false } = {}) {
       throw Error(`Unexpected auth request: ${req.method()} ${url.pathname}`);
     },
   );
+  await installCloudApi(context, backend, state);
   return state;
 }

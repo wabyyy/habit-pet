@@ -119,12 +119,7 @@ try {
   await page.getByRole("button", { name: "完成並打勾", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   const count = async (id) =>
-    page.evaluate(
-      (id) =>
-        JSON.parse(localStorage.getItem(`slow-days:a-week2:v1:user:${id}`))
-          .activities.length,
-      id,
-    );
+    (await state.backend.services.get(id).listActivities()).length;
   assert.equal(await count(fixtureUsers[0].id), 1);
   await page.reload();
   await page.locator(".habit-row").first().waitFor();
@@ -201,9 +196,17 @@ try {
     null,
   );
   assert.deepEqual(errors, []);
-  assert.ok(!state.requested.some((req) => req.path.includes("/rest/")));
+  assert.ok(
+    !state.requested.some(
+      (req) =>
+        req.path.includes("/rest/") &&
+        req.method !== "GET" &&
+        !req.path.includes("/rpc/"),
+    ),
+    "all cloud writes use RPCs",
+  );
   console.log(
-    "PASS: A+B integration using HTTP auth fixture; no real accounts or email. Artifacts:",
+    "PASS: A+B+C integration using HTTP Auth/REST fixtures; no real accounts, email or database writes. Artifacts:",
     artifacts,
   );
   await context.close();

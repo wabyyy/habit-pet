@@ -84,14 +84,20 @@ export function mapActivity(row) {
   return activity;
 }
 
-export function createActivityApi(client) {
+export function createActivityApi(client, { signal } = {}) {
   if (typeof client?.rpc !== "function")
     throw new TypeError("A shared Supabase client is required");
 
   async function call(name, args) {
     let result;
     try {
-      result = await client.rpc(name, args);
+      if (signal?.aborted)
+        throw new HabitError(
+          "UNAUTHENTICATED",
+          "登入狀態已改變，請重新開啟畫面。",
+        );
+      const query = client.rpc(name, args);
+      result = await (signal ? query.abortSignal(signal) : query);
     } catch (error) {
       throw toHabitError(error);
     }
@@ -128,9 +134,16 @@ export function createActivityApi(client) {
     async recordActivity(input, { requestId, expectedRevision } = {}) {
       const habitId = String(input?.habitId ?? "");
       if (!/^\d+$/.test(habitId))
-        throw new HabitError("NOT_FOUND", "找不到這個習慣，請重新讀取清單。", "habitId");
+        throw new HabitError(
+          "NOT_FOUND",
+          "找不到這個習慣，請重新讀取清單。",
+          "habitId",
+        );
       if (!requestId)
-        throw new HabitError("REQUEST_CONFLICT", "缺少送出識別碼，請重新開啟表單。");
+        throw new HabitError(
+          "REQUEST_CONFLICT",
+          "缺少送出識別碼，請重新開啟表單。",
+        );
       const data = await call("record_activity", {
         p_habit_id: habitId,
         p_quantity: input.quantity,

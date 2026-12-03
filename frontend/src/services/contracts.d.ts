@@ -31,6 +31,9 @@ export interface HabitService {
   storageKey?: string;
   timezone?: string;
   activityReady?: boolean;
+  activityNotesMaxLength?: number;
+  /** Account workspace disposes in-flight requests on logout/account switch. */
+  dispose?(): void;
   /** 僅本機測試服務提供，不得接到雲端資料刪除。 */
   resetDemoData?(): Promise<void>;
   listActivities(options?: { date?: string }): Promise<Activity[]>;

@@ -1,0 +1,63 @@
+import { HabitError } from "../domain/habits.js";
+import { getSharedSupabaseClient } from "./supabase-client.js";
+import { createSupabaseHabitService } from "./supabase-habit-service.js";
+import { createActivityApi } from "./c-activity-api.js";
+
+/** One verified account, one request lifetime, using the shared Auth client. */
+export async function createAccountCloudService(
+  user,
+  { client = getSharedSupabaseClient() } = {},
+) {
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      user?.id || "",
+    )
+  ) {
+    throw new HabitError("UNAUTHENTICATED", "請先登入，才能讀取你的日常。");
+  }
+  const controller = new AbortController();
+  try {
+    const { data: profile, error } = await client
+      .from("profiles")
+      .select("id,timezone")
+      .eq("id", user.id)
+      .maybeSingle()
+      .abortSignal(controller.signal);
+    if (
+      error ||
+      !profile ||
+      profile.id !== user.id ||
+      typeof profile.timezone !== "string"
+    ) {
+      throw new HabitError(
+        "CLOUD_PROFILE_ERROR",
+        "暫時無法讀取帳號資料，請稍後重試。",
+      );
+    }
+    try {
+      new Intl.DateTimeFormat("zh-TW", { timeZone: profile.timezone });
+    } catch {
+      throw new HabitError(
+        "CLOUD_PROFILE_ERROR",
+        "帳號時區暫時無法使用，請聯絡專案負責人。",
+      );
+    }
+    const options = { signal: controller.signal };
+    const service = createSupabaseHabitService(client, {
+      ...options,
+      expectedUserId: user.id,
+      timezone: profile.timezone,
+      activityApi: createActivityApi(client, options),
+    });
+    service.dispose = () => controller.abort();
+    return service;
+  } catch (error) {
+    controller.abort();
+    throw error instanceof HabitError
+      ? error
+      : new HabitError(
+          "CLOUD_ERROR",
+          "暫時無法讀取帳號資料，請確認網路後再試。",
+        );
+  }
+}
