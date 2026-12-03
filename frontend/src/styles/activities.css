@@ -19,11 +19,6 @@
 .checkin-toolbar .text-button {
   white-space: nowrap;
 }
-.completion-mark {
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
-}
 .completion-mark:not(:disabled):hover {
   background: var(--green-pale);
   border-color: var(--sage);
@@ -460,11 +455,6 @@
   }
   .habit-row {
     gap: 8px;
-  }
-  .completion-mark {
-    width: 33px;
-    height: 33px;
-    min-height: 33px;
   }
   .checkin-toolbar {
     flex-wrap: wrap;

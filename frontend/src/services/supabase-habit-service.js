@@ -54,24 +54,40 @@ function failure(error) {
 /** 注入 B／D 共用的已登入 client。資料庫 RLS 與 RPC 再驗證所有權。 */
 export function createSupabaseHabitService(
   client,
-  { timezone = "Asia/Taipei", activityApi } = {},
+  { timezone = "Asia/Taipei", activityApi, expectedUserId, signal } = {},
 ) {
   if (!client?.auth || !client?.from || !client?.rpc)
     throw new TypeError("A shared Supabase client is required");
   let unitCache;
+  function assertLive() {
+    if (signal?.aborted)
+      throw new HabitError(
+        "UNAUTHENTICATED",
+        "登入狀態已改變，請重新開啟畫面。",
+      );
+  }
+  function request(query) {
+    assertLive();
+    return signal ? query.abortSignal(signal) : query;
+  }
   async function currentUser() {
+    assertLive();
     const { data, error } = await client.auth.getUser();
-    if (error || !data?.user)
+    assertLive();
+    if (
+      error ||
+      !data?.user ||
+      (expectedUserId && data.user.id !== expectedUserId)
+    )
       throw new HabitError("UNAUTHENTICATED", "請先登入，才能使用雲端習慣。");
     return data.user;
   }
   async function listUnits() {
     await currentUser();
     if (unitCache) return structuredClone(unitCache);
-    const { data, error } = await client
-      .from("units")
-      .select("id,code,name")
-      .order("id");
+    const { data, error } = await request(
+      client.from("units").select("id,code,name").order("id"),
+    );
     if (error) throw failure(error);
     if (!data?.length)
       throw new HabitError("CLOUD_SETUP_PENDING", "雲端計量單位尚未設定完成。");
@@ -81,18 +97,20 @@ export function createSupabaseHabitService(
   async function save(id, input, options = {}) {
     const units = await listUnits();
     const safe = normalizeHabit(input, units);
-    const { data, error } = await client.rpc("save_habit_settings", {
-      p_habit_id: id,
-      p_name: safe.name,
-      p_time_slot: safe.period,
-      p_icon: safe.iconId,
-      p_goal_type: safe.goal.type,
-      p_target_amount: safe.goal.type === "check" ? 1 : safe.goal.target,
-      p_unit_code: safe.goal.type === "check" ? "count" : safe.goal.unitId,
-      p_weekdays: safe.weekdays,
-      p_expected_revision: options.expectedRevision ?? null,
-      p_request_id: options.requestId ?? (id ? null : newId()),
-    });
+    const { data, error } = await request(
+      client.rpc("save_habit_settings", {
+        p_habit_id: id,
+        p_name: safe.name,
+        p_time_slot: safe.period,
+        p_icon: safe.iconId,
+        p_goal_type: safe.goal.type,
+        p_target_amount: safe.goal.type === "check" ? 1 : safe.goal.target,
+        p_unit_code: safe.goal.type === "check" ? "count" : safe.goal.unitId,
+        p_weekdays: safe.weekdays,
+        p_expected_revision: options.expectedRevision ?? null,
+        p_request_id: options.requestId ?? (id ? null : newId()),
+      }),
+    );
     if (error) throw failure(error);
     if (!data)
       throw new HabitError(
@@ -125,20 +143,23 @@ export function createSupabaseHabitService(
     mode: "supabase",
     timezone,
     activityReady,
+    activityNotesMaxLength: 300,
     listUnits,
     async listHabits({
       date = dateInZone(new Date(), timezone),
       scheduledOnly = false,
     } = {}) {
       const user = await currentUser();
-      const { data, error } = await client
-        .from("habits")
-        .select(
-          "id,user_id,name,time_slot,icon,goal_type,target_amount,revision,created_at,updated_at,habit_schedules(weekday),units(code,name)",
-        )
-        .eq("user_id", user.id)
-        .eq("is_active", true)
-        .order("created_at");
+      const { data, error } = await request(
+        client
+          .from("habits")
+          .select(
+            "id,user_id,name,time_slot,icon,goal_type,target_amount,revision,created_at,updated_at,habit_schedules(weekday),units(code,name)",
+          )
+          .eq("user_id", user.id)
+          .eq("is_active", true)
+          .order("created_at"),
+      );
       if (error) throw failure(error);
       const habits = (data || []).map((row) =>
         mapDatabaseHabit(row, { date, timezone }),
