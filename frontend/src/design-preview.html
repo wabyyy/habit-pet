@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#faf8f1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>畫面預覽｜慢慢日常</title>
+    <link
+      rel="icon"
+      href="design-preview/assets/logo.svg"
+      type="image/svg+xml"
+    />
+    <link rel="stylesheet" href="design-preview/styles.css" />
+    <link
+      rel="preload"
+      href="design-preview/assets/cat-stages.png"
+      as="image"
+    />
+  </head>
+  <body>
+    <a class="skip-link" href="#preview-main">跳至主要內容</a>
+    <div class="preview-bar">
+      <span class="preview-label"
+        ><span class="status-dot"></span>設計預覽<span class="preview-detail">
+          · 尚未套用正式網站</span
+        ></span
+      >
+      <nav class="preview-switch" aria-label="預覽畫面">
+        <a href="#login" data-view-link="login">登入畫面</a>
+        <a href="#pet" data-view-link="pet">寵物畫面</a>
+      </nav>
+    </div>
+    <header class="site-header">
+      <a class="brand" href="#login" aria-label="慢慢日常，回到登入畫面預覽">
+        <img
+          src="design-preview/assets/logo.svg"
+          alt=""
+          width="44"
+          height="52"
+        />
+        <span><strong>慢慢日常</strong><small>習慣與小夥伴</small></span>
+      </a>
+      <button
+        id="motion-toggle"
+        class="motion-toggle"
+        type="button"
+        aria-pressed="false"
+      >
+        <span data-icon="pause" aria-hidden="true"></span
+        ><span class="motion-label">暫停動畫</span>
+      </button>
+    </header>
+    <main id="preview-main" tabindex="-1"></main>
+    <div
+      id="preview-toast"
+      class="toast"
+      role="status"
+      aria-live="polite"
+    ></div>
+    <noscript>請開啟 JavaScript，查看登入與寵物畫面的互動預覽。</noscript>
+    <script type="module" src="design-preview/main.js"></script>
+  </body>
+</html>
