@@ -28,6 +28,7 @@ export async function startAccountWorkspace(
     activeService,
     activeId,
     activeZone,
+    activeName,
     disposed = false,
     sequence = 0;
   const clear = () => {
@@ -59,9 +60,16 @@ export async function startAccountWorkspace(
         service.dispose?.();
         return;
       }
+      const account = {
+        id: user.id,
+        email: user.email,
+        nickname: service.accountNickname,
+      };
+      const name = account.nickname || account.email;
       if (
         activeId === user.id &&
         activeZone === service.timezone &&
+        activeName === name &&
         disposeHabit
       ) {
         if (service !== activeService) service.dispose?.();
@@ -71,10 +79,11 @@ export async function startAccountWorkspace(
       activeService = service;
       activeId = user.id;
       activeZone = service.timezone;
+      activeName = name;
       disposeHabit = mount(root, {
         service,
         timezone: service.timezone,
-        account: user,
+        account,
       });
       document.title = "慢慢日常｜我的習慣小本本";
     } catch (error) {

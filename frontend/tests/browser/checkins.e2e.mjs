@@ -205,6 +205,8 @@ try {
   );
   await row("讀一點喜歡的書").locator(".completion-mark").click();
   await page.locator("[name=quantity]").fill("10");
+  // Let the editor's scheduled initial focus finish before checking Shift+Tab.
+  await page.clock.runFor(32);
   await page.getByRole("button", { name: "關閉活動記錄", exact: true }).focus();
   await page.keyboard.press("Shift+Tab");
   assert.equal(

@@ -19,7 +19,7 @@ export async function createAccountCloudService(
   try {
     const { data: profile, error } = await client
       .from("profiles")
-      .select("id,timezone")
+      .select("id,nickname,timezone")
       .eq("id", user.id)
       .maybeSingle()
       .abortSignal(controller.signal);
@@ -49,6 +49,7 @@ export async function createAccountCloudService(
       timezone: profile.timezone,
       activityApi: createActivityApi(client, options),
     });
+    service.accountNickname = profile.nickname;
     service.dispose = () => controller.abort();
     return service;
   } catch (error) {
