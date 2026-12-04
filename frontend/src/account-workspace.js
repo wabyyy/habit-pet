@@ -1,6 +1,6 @@
 import { mountHabitApp } from "./habit-app.js";
 import { getAuthService } from "./services/auth-service.js";
-import { createAccountLocalService } from "./services/account-local-service.js";
+import { createAccountCloudService } from "./services/account-cloud-service.js";
 
 /** Auth pages and the habit app share one origin, SDK config and session key. */
 export async function startAccountWorkspace(
@@ -8,7 +8,7 @@ export async function startAccountWorkspace(
   {
     auth,
     mount = mountHabitApp,
-    createService = createAccountLocalService,
+    createService = createAccountCloudService,
     navigate = (url) => location.replace(url),
   } = {},
 ) {
@@ -25,6 +25,7 @@ export async function startAccountWorkspace(
   }
   auth ||= getAuthService();
   let disposeHabit,
+    activeService,
     activeId,
     activeZone,
     activeName,
@@ -33,6 +34,8 @@ export async function startAccountWorkspace(
   const clear = () => {
     disposeHabit?.();
     disposeHabit = null;
+    activeService?.dispose?.();
+    activeService = null;
     activeId = null;
     root.inert = false;
     root.replaceChildren();
@@ -52,26 +55,28 @@ export async function startAccountWorkspace(
         login();
         return;
       }
-      // A failed profile read must not block the account's local habits.
-      const profile = await auth.getProfile(user.id).catch(() => null);
-      if (disposed || run !== sequence) return;
-      if (!profile && activeId === user.id && disposeHabit) return;
+      const service = await createService(user);
+      if (disposed || run !== sequence) {
+        service.dispose?.();
+        return;
+      }
       const account = {
         id: user.id,
         email: user.email,
-        nickname: profile?.nickname,
-        timezone: profile?.timezone,
+        nickname: service.accountNickname,
       };
-      const service = createService(account);
       const name = account.nickname || account.email;
       if (
         activeId === user.id &&
         activeZone === service.timezone &&
         activeName === name &&
         disposeHabit
-      )
+      ) {
+        if (service !== activeService) service.dispose?.();
         return;
+      }
       clear();
+      activeService = service;
       activeId = user.id;
       activeZone = service.timezone;
       activeName = name;
@@ -92,7 +97,7 @@ export async function startAccountWorkspace(
         return;
       }
       root.innerHTML =
-        '<section class="account-status"><h1>暫時無法確認登入狀態</h1><p>請確認網路連線，再翻開你的小本本。</p><button class="button primary" data-account-action="retry">再試一次</button><a href="./auth-preview.html#login">返回登入</a></section>';
+        '<section class="account-status"><h1>暫時無法讀取你的日常</h1><p>請確認網路連線，再試著翻開你的小本本。</p><button class="button primary" data-account-action="retry">再試一次</button><a href="./auth-preview.html#login">返回登入</a></section>';
     }
   }
   async function onClick(event) {

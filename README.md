@@ -2,7 +2,7 @@
 
 習慣養成 × 寵物成長，四人共同開發的資料庫課程專案。
 
-> A＋B 整合預覽包含 A 的 #5 與 B 的 #6，登入後可進今日習慣，個人資料與登出入口已接通。習慣與活動仍按帳號保存在本機，跨裝置不會同步。真實驗證信與正式會員資料串接仍待驗收，詳見 [整合與測試說明](docs/integration/AB_PREVIEW.md)。
+> 登入後可使用 C API 的雲端習慣、打卡及活動時間軸，既有本機草稿仍保留。B 的寵物預覽隨主分支整合，D 的個人資料同步與日記 API 共用登入 session。操作與驗收方式見 [雲端習慣測試說明](docs/integration/CLOUD_HABITS.md)及 [D 日記 API](docs/d/JOURNALS.md)。
 
 ## 技術與目標
 
@@ -72,7 +72,7 @@ npm run build
 
 打包結果在 `frontend/dist/`，不提交產物與 node_modules。Vercel 的 Root Directory 應設定為 `frontend`。
 
-目前 A 習慣與活動預覽已接上 B 登入，資料按帳號保存在本機。D 的日記 API 使用 B 登入的同一個 Supabase client，串接與驗收說明見 [D 日記 API](docs/d/JOURNALS.md)。既有習慣設定 migration 已套用，詳見 [變更紀錄](supabase/CHANGE_REVIEW.md)，請勿重複執行。前端設定僅含可公開的 publishable key。
+A 習慣與活動透過 C API 使用登入帳號的雲端資料。D 個人資料讀寫 `public.profiles`，日記 API 沿用同一個 Supabase client。資料庫已套用的變更請參閱 [C 變更紀錄](supabase/CHANGE_REVIEW.md)及 [D 變更紀錄](supabase/CHANGE_REVIEW_D.md)。前端設定僅含可公開的 publishable key。
 
 ## 每次協作流程
 

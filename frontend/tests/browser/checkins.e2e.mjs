@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
-import { mockAuth, fixtureUsers } from "./auth-fixture.mjs";
+import { fixtureUsers } from "./auth-fixture.mjs";
 import { createLocalHabitService } from "../../src/services/local-habit-service.js";
 const base = process.env.QA_BASE_URL || "http://127.0.0.1:5173";
 const server = process.env.QA_BASE_URL
@@ -30,7 +30,28 @@ try {
     timezoneId: "UTC",
     locale: "zh-TW",
   });
-  await mockAuth(context, { signedIn: true });
+  // Isolated component harness only: production always mounts the cloud workspace.
+  await context.route(base + "/qa-local.js", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `import { mountHabitApp } from '/habit-app.js'; import { createAccountLocalService } from '/services/account-local-service.js'; const account=${JSON.stringify({ id: "11111111-1111-4111-8111-111111111111", email: "a@example.test" })}; mountHabitApp(document.getElementById('habit-app'), {service:createAccountLocalService(account), account});`,
+    }),
+  );
+  await context.route(
+    (url) =>
+      url.origin === new URL(base).origin &&
+      ["/", "/index.html"].includes(url.pathname),
+    async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        body: (await response.text()).replace(
+          'src="main.js"',
+          'src="qa-local.js"',
+        ),
+      });
+    },
+  );
   const map = new Map();
   const storage = {
     getItem: (k) => map.get(k) ?? null,

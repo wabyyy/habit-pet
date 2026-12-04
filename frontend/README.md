@@ -1,14 +1,17 @@
-# 慢慢日常｜A＋B 整合預覽
+# 慢慢日常｜A＋C 雲端習慣整合
 
 此分支已整合 A 的 #5 與 B 的 #6，詳細流程、帳號本機資料範圍及驗證信設定請看 [整合說明](../docs/integration/AB_PREVIEW.md)。沿用核可的奶油白、鼠尾草綠與手繪風格，保留手機版貓咪上方文字的位置。
+
+本分支的入口、資料範圍、組員測試步驟與 D 待對接事項，以 [雲端習慣測試說明](../docs/integration/CLOUD_HABITS.md) 為準。下方保留既有交接背景。
 
 ## 目前狀態
 
 - 今日清單、新增／編輯、早中晚、內建圖示、兩種目標與重複日已完成。
-- 公開展示仍使用各瀏覽器的本機資料，不是跨裝置同步。
+- 本分支公開入口已接 C 的雲端習慣與活動，其他裝置重新整理可讀取；舊本機資料保留。
 - Supabase 專案與 13 張表已確認，包含 D 新增的 user_consents；雲端 service adapter 已準備。
 - 正式資料庫 SQL 已經使用者明確同意後套用，並以交易回滾驗證本人儲存、重送去重、版本衝突、跨帳號隔離及匿名拒絕。請閱讀 `../supabase/CHANGE_REVIEW.md`，勿重複執行該 migration。
-- A／B 登入、D 個人資料與日記共用一個 Supabase client。個人資料從 `public.profiles` 讀取，登入 Email 從 Auth 取得；user_consents 與雲端活動仍待串接。
+- A／B 登入、C 雲端習慣與活動、D 個人資料與日記共用一個 Supabase client。暱稱與時區寫回本人 `public.profiles`，好友碼唯讀，Email 從 Auth 取得。user_consents 仍待串接。
+- B 寵物預覽入口為 `pet-preview.html`。
 - Vercel 專案已建立，由 A 的帳號管理；部署網址為 https://slow-days-companion.vercel.app 。發布與更新方式見 `../docs/a/DEPLOYMENT.md`。驗證信與密碼重設回跳路徑仍待 B／D 確認。
 
 ## 資料夾分類

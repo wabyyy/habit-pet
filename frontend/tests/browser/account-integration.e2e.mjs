@@ -119,12 +119,7 @@ try {
   await page.getByRole("button", { name: "完成並打勾", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   const count = async (id) =>
-    page.evaluate(
-      (id) =>
-        JSON.parse(localStorage.getItem(`slow-days:a-week2:v1:user:${id}`))
-          .activities.length,
-      id,
-    );
+    (await state.backend.services.get(id).listActivities()).length;
   assert.equal(await count(fixtureUsers[0].id), 1);
   await page.reload();
   await page.locator(".habit-row").first().waitFor();
@@ -153,7 +148,10 @@ try {
   state.failedProfileWrite = true;
   await page.getByRole("button", { name: "儲存個人資料" }).click();
   await page.getByRole("status").filter({ hasText: "儲存失敗" }).waitFor();
-  assert.equal(state.profiles[0].nickname, fixtureUsers[0].nickname);
+  assert.equal(
+    state.backend.profiles.get(fixtureUsers[0].id).nickname,
+    fixtureUsers[0].nickname,
+  );
   assert.equal(
     await page.locator("[name=nickname]").inputValue(),
     "小葉的新日常",
@@ -280,9 +278,18 @@ try {
   );
   assert.deepEqual(errors, []);
   assert.ok(
-    state.requested
-      .filter((req) => req.path.startsWith("/rest/"))
-      .every((req) => req.path === "/rest/v1/profiles"),
+    state.requested.some(
+      (req) =>
+        req.path === "/rest/v1/rpc/record_activity" && req.method === "POST",
+    ),
+    "activity check-in uses the C RPC",
+  );
+  assert.equal(
+    state.requested.filter(
+      (req) => req.path === "/rest/v1/profiles" && req.method === "PATCH",
+    ).length,
+    2,
+    "profile writes include the failed save and its retry",
   );
   assert.equal(
     state.requested.filter(
@@ -291,8 +298,18 @@ try {
     1,
     "only the password reset should write Auth user data",
   );
+  assert.ok(
+    !state.requested.some(
+      (req) =>
+        req.path.startsWith("/rest/") &&
+        !["GET", "OPTIONS"].includes(req.method) &&
+        !(req.method === "POST" && req.path.startsWith("/rest/v1/rpc/")) &&
+        !(req.method === "PATCH" && req.path === "/rest/v1/profiles"),
+    ),
+    "habit and activity writes use RPCs; profile writes use the owner-scoped PATCH",
+  );
   console.log(
-    "PASS: A+B integration using HTTP auth fixture; no real accounts or email. Artifacts:",
+    "PASS: A+B+C integration using HTTP Auth/REST fixtures; no real accounts, email or database writes. Artifacts:",
     artifacts,
   );
   await context.close();

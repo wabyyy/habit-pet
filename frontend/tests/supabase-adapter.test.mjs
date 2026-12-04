@@ -206,3 +206,31 @@ test("incomplete or failed cloud status never becomes zero or a false completion
     (e) => e.code === "CLOUD_ERROR" && !e.message.includes("offline"),
   );
 });
+
+test("an account-bound service rejects a changed account before reading or writing", async () => {
+  const c = fake();
+  const s = createSupabaseHabitService(c, { expectedUserId: "another-user" });
+  await assert.rejects(
+    s.createHabit(input),
+    (e) => e.code === "UNAUTHENTICATED",
+  );
+  assert.equal(c.calls.length, 0);
+});
+test("logout while user validation is pending cannot send a delayed write", async () => {
+  const c = fake();
+  let resolveUser;
+  c.auth.getUser = () =>
+    new Promise((resolve) => {
+      resolveUser = resolve;
+    });
+  const controller = new AbortController();
+  const s = createSupabaseHabitService(c, {
+    signal: controller.signal,
+    expectedUserId: "signed-in-user",
+  });
+  const pending = s.createHabit(input);
+  controller.abort();
+  resolveUser({ data: { user: { id: "signed-in-user" } }, error: null });
+  await assert.rejects(pending, (e) => e.code === "UNAUTHENTICATED");
+  assert.equal(c.calls.length, 0);
+});

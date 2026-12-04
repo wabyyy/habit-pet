@@ -23,3 +23,27 @@
 已以交易回滾方式驗證本人新增／修改、排程去重與整筆更新、勾選型目標正規化、重送去重、版本衝突、無效目標拒絕、直接寫表拒絕、跨帳號讀寫拒絕與未登入拒絕。測試後 habits 與 habit_schedules 仍為 0 筆，未留下使用者習慣。
 
 這不代表 A／B 畫面已合併：公開 A 前端仍使用本機 service，待共用登入 client 串接後再驗收完整流程。
+
+---
+
+# 已套用：C 活動紀錄與打卡 Supabase 變更
+
+狀態：2026-12-03 由 C 在 SQL Editor 以單一交易套用。這份 migration 已執行，請勿再次貼入。
+
+完整 SQL：migrations/202612030001_c_activity_checkins.sql。規格與範例：docs/c/API.md。
+
+## 具體改動
+
+1. habits 新增 deactivated_at（與 is_active 一致的檢查條件）。
+2. activity_logs 新增 request_id（使用者＋請求識別碼唯一）、內容與小記長度檢查、送出時間不早於發生時間、時間軸索引。
+3. habit_checkins 新增 habit_name、habit_icon、goal_type 快照；勾選型每個習慣每天最多一筆；觸發器檢查活動與習慣屬於同一使用者、同一單位。
+4. activity_logs、habit_checkins：本人可讀；anon 無權限；authenticated 不能直接寫入。
+5. 新增 SECURITY DEFINER 函式 record_activity、list_daily_progress、list_activities、set_habit_active，固定空 search_path，以 auth.uid() 判斷本人，只有 authenticated 可執行。
+
+不刪除資料表或既有資料，不修改 A 的 save_habit_settings。
+
+## 驗證
+
+- 套用前：C 函式 0 個、habits 0 筆、profiles 8 筆。
+- supabase/tests/c_activity_checkins_test.sql 在正式資料庫通過（交易回滾，不留資料）。
+- 另以 supabase/seed/c_seed_demo.sql 寫入 20 個 `@seed.habitpet.test` 測試帳號的 10,864 筆資料；c_seed_verify.sql 12 項規則皆 0 違規。可用 c_seed_cleanup.sql 整批刪除。

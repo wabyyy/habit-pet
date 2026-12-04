@@ -1,4 +1,6 @@
-// Fake HTTP Auth and Profiles: no requests reach the real project.
+import { createCloudBackend, installCloudApi } from "./cloud-fixture.mjs";
+
+// Fake HTTP Auth and REST: no requests reach the real project.
 export const fixtureUsers = [
   {
     id: "11111111-1111-4111-8111-111111111111",
@@ -38,7 +40,20 @@ export function fixtureSession(index = 0) {
     user,
   };
 }
-export async function mockAuth(context, { signedIn = false } = {}) {
+export async function mockAuth(
+  context,
+  { signedIn = false, backend = createCloudBackend() } = {},
+) {
+  for (const [index, user] of fixtureUsers.entries()) {
+    if (!backend.profiles.has(user.id)) {
+      backend.profiles.set(user.id, {
+        id: user.id,
+        nickname: user.nickname,
+        timezone: "Asia/Taipei",
+        friend_code: index ? "HP-BBBBBBBB" : "HP-AAAAAAAA",
+      });
+    }
+  }
   const state = {
     index: 0,
     mailRateLimited: false,
@@ -47,12 +62,7 @@ export async function mockAuth(context, { signedIn = false } = {}) {
     failedProfileRead: false,
     failedProfileWrite: false,
     requested: [],
-    profiles: fixtureUsers.map((user, index) => ({
-      id: user.id,
-      nickname: user.nickname,
-      timezone: "Asia/Taipei",
-      friend_code: index ? "HP-BBBBBBBB" : "HP-AAAAAAAA",
-    })),
+    backend,
   };
   if (signedIn)
     await context.addInitScript((session) => {
@@ -87,30 +97,6 @@ export async function mockAuth(context, { signedIn = false } = {}) {
           req.postDataJSON().email === fixtureUsers[1].email ? 1 : 0;
         return send(fixtureSession(state.index));
       }
-      if (url.pathname === "/rest/v1/profiles") {
-        const token = req.headers().authorization?.replace("Bearer ", "");
-        const index = fixtureUsers.findIndex(
-          (_, idx) => fixtureSession(idx).access_token === token,
-        );
-        const row = state.profiles[index];
-        if (!row || url.searchParams.get("id") !== `eq.${row.id}`) {
-          return send({ code: "42501", message: "Profile access denied" }, 403);
-        }
-        if (req.method() === "GET") {
-          if (state.failedProfileRead)
-            return send({ message: "Profile temporarily unavailable" }, 503);
-          return send(row);
-        }
-        if (req.method() === "PATCH") {
-          if (state.failedProfileWrite)
-            return send({ message: "Profile update failed" }, 503);
-          const body = req.postDataJSON();
-          if (Object.keys(body).sort().join(",") !== "nickname,timezone")
-            return send({ message: "Unexpected profile fields" }, 400);
-          return send(Object.assign(row, body));
-        }
-        throw Error(`Unexpected profiles request: ${req.method()}`);
-      }
       if (url.pathname.endsWith("/user")) {
         if (state.failedUser)
           return send({ message: "temporarily unavailable" }, 503);
@@ -144,5 +130,6 @@ export async function mockAuth(context, { signedIn = false } = {}) {
       throw Error(`Unexpected auth request: ${req.method()} ${url.pathname}`);
     },
   );
+  await installCloudApi(context, backend, state);
   return state;
 }
