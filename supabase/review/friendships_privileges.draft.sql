@@ -1,4 +1,5 @@
 -- Review only. Confirm the catalog and run rolled-back tests in a test database.
+-- For CLI verification use psql -X -v ON_ERROR_STOP=1 with this file.
 begin;
 set local lock_timeout = '5s';
 lock table public.friendships in access exclusive mode;
@@ -7,6 +8,34 @@ do $$
 declare
   rel regclass := 'public.friendships'::regclass;
   seq regclass := pg_get_serial_sequence('public.friendships', 'id')::regclass;
+  rpc_signatures constant text[] := array[
+    'public.search_user_by_friend_code(text)',
+    'public.respond_friend_request(bigint,text)',
+    'public.remove_friend(bigint)'
+  ];
+  rpc_signature text;
+  rpc regprocedure;
+  rpc_owners oid[];
+  owner_acl_before jsonb;
+  owner_acl_after jsonb;
+  -- Compare rights on only the objects whose ACL is being changed.
+  owner_acl_query constant text := $acl$
+    select jsonb_agg(jsonb_build_array(
+      r.role_oid,
+      array(select has_table_privilege(r.role_oid, $2, privilege)
+        from unnest(array['SELECT','INSERT','UPDATE','DELETE']) p(privilege)
+        order by privilege),
+      array(select has_column_privilege(r.role_oid, $2, a.attnum, p.privilege)
+        from pg_attribute a cross join
+          unnest(array['SELECT','INSERT','UPDATE']) p(privilege)
+        where a.attrelid = $2 and a.attnum > 0 and not a.attisdropped
+        order by a.attnum, p.privilege),
+      array(select has_sequence_privilege(r.role_oid, $3, privilege)
+        from unnest(array['USAGE','SELECT','UPDATE']) p(privilege)
+        order by privilege)
+    ) order by r.role_oid)
+    from unnest($1::oid[]) r(role_oid)
+  $acl$;
   col record;
   role_name text;
 begin
@@ -31,6 +60,23 @@ begin
     raise exception 'Confirm status and requested_at defaults before enabling narrow INSERT';
   end if;
 
+  foreach rpc_signature in array rpc_signatures loop
+    rpc := to_regprocedure(rpc_signature);
+    if rpc is null or not exists (
+      select 1 from pg_proc p join pg_roles owner_role on owner_role.oid = p.proowner
+      where p.oid = rpc and p.prosecdef and p.prokind = 'f'
+        and owner_role.rolname not in ('anon', 'authenticated')
+        and has_schema_privilege(owner_role.oid, 'public', 'USAGE')
+    ) then
+      raise exception 'Review missing or unexpected SECURITY DEFINER RPC %', rpc_signature;
+    end if;
+  end loop;
+
+  select array_agg(distinct p.proowner) into rpc_owners
+  from unnest(rpc_signatures) s(signature)
+  join pg_proc p on p.oid = to_regprocedure(s.signature);
+  execute owner_acl_query into owner_acl_before using rpc_owners, rel::oid, seq::oid;
+
   revoke all privileges on table public.friendships from public, anon, authenticated;
   revoke all privileges (id, requester_id, recipient_id, status, requested_at, responded_at)
     on table public.friendships from public, anon, authenticated;
@@ -38,6 +84,30 @@ begin
 
   grant select on table public.friendships to authenticated;
   grant insert (requester_id, recipient_id) on table public.friendships to authenticated;
+
+  execute owner_acl_query into owner_acl_after using rpc_owners, rel::oid, seq::oid;
+  if owner_acl_before is distinct from owner_acl_after then
+    raise exception 'Friendship grants would change effective privileges of an existing RPC owner';
+  end if;
+
+  -- Change only caller ACLs on these exact signatures. Preserve definitions and owners.
+  foreach rpc_signature in array rpc_signatures loop
+    rpc := to_regprocedure(rpc_signature);
+    execute format('revoke execute on function %s from public, anon', rpc);
+    execute format('revoke grant option for execute on function %s from authenticated', rpc);
+    execute format('grant execute on function %s to authenticated', rpc);
+
+    if has_function_privilege('anon', rpc, 'EXECUTE')
+       or not has_function_privilege('authenticated', rpc, 'EXECUTE')
+       or has_function_privilege('authenticated', rpc, 'EXECUTE WITH GRANT OPTION')
+       or exists (
+         select 1 from pg_proc p
+         cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl
+         where p.oid = rpc and acl.grantee = 0 and acl.privilege_type = 'EXECUTE'
+       ) then
+      raise exception 'Unexpected effective EXECUTE privileges on %', rpc_signature;
+    end if;
+  end loop;
 
   -- Effective checks include immediate inheritance and PUBLIC privileges.
   foreach role_name in array array['anon','authenticated'] loop

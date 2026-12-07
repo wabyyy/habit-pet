@@ -60,7 +60,8 @@ where actor.rolname in ('anon','authenticated')
 order by actor, granted_role;
 
 select r.role_name, p.privilege,
-       has_table_privilege(r.role_name, 'public.friendships', p.privilege) as allowed
+       has_table_privilege(r.role_name, 'public.friendships', p.privilege) as allowed,
+       has_table_privilege(r.role_name, 'public.friendships', p.privilege || ' WITH GRANT OPTION') as grantable
 from unnest(array['anon','authenticated']) r(role_name)
 cross join unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']
   || case when current_setting('server_version_num')::int >= 170000
@@ -68,7 +69,8 @@ cross join unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENC
 order by r.role_name, p.privilege;
 
 select r.role_name, a.attname, p.privilege,
-       has_column_privilege(r.role_name, a.attrelid, a.attnum, p.privilege) as allowed
+       has_column_privilege(r.role_name, a.attrelid, a.attnum, p.privilege) as allowed,
+       has_column_privilege(r.role_name, a.attrelid, a.attnum, p.privilege || ' WITH GRANT OPTION') as grantable
 from pg_attribute a
 cross join unnest(array['anon','authenticated']) r(role_name)
 cross join unnest(array['SELECT','INSERT','UPDATE','REFERENCES']) p(privilege)
@@ -82,14 +84,20 @@ from unnest(array['anon','authenticated']) r(role_name)
 cross join unnest(array['USAGE','SELECT','UPDATE']) p(privilege)
 order by r.role_name, p.privilege;
 
-select p.oid::regprocedure as signature, pg_get_userbyid(p.proowner) as owner,
+select p.oid::regprocedure as signature, owner_role.rolname as owner,
+       owner_role.rolsuper as owner_superuser, owner_role.rolbypassrls as owner_bypass_rls,
+       has_table_privilege(p.proowner, 'public.friendships', 'SELECT') as owner_friendships_select,
+       has_table_privilege(p.proowner, 'public.friendships', 'UPDATE') as owner_friendships_update,
+       has_table_privilege(p.proowner, 'public.friendships', 'DELETE') as owner_friendships_delete,
        p.prosecdef, p.proconfig, p.proacl,
        has_function_privilege('anon', p.oid, 'EXECUTE') as anon_execute,
        has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_execute,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE WITH GRANT OPTION') as authenticated_can_delegate,
        exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x
                where x.grantee = 0 and x.privilege_type = 'EXECUTE') as public_execute,
        pg_get_functiondef(p.oid) as definition
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+join pg_roles owner_role on owner_role.oid = p.proowner
 where n.nspname = 'public' and p.prokind = 'f'
   and (p.proname in ('search_user_by_friend_code','respond_friend_request','remove_friend')
        or p.prosrc ~* 'friendships|friend_code')
