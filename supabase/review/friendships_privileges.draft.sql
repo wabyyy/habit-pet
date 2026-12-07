@@ -2,6 +2,7 @@
 -- For CLI verification use psql -X -v ON_ERROR_STOP=1 with this file.
 begin;
 set local lock_timeout = '5s';
+set local search_path = pg_catalog;
 lock table public.friendships in access exclusive mode;
 
 do $$
@@ -18,12 +19,19 @@ declare
   rpc_owners oid[];
   owner_acl_before jsonb;
   owner_acl_after jsonb;
+  status_default text;
+  pending_literal text;
+  requested_at_default text;
+  owner_table_privileges constant text[] :=
+    array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']
+    || case when current_setting('server_version_num')::int >= 170000
+            then array['MAINTAIN'] else array[]::text[] end;
   -- Compare rights on only the objects whose ACL is being changed.
   owner_acl_query constant text := $acl$
     select jsonb_agg(jsonb_build_array(
       r.role_oid,
       array(select has_table_privilege(r.role_oid, $2, privilege)
-        from unnest(array['SELECT','INSERT','UPDATE','DELETE']) p(privilege)
+        from unnest($4::text[]) p(privilege)
         order by privilege),
       array(select has_column_privilege(r.role_oid, $2, a.attnum, p.privilege)
         from pg_attribute a cross join
@@ -54,10 +62,24 @@ begin
       is distinct from array['id','recipient_id','requested_at','requester_id','responded_at','status'] then
     raise exception 'Unexpected friendships columns; re-review column grants';
   end if;
-  if (select count(*) from pg_attrdef d join pg_attribute a
-      on a.attrelid = d.adrelid and a.attnum = d.adnum
-      where a.attrelid = rel and a.attname in ('status','requested_at')) <> 2 then
-    raise exception 'Confirm status and requested_at defaults before enabling narrow INSERT';
+  -- Inspect canonical definitions without evaluating arbitrary default expressions.
+  select pg_get_expr(d.adbin, d.adrelid),
+         format('%L::%s', 'pending', format_type(a.atttypid, null))
+    into status_default, pending_literal
+  from pg_attrdef d join pg_attribute a
+    on a.attrelid = d.adrelid and a.attnum = d.adnum
+  where a.attrelid = rel and a.attname = 'status';
+  if status_default is null or status_default <> pending_literal then
+    raise exception 'Expected friendships.status to default to a literal pending value';
+  end if;
+
+  select pg_get_expr(d.adbin, d.adrelid) into requested_at_default
+  from pg_attrdef d join pg_attribute a
+    on a.attrelid = d.adrelid and a.attnum = d.adnum
+  where a.attrelid = rel and a.attname = 'requested_at';
+  if requested_at_default is null or requested_at_default not in
+      ('now()', 'CURRENT_TIMESTAMP', 'transaction_timestamp()') then
+    raise exception 'Expected friendships.requested_at to default to the transaction timestamp';
   end if;
 
   foreach rpc_signature in array rpc_signatures loop
@@ -75,7 +97,8 @@ begin
   select array_agg(distinct p.proowner) into rpc_owners
   from unnest(rpc_signatures) s(signature)
   join pg_proc p on p.oid = to_regprocedure(s.signature);
-  execute owner_acl_query into owner_acl_before using rpc_owners, rel::oid, seq::oid;
+  execute owner_acl_query into owner_acl_before
+    using rpc_owners, rel::oid, seq::oid, owner_table_privileges;
 
   revoke all privileges on table public.friendships from public, anon, authenticated;
   revoke all privileges (id, requester_id, recipient_id, status, requested_at, responded_at)
@@ -85,7 +108,8 @@ begin
   grant select on table public.friendships to authenticated;
   grant insert (requester_id, recipient_id) on table public.friendships to authenticated;
 
-  execute owner_acl_query into owner_acl_after using rpc_owners, rel::oid, seq::oid;
+  execute owner_acl_query into owner_acl_after
+    using rpc_owners, rel::oid, seq::oid, owner_table_privileges;
   if owner_acl_before is distinct from owner_acl_after then
     raise exception 'Friendship grants would change effective privileges of an existing RPC owner';
   end if;
