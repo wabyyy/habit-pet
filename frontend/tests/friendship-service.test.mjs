@@ -9,22 +9,6 @@ import { fixtureSession, fixtureUsers } from "./browser/auth-fixture.mjs";
 
 const [a, b] = fixtureUsers.map((user) => user.id);
 const c = "33333333-3333-4333-8333-333333333333";
-// Synthetic contract. The actual argument names are confirmed separately.
-const rpcContract = {
-  search: {
-    codeParam: "code_arg",
-    userIdField: "candidate_id",
-    nicknameField: "display_name",
-  },
-  respond: {
-    idParam: "request_arg",
-    decisionParam: "reply_arg",
-    accept: "accepted",
-    reject: "rejected",
-  },
-  remove: { idParam: "relation_arg" },
-};
-
 function noRest(user) {
   const forbidden = () =>
     assert.fail("This operation must not make a data request");
@@ -36,7 +20,7 @@ function noRest(user) {
 }
 
 test("invalid inputs, anonymous access and stale account scopes fail before REST", async () => {
-  const service = createFriendshipService(noRest({ id: a }), { rpcContract });
+  const service = createFriendshipService(noRest({ id: a }));
   await assert.rejects(service.searchUserByFriendCode(" "), {
     code: "INVALID_FRIEND_CODE",
   });
@@ -74,14 +58,34 @@ test("invalid inputs, anonymous access and stale account scopes fail before REST
     { code: "SESSION_CHANGED" },
   );
   await assert.rejects(
-    createFriendshipService(noRest({ id: a })).searchUserByFriendCode(
-      "HP-AAAAAAAA",
-    ),
+    createFriendshipService(noRest({ id: a }), {
+      rpcContract: { search: { codeParam: "", userIdField: "user_id" } },
+    }).searchUserByFriendCode("HP-AAAAAAAA"),
     { code: "RPC_CONTRACT_REQUIRED" },
   );
 });
 
-test("actual SDK uses the shared session, narrow INSERT and scoped relationship operations", async (t) => {
+test("a deployment can override lookup fields without changing the public API", async () => {
+  const client = {
+    ...noRest({ id: a }),
+    async rpc(name, args) {
+      assert.equal(name, "search_user_by_friend_code");
+      assert.deepEqual(args, { custom_code: "HP-BBBBBBBB" });
+      return { data: [{ custom_id: b }], error: null };
+    },
+  };
+  const service = createFriendshipService(client, {
+    rpcContract: {
+      search: { codeParam: "custom_code", userIdField: "custom_id" },
+    },
+  });
+  assert.deepEqual(await service.searchUserByFriendCode("HP-BBBBBBBB"), {
+    userId: b,
+    nickname: null,
+  });
+});
+
+test("actual SDK uses Production RPC names, arguments and scalar results with the shared session", async (t) => {
   const sessions = fixtureUsers.map((_, index) => fixtureSession(index));
   const timestamp = "2026-12-07T02:00:00Z";
   const unrelated = {
@@ -96,6 +100,8 @@ test("actual SDK uses the shared session, narrow INSERT and scoped relationship 
   let nextId = 9007199254740993n;
   let rpcNoop = false;
   let rpcDenied = false;
+  let invalidResponse = false;
+  let removeResult = true;
   const calls = [];
   const participates = (row, actor) =>
     row?.requester_id === actor || row?.recipient_id === actor;
@@ -171,35 +177,45 @@ test("actual SDK uses the shared session, narrow INSERT and scoped relationship 
       );
     }
     if (url.pathname.endsWith("/search_user_by_friend_code")) {
-      assert.deepEqual(Object.keys(body), ["code_arg"]);
-      const lookup = { "HP-AAAAAAAA": a, "HP-BBBBBBBB": b }[body.code_arg];
+      assert.deepEqual(Object.keys(body), ["p_friend_code"]);
+      if (body.p_friend_code === "HP-MISSING-RPC")
+        return send({ code: "PGRST202", message: "private diagnostic" }, 404);
+      const lookup = { "HP-AAAAAAAA": a, "HP-BBBBBBBB": b }[body.p_friend_code];
       return send(
         lookup
           ? [
               {
-                candidate_id: lookup,
-                display_name: "Fixture",
-                email: "never-return@example.test",
+                user_id: lookup,
+                nickname: "Fixture",
+                friend_code: body.p_friend_code,
               },
             ]
           : [],
       );
     }
     if (url.pathname.endsWith("/respond_friend_request")) {
-      assert.deepEqual(Object.keys(body).sort(), ["reply_arg", "request_arg"]);
-      const row = rows.get(body.request_arg);
+      assert.deepEqual(Object.keys(body).sort(), [
+        "p_friendship_id",
+        "p_response",
+      ]);
+      assert.ok(["accepted", "declined"].includes(body.p_response));
+      const row = rows.get(body.p_friendship_id);
       if (rpcDenied || row?.recipient_id !== actor || row.status !== "pending")
         return deny();
+      if (invalidResponse) return send({ status: body.p_response });
       if (!rpcNoop)
-        Object.assign(row, { status: body.reply_arg, responded_at: timestamp });
-      return send(null);
+        Object.assign(row, {
+          status: body.p_response,
+          responded_at: timestamp,
+        });
+      return send(body.p_response);
     }
     if (url.pathname.endsWith("/remove_friend")) {
-      assert.deepEqual(Object.keys(body), ["relation_arg"]);
-      const row = rows.get(body.relation_arg);
+      assert.deepEqual(Object.keys(body), ["p_friendship_id"]);
+      const row = rows.get(body.p_friendship_id);
       if (!participates(row, actor) || row.status !== "accepted") return deny();
-      rows.delete(body.relation_arg);
-      return send(true);
+      if (removeResult === true) rows.delete(body.p_friendship_id);
+      return send(removeResult);
     }
     assert.fail(`Unexpected request to ${url.pathname}`);
   });
@@ -208,13 +224,16 @@ test("actual SDK uses the shared session, narrow INSERT and scoped relationship 
   const login = (index) =>
     auth.signIn(fixtureUsers[index].email, "fixture-password");
   await login(0);
-  const serviceA = getFriendshipService({ rpcContract, expectedUserId: a });
+  const serviceA = getFriendshipService({ expectedUserId: a });
   assert.deepEqual(await serviceA.searchUserByFriendCode(" hp-bbbbbbbb "), {
     userId: b,
     nickname: "Fixture",
   });
   await assert.rejects(serviceA.searchUserByFriendCode("HP-NOTFOUND"), {
     code: "FRIEND_CODE_NOT_FOUND",
+  });
+  await assert.rejects(serviceA.searchUserByFriendCode("HP-MISSING-RPC"), {
+    code: "RPC_CONTRACT_REQUIRED",
   });
   await assert.rejects(serviceA.searchUserByFriendCode("HP-AAAAAAAA"), {
     code: "SELF_REQUEST",
@@ -246,7 +265,7 @@ test("actual SDK uses the shared session, narrow INSERT and scoped relationship 
   await assert.rejects(serviceA.listFriendRequests(), {
     code: "SESSION_CHANGED",
   });
-  const serviceB = getFriendshipService({ rpcContract, expectedUserId: b });
+  const serviceB = getFriendshipService({ expectedUserId: b });
   await assert.rejects(serviceB.sendFriendRequest(a), {
     code: "DUPLICATE_REQUEST",
   });
@@ -258,6 +277,11 @@ test("actual SDK uses the shared session, narrow INSERT and scoped relationship 
     code: "FORBIDDEN",
   });
   rpcDenied = false;
+  invalidResponse = true;
+  await assert.rejects(serviceB.respondFriendRequest(invite.id, "accept"), {
+    code: "INVALID_RESPONSE",
+  });
+  invalidResponse = false;
   rpcNoop = true;
   await assert.rejects(serviceB.respondFriendRequest(invite.id, "accept"), {
     code: "CONFLICT",
@@ -274,7 +298,14 @@ test("actual SDK uses the shared session, narrow INSERT and scoped relationship 
     (await serviceB.listFriends()).some(({ id }) => id === invite.id),
     true,
   );
-  await serviceB.removeFriend(invite.id);
+  removeResult = false;
+  await assert.rejects(serviceB.removeFriend(invite.id), { code: "CONFLICT" });
+  removeResult = "true";
+  await assert.rejects(serviceB.removeFriend(invite.id), {
+    code: "INVALID_RESPONSE",
+  });
+  removeResult = true;
+  assert.equal(await serviceB.removeFriend(invite.id), true);
   assert.equal(
     (await serviceB.listFriends()).some(({ id }) => id === invite.id),
     false,
@@ -284,7 +315,7 @@ test("actual SDK uses the shared session, narrow INSERT and scoped relationship 
   await login(0);
   assert.equal(
     (await serviceA.respondFriendRequest(reverse.id, "reject")).status,
-    "rejected",
+    "declined",
   );
   assert.deepEqual(await serviceA.listFriendRequests(), {
     incoming: [],

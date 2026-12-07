@@ -15,26 +15,35 @@
 
 ## D 好友 Service 串接
 
-從 `src/services/friendship-service.js` 匯入 `getFriendshipService`。它沿用畫面的登入 session，支援綁定帳號及畫面生命週期。
+以下範例可放在 `src/` 下的頁面入口。Service 沿用共用 Supabase client 和登入 session，預設使用已確認的 Production RPC 契約。
 
 ```js
+import { getAuthService } from "./services/auth-service.js";
+import { getFriendshipService } from "./services/friendship-service.js";
+
+const signedInUser = await getAuthService().getUser();
+if (!signedInUser) throw new Error("請先登入");
+const controller = new AbortController();
 const friends = getFriendshipService({
   expectedUserId: signedInUser.id,
-  rpcContract: verifiedFriendshipRpcContract,
   signal: controller.signal,
 });
-const { userId } = await friends.searchUserByFriendCode(code);
-await friends.sendFriendRequest(userId);
-const { incoming, outgoing } = await friends.listFriendRequests();
-const accepted = await friends.listFriends();
-// 由畫面按鈕使用選中的關係 ID。
-const reply = (id, decision) => friends.respondFriendRequest(id, decision);
+
+const lookup = (code) => friends.searchUserByFriendCode(code);
+const invite = (candidate) => friends.sendFriendRequest(candidate.userId);
+const loadRequests = () => friends.listFriendRequests(); // { incoming, outgoing }
+const loadFriends = () => friends.listFriends();
+const accept = (id) => friends.respondFriendRequest(id, "accept");
+const decline = (id) => friends.respondFriendRequest(id, "reject");
 const remove = (id) => friends.removeFriend(id);
+const dispose = () => controller.abort(); // 登出、切換帳號或離開畫面
 ```
 
-- `FriendshipRpcContract` 在 `src/services/contracts.d.ts`。三支既有 RPC 的命名參數、查找結果欄位及回覆值要用唯讀盤點結果填入。目前 Repo 只有各函式的參數型別，測試使用合成契約。缺少對應契約時會回傳 `RPC_CONTRACT_REQUIRED`。
+- `search_user_by_friend_code` 傳 `p_friend_code`，回傳的資料列會映射為 `{ userId, nickname }`。空結果回報 `FRIEND_CODE_NOT_FOUND`。
+- `respond_friend_request` 傳 `p_friendship_id` 和 `p_response`，UI 的 `accept`／`reject` 轉成 `accepted`／`declined`。`remove_friend` 傳 `p_friendship_id`，成功回傳 `true`。兩個操作都會讀回關係狀態驗證。
+- `FriendshipServiceOptions` 與選用的 `FriendshipRpcContract` 定義在 `src/services/contracts.d.ts`。B 組使用預設契約即可；替代環境可按操作覆寫。
 - 送邀請只寫 `requester_id`、`recipient_id`。待處理與好友清單依登入者篩選，支援 `{ offset, limit }`，預設每頁 50 筆。關係 ID 用字串保留 bigint 精度。
-- 好友清單回傳 `counterpartId`；查找 RPC 只映射 `userId` 與可選暱稱，不從 `profiles` 查其他人的資料。若清單需要對方暱稱，應先確認既有查詢入口能按關係與登入者回傳必要欄位，確有缺口再審查專用 RPC。
+- 好友清單目前回傳 `counterpartId`。若清單需要暱稱，優先沿用可按本人好友關係查詢的既有入口。若有缺口，建議審查批次查詢 RPC，以當頁的關係 ID 查詢，由 `auth.uid()` 驗證本人是已接受關係的一方，只回傳 `friendship_id`、對方 `nickname`。目前維持原有 `profiles` RLS。
 - 登出、換帳號或卸載畫面時中止舊的 controller，丟棄舊結果並為新帳號建立 service。收到 `FriendshipError` 可依 `code` 顯示錯誤；衝突、操作結果不明或成功後先重讀清單。
 
 ## 資料夾分類

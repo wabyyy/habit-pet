@@ -5,6 +5,20 @@ const COLUMNS =
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const IDENTIFIER = /^[a-z_][a-z_0-9]*$/i;
 const isUuid = (value) => typeof value === "string" && UUID.test(value);
+const productionRpcContract = {
+  search: {
+    codeParam: "p_friend_code",
+    userIdField: "user_id",
+    nicknameField: "nickname",
+  },
+  respond: {
+    idParam: "p_friendship_id",
+    decisionParam: "p_response",
+    accept: "accepted",
+    reject: "declined",
+  },
+  remove: { idParam: "p_friendship_id" },
+};
 const messages = {
   UNAUTHENTICATED: "請先登入好友功能。",
   SESSION_CHANGED: "登入狀態已改變，請重新載入好友功能。",
@@ -88,7 +102,7 @@ function formatRow(row, actor) {
   };
 }
 
-/** Supply the named wire arguments confirmed by the database catalog. */
+/** The verified Production RPC contract is used unless an operation is overridden. */
 export function createFriendshipService(
   client,
   { rpcContract, expectedUserId, signal } = {},
@@ -160,7 +174,8 @@ export function createFriendshipService(
   }
 
   function readContract(operation, identifierFields) {
-    const contract = rpcContract?.[operation];
+    const contract =
+      rpcContract?.[operation] ?? productionRpcContract[operation];
     if (
       !contract ||
       identifierFields.some(
@@ -201,8 +216,8 @@ export function createFriendshipService(
   async function writeRpc(actor, name, args) {
     await currentUser(actor);
     const data = await execute(client.rpc(name, args));
-    if (data === false || data?.success === false) throw fail("CONFLICT");
     await currentUser(actor);
+    return data;
   }
 
   return {
@@ -289,15 +304,20 @@ export function createFriendshipService(
       const row = await readRelation(id, actor);
       if (!row || row.recipientId !== actor) throw fail("FORBIDDEN");
       if (row.status !== "pending") throw fail("CONFLICT");
-      await writeRpc(actor, "respond_friend_request", {
+      const result = await writeRpc(actor, "respond_friend_request", {
         [contract.idParam]: id,
         [contract.decisionParam]: value,
       });
+      if (result !== value) {
+        if (result === contract.accept || result === contract.reject)
+          throw fail("CONFLICT");
+        throw fail("INVALID_RESPONSE");
+      }
       const updated = await readRelation(id, actor);
       const expectedStatus =
         decision === "accept"
           ? "accepted"
-          : (contract.rejectedStatus ?? "rejected");
+          : (contract.rejectedStatus ?? contract.reject);
       if (
         !(decision === "reject" && updated === null) &&
         updated?.status !== expectedStatus
@@ -315,13 +335,22 @@ export function createFriendshipService(
       const row = await readRelation(id, actor);
       if (!row) throw fail("FORBIDDEN");
       if (row.status !== "accepted") throw fail("CONFLICT");
-      await writeRpc(actor, "remove_friend", { [contract.idParam]: id });
+      const result = await writeRpc(actor, "remove_friend", {
+        [contract.idParam]: id,
+      });
+      if (result === false) throw fail("CONFLICT");
+      if (result !== true) throw fail("INVALID_RESPONSE");
       if ((await readRelation(id, actor))?.status === "accepted")
         throw fail("CONFLICT");
+      return true;
     },
   };
 }
 
+/**
+ * @param {import("./contracts.js").FriendshipServiceOptions} [options]
+ * @returns {import("./contracts.js").FriendshipService}
+ */
 export function getFriendshipService(options) {
   return createFriendshipService(getSharedSupabaseClient(), options);
 }

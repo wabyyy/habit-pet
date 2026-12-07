@@ -91,6 +91,7 @@ export interface ActivityApi {
   ): Promise<Activity>;
 }
 
+/** Optional operation overrides for compatibility tests or alternate deployments. */
 export interface FriendshipRpcContract {
   search?: {
     codeParam: string;
@@ -105,6 +106,13 @@ export interface FriendshipRpcContract {
     rejectedStatus?: string;
   };
   remove?: { idParam: string };
+}
+
+export interface FriendshipServiceOptions {
+  expectedUserId?: string;
+  signal?: AbortSignal;
+  /** Omitted operations use the established Production parameter names and values. */
+  rpcContract?: FriendshipRpcContract;
 }
 
 export interface Friendship {
@@ -136,5 +144,5 @@ export interface FriendshipService {
     id: string,
     decision: "accept" | "reject",
   ): Promise<Friendship | null>;
-  removeFriend(id: string): Promise<void>;
+  removeFriend(id: string): Promise<true>;
 }
