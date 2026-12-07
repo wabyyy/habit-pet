@@ -66,7 +66,7 @@ begin
     from pg_policy where polrelid = rel
   loop
     if not policy_row.polpermissive
-       or policy_row.polroles not in (array[0::oid], array[authenticated_oid]) then
+       or policy_row.polroles is distinct from array[authenticated_oid] then
       raise exception 'Unexpected friendships RLS mode or roles for %', policy_row.polname;
     end if;
     if policy_row.polcmd = 'a' and not insert_policy_seen
