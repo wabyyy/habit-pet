@@ -19,6 +19,12 @@ declare
   rpc_owners oid[];
   owner_acl_before jsonb;
   owner_acl_after jsonb;
+  policy_row record;
+  policy_expr text;
+  clauses text[];
+  insert_policy_seen boolean := false;
+  select_policy_seen boolean := false;
+  authenticated_oid oid := 'authenticated'::regrole::oid;
   status_default text;
   pending_literal text;
   requested_at_default text;
@@ -50,6 +56,71 @@ begin
   if not (select relrowsecurity from pg_class where oid = rel) then
     raise exception 'Expected RLS enabled on public.friendships';
   end if;
+  if (select count(*) from pg_policy where polrelid = rel) <> 2 then
+    raise exception 'Expected exactly one INSERT and one SELECT policy on public.friendships';
+  end if;
+  for policy_row in
+    select polname, polcmd, polpermissive, polroles,
+           pg_get_expr(polqual, polrelid) as using_expr,
+           pg_get_expr(polwithcheck, polrelid) as check_expr
+    from pg_policy where polrelid = rel
+  loop
+    if not policy_row.polpermissive
+       or policy_row.polroles not in (array[0::oid], array[authenticated_oid]) then
+      raise exception 'Unexpected friendships RLS mode or roles for %', policy_row.polname;
+    end if;
+    if policy_row.polcmd = 'a' and not insert_policy_seen
+       and policy_row.using_expr is null and policy_row.check_expr is not null then
+      policy_expr := policy_row.check_expr;
+    elsif policy_row.polcmd = 'r' and not select_policy_seen
+       and policy_row.using_expr is not null and policy_row.check_expr is null then
+      policy_expr := policy_row.using_expr;
+    else
+      raise exception 'Unexpected friendships RLS command or expression for %', policy_row.polname;
+    end if;
+
+    -- Accept only the reviewed predicates. Ignore grouping, whitespace, and the
+    -- standard uncorrelated SELECT wrapper sometimes used around auth.uid().
+    if strpos(replace(policy_expr, '''pending''::text', ''), '''') > 0 then
+      raise exception 'Unexpected literal in friendships RLS policy %', policy_row.polname;
+    end if;
+    policy_expr := regexp_replace(policy_expr,
+      $pattern$\([[:space:]]*SELECT[[:space:]]+auth\.uid\(\)[[:space:]]+AS[[:space:]]+uid[[:space:]]*\)$pattern$,
+      'auth.uid()', 'gi');
+    policy_expr := regexp_replace(policy_expr, '[[:space:]()]', '', 'g');
+
+    if policy_row.polcmd = 'a' then
+      clauses := array(
+        select case predicate
+          when 'requester_id=auth.uid' then 'auth.uid=requester_id'
+          when '''pending''::text=status' then 'status=''pending''::text'
+          else predicate
+        end
+        from unnest(string_to_array(policy_expr, 'AND')) p(predicate)
+      );
+      if cardinality(clauses) <> 3
+         or not (clauses @> array['auth.uid=requester_id','status=''pending''::text','responded_atISNULL']) then
+        raise exception 'Unexpected friendships INSERT RLS predicate for %', policy_row.polname;
+      end if;
+      insert_policy_seen := true;
+    else
+      clauses := array(
+        select case predicate
+          when 'requester_id=auth.uid' then 'auth.uid=requester_id'
+          when 'recipient_id=auth.uid' then 'auth.uid=recipient_id'
+          else predicate
+        end
+        from unnest(string_to_array(policy_expr, 'OR')) p(predicate)
+      );
+      if not (cardinality(clauses) = 2
+              and clauses @> array['auth.uid=requester_id','auth.uid=recipient_id'])
+         and policy_expr not in ('auth.uid=ANYARRAY[requester_id,recipient_id]',
+                                 'auth.uid=ANYARRAY[recipient_id,requester_id]') then
+        raise exception 'Unexpected friendships SELECT RLS predicate for %', policy_row.polname;
+      end if;
+      select_policy_seen := true;
+    end if;
+  end loop;
   if seq is null or not exists (
     select 1 from pg_attribute
     where attrelid = rel and attname = 'id' and attidentity = 'd'
@@ -87,10 +158,10 @@ begin
     if rpc is null or not exists (
       select 1 from pg_proc p join pg_roles owner_role on owner_role.oid = p.proowner
       where p.oid = rpc and p.prosecdef and p.prokind = 'f'
-        and owner_role.rolname not in ('anon', 'authenticated')
+        and owner_role.rolname = 'postgres'
         and has_schema_privilege(owner_role.oid, 'public', 'USAGE')
     ) then
-      raise exception 'Review missing or unexpected SECURITY DEFINER RPC %', rpc_signature;
+      raise exception 'Expected SECURITY DEFINER RPC % owned by postgres', rpc_signature;
     end if;
   end loop;
 
