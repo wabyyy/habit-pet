@@ -1,9 +1,9 @@
 -- C 測試資料：習慣、排程、活動、打卡、飼料交易、寵物與餵食，合計約一萬筆。
 --
--- 前提：已套用 supabase/migrations/202612030001_c_activity_checkins.sql。
+-- 前提：已套用 supabase/migrations/202612030001_c_activity_checkins.sql 與 202612090001_c_pet_feeding.sql。
 -- 執行方式：整份貼到 Supabase SQL Editor 後按 Run。整份在同一筆交易內執行，任何一步失敗都會全部回滾。
 -- 範圍：只新增 email 結尾為 @seed.habitpet.test 的測試帳號及其資料；不修改既有帳號與資料。
---       pet_types 若是空的，會補上 4 種寵物種類（共用參考資料，清除腳本不會刪除）。
+--       寵物種類使用 pet_types 既有的貓、狗；飼料與經驗數值讀自 pet_rules。
 -- 清除：執行 c_seed_cleanup.sql。重跑前必須先清除，否則本腳本會拒絕執行。
 -- 登入：測試帳號沒有密碼，無法登入，只供查詢、報表與效能測試使用。
 --
@@ -12,10 +12,9 @@
 --   * 打卡的 habit_date 為使用者時區下活動發生的當地日期。
 --   * 與 record_activity 相同：只在排程日、習慣建立後打卡；分鐘型同一習慣的時段不重疊。
 --   * 頁數／次數型的活動偶爾同時打卡到同單位的另一個習慣（同一習慣最多一次），用來測試累積量不重複加總。
---   * 排程日當日累計首次達到目標時發放一次飼料獎勵（獎勵規則待 12/07 週確認，數值可在參數調整）。
+--   * 排程日當日累計首次達到目標時，由資料庫觸發器 habit_checkins_award_food 發一次飼料獎勵（含來源習慣日）。
 --   * 餵食只由主人進行，在獎勵之後的當晚發生；扣款前檢查餘額，餘額永遠不會小於 0。
 --   * pets.experience 為該寵物所有 experience_delta 的總和。
---   * food_transactions 若已新增 habit_id / habit_date 欄位，獎勵會一併填入來源習慣日。
 
 begin;
 
@@ -24,12 +23,12 @@ declare
   -- 可調整的參數 -------------------------------------------------------------
   c_users      constant int := 20;   -- 測試使用者數
   c_days       constant int := 60;   -- 往回產生幾天（到昨天為止）
-  c_reward     constant int := 10;   -- 排程日首次達標的飼料獎勵
-  c_feed_cost  constant int := 20;   -- 每次餵食扣除的飼料
-  c_feed_xp    constant int := 15;   -- 每次餵食增加的經驗
+  -- 飼料與經驗數值讀自 public.pet_rules，與正式規則一致
   -- -------------------------------------------------------------------------
+  c_reward    int;
+  c_feed_cost int;
+  c_feed_xp   int;
   v_missing   text;
-  v_has_link  boolean;
   v_uid       uuid;
   v_tz        text;
   v_nick      text;
@@ -103,17 +102,12 @@ begin
     raise exception '請先套用 supabase/migrations/202612030001_c_activity_checkins.sql 再產生測試資料。';
   end if;
 
-  v_has_link := (select count(*) = 2 from information_schema.columns
-                 where table_schema = 'public' and table_name = 'food_transactions'
-                   and column_name in ('habit_id', 'habit_date'));
-
-  -- 參考資料 ---------------------------------------------------------------
+  if to_regclass('public.pet_rules') is null then
+    raise exception '請先套用 supabase/migrations/202612090001_c_pet_feeding.sql 再產生測試資料。';
+  end if;
+  select reward_food, feed_cost, feed_experience into c_reward, c_feed_cost, c_feed_xp from public.pet_rules;
   if not exists (select 1 from public.pet_types) then
-    insert into public.pet_types (name, image_path, description) values
-      ('小貓', 'pets/cat.png',     '喜歡曬太陽、睡午覺的貓咪'),
-      ('小狗', 'pets/dog.png',     '每天都想出門散步的小狗'),
-      ('兔子', 'pets/rabbit.png',  '安靜吃草的垂耳兔'),
-      ('倉鼠', 'pets/hamster.png', '把食物藏在臉頰裡的倉鼠');
+    raise exception 'pet_types 沒有資料，請確認 202612090001 migration 已建立貓、狗兩種寵物。';
   end if;
 
   -- 習慣範本：名稱、圖示、時段、達標方式、單位、目標量範圍、活動內容
@@ -285,15 +279,8 @@ begin
             on conflict (habit_id, hd_date) do update set total = _hd.total + excluded.total
             returning total, rewarded into v_cum, v_rew;
 
+            -- 獎勵由資料庫觸發器 habit_checkins_award_food 寫入；這裡只追蹤餘額，決定當晚能不能餵食
             if (v_wd = any (c.days)) and not v_rew and v_cum >= c.target then
-              if v_has_link then
-                execute 'insert into public.food_transactions (user_id, amount_delta, reason, created_at, habit_id, habit_date)
-                         values ($1, $2, $3, $4, $5, $6)'
-                  using v_uid, c_reward, 'habit_reward', v_sub, c.habit_id, v_d;
-              else
-                insert into public.food_transactions (user_id, amount_delta, reason, created_at)
-                values (v_uid, c_reward, 'habit_reward', v_sub);
-              end if;
               update _hd set rewarded = true where habit_id = c.habit_id and hd_date = v_d;
               v_balance := v_balance + c_reward;
             end if;
