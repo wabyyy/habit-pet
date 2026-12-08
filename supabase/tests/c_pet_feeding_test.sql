@@ -161,6 +161,8 @@ begin
   end;
 
   -- ===== 6. 一次跨多級並進入成長期（暫時調高經驗） =====
+  -- 先完成今天的喝水拿 10 飼料，確保測試帳號一定付得起（真實帳號原本可能是 0）
+  perform public.record_activity(h_check, 1, now(), null, gen_random_uuid(), rev_check);
   execute 'reset role';
   update public.pet_rules set feed_experience = 250, feed_cost = 1;
   execute 'set local role authenticated';
@@ -206,11 +208,11 @@ begin
   if (r ->> 'currentStreak')::int <> 3 or (r ->> 'totalQuantity')::numeric <> 190 then
     raise exception 'FAIL: 今天達標後應為連續 3、累積 190 分鐘，得到 %', r;
   end if;
-  -- 喝水：只有昨天 → 連續 1；勾選型累積量為次數
+  -- 喝水：昨天與今天 → 連續 2；勾選型累積量為次數（昨天第二次是同日重送，不重複算）
   select h.value into r from jsonb_array_elements(public.list_habit_stats() -> 'habits') h
   where h.value ->> 'habitId' = h_check::text;
-  if (r ->> 'currentStreak')::int <> 1 or (r ->> 'totalQuantity')::numeric <> 1 then
-    raise exception 'FAIL: 喝水應為連續 1、累積 1 次，得到 %', r;
+  if (r ->> 'currentStreak')::int <> 2 or (r ->> 'completedDays')::int <> 2 or (r ->> 'totalQuantity')::numeric <> 2 then
+    raise exception 'FAIL: 喝水應為連續 2、累積 2 天、2 次，得到 %', r;
   end if;
 
   -- ===== 8. 跨帳號：u2 看不到、也不能餵 u1 的寵物 =====
