@@ -47,3 +47,27 @@
 - 套用前：C 函式 0 個、habits 0 筆、profiles 8 筆。
 - supabase/tests/c_activity_checkins_test.sql 在正式資料庫通過（交易回滾，不留資料）。
 - 另以 supabase/seed/c_seed_demo.sql 寫入 20 個 `@seed.habitpet.test` 測試帳號的 10,864 筆資料；c_seed_verify.sql 12 項規則皆 0 違規。可用 c_seed_cleanup.sql 整批刪除。
+
+---
+
+# 已套用：C 寵物、飼料獎勵與連續達標 Supabase 變更
+
+狀態：2026-12-09 由 C 在 SQL Editor 以單一交易套用（先清除舊測試資料、套用 migration、重產測試資料）。這份 migration 已執行，請勿再次貼入。
+
+完整 SQL：migrations/202612090001_c_pet_feeding.sql。規格與範例：docs/c/PET_API.md。
+
+## 具體改動
+
+1. 新增 `pet_rules` 單列數值表（達標 10 飼料、餵食 −20 飼料 +15 經驗、每 100 經驗一級、Lv3 成長期、Lv5 成年期）。登入者可讀，只有管理者能改。
+2. `pet_types` 新增唯一 `code`（cat、dog），名稱與說明對齊 B 寵物頁；刪除沒有前端素材的兔子、倉鼠（當時沒有寵物使用）。
+3. `pets` 新增 `request_id` 與名字 1–20 字檢查；`pet_interactions` 新增 `interaction_type`（feed／pat）與 `request_id`。
+4. `food_transactions` 新增 `habit_id`、`habit_date`；原 `food_transactions_feeding_link` 換成 `food_transactions_source`：每筆交易恰有一個來源（習慣日獎勵或餵食扣款）；每個習慣日最多一筆獎勵；觸發器檢查獎勵屬於習慣主人、扣款屬於餵食者。
+5. `habit_checkins` 新增 AFTER INSERT 觸發器 `habit_checkins_award_food`：排程日首次達標時自動發飼料。不修改 `record_activity`。
+6. 五張表 anon 無權限，authenticated 只能讀（本人資料或共用參考資料），寫入只能透過函式。
+7. 新增 SECURITY DEFINER 函式 `adopt_pet`、`feed_pet`、`get_pet_overview`、`list_habit_stats`，固定空 search_path，以 auth.uid() 判斷本人，只有 authenticated 可執行。
+
+## 驗證
+
+- 先在同一交易內完整演練（清除、migration、兩份驗收測試、重產測試資料、驗證）後回滾，確認無誤再正式套用。
+- 正式套用後：`c_activity_checkins_test.sql` 與 `c_pet_feeding_test.sql` 皆通過（交易回滾）；`c_seed_verify.sql` 14 項規則皆 0 違規；`pet_rules` 為預設值，沒有留下測試寵物。
+- 測試資料：20 個測試帳號，活動 3,514、打卡 3,549、達標獎勵 2,295、餵食 753、寵物 21。

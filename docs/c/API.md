@@ -3,6 +3,8 @@
 SQL：`supabase/migrations/202612030001_c_activity_checkins.sql`（2026-12-03 已套用）。
 前端包裝：`frontend/src/services/c-activity-api.js`，實作 A 在 `docs/a/WEEK3_INTEGRATION.md` 定義的 ActivityApi。
 
+寵物、飼料與連續達標（12/07–12/13）請見 [PET_API.md](PET_API.md)。
+
 ## 掛載方式
 
 ```js
@@ -91,7 +93,7 @@ await client.from("units").select("id,code,name").order("id");
 8. 分鐘型：同一習慣的 `[occurredAt − 分鐘, occurredAt)` 與既有紀錄重疊回 `ACTIVITY_OVERLAP`；首尾相接允許，跨日也檢查。
 9. 寫入 `activity_logs`（`submitted_at` 由伺服器產生）與 `habit_checkins`（保存當時的習慣名稱、圖示、目標型別）。
 
-本週不發飼料獎勵。
+達標時的飼料獎勵由資料庫自動發放，見 [PET_API.md](PET_API.md)。
 
 ### `listDailyProgress` → `list_daily_progress`
 

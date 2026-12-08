@@ -8,18 +8,17 @@
 
 ## 執行
 
-1. 先套用 `supabase/migrations/202612030001_c_activity_checkins.sql`，並在組內告知：資料會寫進大家共用的 Supabase 專案。
+1. 先套用 `supabase/migrations/202612030001_c_activity_checkins.sql` 與 `202612090001_c_pet_feeding.sql`，並在組內告知：資料會寫進大家共用的 Supabase 專案。
 2. Supabase → SQL Editor → New query，貼上 `c_seed_demo.sql` 全文後按 Run。
 3. 結果會列出各表新增的筆數與總數。若出現錯誤，整份會回滾，資料庫不會留下半套資料。
 
 ## 範圍與限制
 
 - 只新增 email 結尾為 `@seed.habitpet.test` 的帳號；不修改既有帳號與資料。
-- `pet_types` 若為空，會補上 4 種寵物種類。這是共用參考資料，清除腳本不會刪除。
+- 寵物種類使用 migration 建立的貓（cat）、狗（dog），對應 B 的素材。
 - 測試帳號沒有密碼，無法登入。測 RLS 時請用自己的帳號。
 - 重跑前先執行 `c_seed_cleanup.sql`；已有測試帳號時，產生腳本會拒絕執行。
-- 參數（人數、天數、獎勵與餵食飼料量、經驗值）在 `c_seed_demo.sql` 開頭，可依組內規則調整。
-- `food_transactions` 若之後新增 `habit_id`、`habit_date` 欄位，腳本會自動填入獎勵的來源習慣日。
+- 人數與天數在 `c_seed_demo.sql` 開頭；獎勵、餵食飼料量與經驗值讀自 `public.pet_rules`，和正式規則一致。
 
 ## 資料遵守的規則
 
@@ -27,6 +26,6 @@
 - 活動單位與習慣單位相同；打勾型習慣用 `count` 單位、數量 1；打卡保存當時的習慣名稱、圖示與目標型別。
 - `habit_checkins.habit_date` 是使用者時區下活動發生的當地日期；測試帳號涵蓋台北、東京、洛杉磯、倫敦時區。
 - 頁數／次數型活動偶爾同時打卡到同單位的另一個習慣（同一習慣最多一次），用來測試累積量不重複加總。
-- 排程日當日累計首次達標時發一次獎勵（獎勵數值待 12/07 週與組員確認）。
+- 排程日當日累計首次達標時，由資料庫觸發器 `habit_checkins_award_food` 發一次獎勵，並記錄來源習慣日；與 App 實際使用時相同。
 - 只有主人餵食，扣款前檢查餘額，任何時間點的飼料餘額都不小於 0。
 - `pets.experience` 等於該寵物所有 `experience_delta` 的總和。
