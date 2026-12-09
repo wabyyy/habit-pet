@@ -1,399 +1,415 @@
-import { selectionView, adoptionView, homeView } from "./pet-views.js";
+import {
+  selectionView,
+  adoptionView,
+  homeView,
+  statusView,
+} from "./pet-views.js";
 import { mountPetScene } from "../components/pet-scene.js";
+import { PETS, STAGES, MOODS } from "../domain/pets.js";
 
-const STORAGE_KEY = "habit-pet-b-pet-demo-v1";
-const EXP_PER_LEVEL = 100;
-const DEMO_EXP = 25;
-
-// 寵物圖片：種類 × 成長階段 × 心情，共 18 張
-const PETS = [
-  {
-    id: "cat",
-    name: "小貓咪",
-    description: "喜歡安靜陪伴，和你一起慢慢生活。",
-  },
-  {
-    id: "dog",
-    name: "小狗狗",
-    description: "活潑又親人，每天陪你累積小小進步。",
-  },
-];
-
-const STAGES = [
-  {
-    id: "baby",
-    name: "幼年期",
-    description: "小小的身體，正開始探索世界。",
-  },
-  {
-    id: "young",
-    name: "成長期",
-    description: "慢慢長大，開始有自己的個性。",
-  },
-  {
-    id: "adult",
-    name: "成年期",
-    description: "成為可靠又溫暖的生活夥伴。",
-  },
-];
-
-const MOODS = [
-  { id: "happy", name: "開心" },
-  { id: "normal", name: "平常" },
-  { id: "sleepy", name: "想睡覺" },
-];
-
-function getPet(speciesId) {
-  return PETS.find((pet) => pet.id === speciesId);
-}
-
-function getStageInfo(stageId) {
-  return STAGES.find((stage) => stage.id === stageId);
-}
-
-function getMoodInfo(moodId) {
-  return MOODS.find((mood) => mood.id === moodId);
-}
-
-// 計算寵物等級
-function getLevel(totalExp) {
-  return Math.floor(totalExp / EXP_PER_LEVEL) + 1;
-}
-
-// 根據等級決定實際成長階段
-function getStage(level) {
-  if (level >= 5) return "adult";
-  if (level >= 3) return "young";
-  return "baby";
-}
-
-// 讀取本機展示資料，兼容先前已領養的寵物
-function loadPet(storageKey = STORAGE_KEY) {
+// Only presentation preferences live locally. Old demo data is never read,
+// imported as earned progress, overwritten, or deleted by this cloud page.
+export function initPetSelection(app, { service } = {}) {
+  if (!app || !service) throw new Error("找不到小夥伴工作區。");
+  let preferences = {};
   try {
-    const raw = localStorage.getItem(storageKey);
-
-    if (!raw) return null;
-
-    const saved = JSON.parse(raw);
-
-    if (!saved || typeof saved !== "object") {
-      return null;
-    }
-
-    if (!getPet(saved.speciesId)) {
-      return null;
-    }
-
-    if (
-      typeof saved.name !== "string" ||
-      !saved.name.trim() ||
-      Array.from(saved.name.trim()).length > 20
-    ) {
-      return null;
-    }
-
-    return {
-      speciesId: saved.speciesId,
-      name: saved.name.trim(),
-      totalExp:
-        Number.isSafeInteger(saved.totalExp) && saved.totalExp >= 0
-          ? saved.totalExp
-          : 0,
-      demoFood:
-        Number.isInteger(saved.demoFood) &&
-        saved.demoFood >= 0 &&
-        saved.demoFood <= 12
-          ? saved.demoFood
-          : 12,
-      mood: getMoodInfo(saved.mood) ? saved.mood : "normal",
-    };
-  } catch {
-    return null;
+    preferences =
+      JSON.parse(localStorage.getItem(service.preferencesKey)) || {};
+  } catch {}
+  if (
+    !preferences ||
+    typeof preferences !== "object" ||
+    Array.isArray(preferences)
+  )
+    preferences = {};
+  const moods = Object.create(null);
+  for (const [id, mood] of Object.entries(preferences.moods || {})) {
+    if (/^\d+$/.test(id) && MOODS.some((m) => m.id === mood)) moods[id] = mood;
   }
-}
-
-// 儲存本機展示資料
-function savePet(pet, storageKey = STORAGE_KEY) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(pet));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// 清除本機展示資料
-function clearPet(storageKey = STORAGE_KEY) {
-  try {
-    localStorage.removeItem(storageKey);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// B's adoption, naming, moods, local persistence and level thresholds remain
-// the feature model. Presentation lives in pet-views; animations own no rewards.
-export function initPetSelection(app, { storageKey = STORAGE_KEY } = {}) {
-  if (!app) throw new Error("找不到寵物頁面的容器。");
-  const read = () => loadPet(storageKey);
-  const save = (pet) => savePet(pet, storageKey);
-  let selectedId = null,
-    adoptedPet = read(),
+  let petId = String(preferences.petId || ""),
+    selectedId = null;
+  let overview = null,
+    view = "loading",
     previewStage = null,
     notice = "";
-  let scene = null,
-    revision = 0,
+  let scene,
     disposed = false,
-    feeding = false;
-  function beforeRender() {
+    pending = false,
+    animating = false,
+    stale = false;
+  let readSequence = 0,
+    revision = 0,
+    refreshAgain = false,
+    adoptAttempt = null;
+  const feedAttempts = new Map();
+  const currentPet = () => overview?.pets.find((p) => p.id === petId);
+  const availablePets = () =>
+    PETS.filter((p) => overview?.petTypes.some((t) => t.code === p.id));
+  function savePreferences() {
+    try {
+      localStorage.setItem(
+        service.preferencesKey,
+        JSON.stringify({ petId, moods }),
+      );
+    } catch {}
+  }
+  function broadcast() {
+    try {
+      localStorage.setItem(service.refreshKey, crypto.randomUUID());
+    } catch {}
+  }
+  function beforeRender(nextView) {
     ++revision;
     scene?.dispose();
     scene = null;
-    feeding = false;
+    view = nextView;
+  }
+  function renderStatus(message, retry = true) {
+    beforeRender("error");
+    app.innerHTML = statusView(message, { retry });
   }
   function renderSelection() {
-    beforeRender();
-    document.title = "選擇寵物｜慢慢日常";
+    beforeRender("selection");
     app.innerHTML = selectionView({
-      pets: PETS,
+      pets: availablePets(),
       selectedId,
-      legacyAvailable: storageKey !== STORAGE_KEY && Boolean(loadPet()),
+      hasPets: overview.pets.length > 0,
       notice,
     });
   }
   function renderAdoption() {
-    const pet = getPet(selectedId);
+    const pet = PETS.find((p) => p.id === selectedId);
     if (!pet) return renderSelection();
-    beforeRender();
-    document.title = "領養寵物｜慢慢日常";
+    beforeRender("adoption");
     app.innerHTML = adoptionView(pet);
   }
+  function lockControls() {
+    const blocked = pending || animating || Boolean(scene?.busy);
+    for (const control of app.querySelectorAll(
+      "[data-mood], [data-stage], #current-stage, #pet-choice, #new-adoption, #refresh-pet, #pet-touch",
+    ))
+      control.disabled = blocked;
+    const button = app.querySelector("#feed-pet"),
+      pet = currentPet();
+    if (button && pet) {
+      button.disabled =
+        blocked ||
+        stale ||
+        Boolean(previewStage) ||
+        (!feedAttempts.has(pet.id) &&
+          overview.foodBalance < overview.rules.feedCost);
+      button.querySelector("span").textContent = pending
+        ? "正在確認餵食…"
+        : animating
+          ? "正在吃飯…"
+          : feedAttempts.has(pet.id)
+            ? "重試確認這次餵食"
+            : "餵牠吃飯";
+    }
+    app.querySelector("#pet-main")?.setAttribute("aria-busy", String(pending));
+  }
   function renderHome() {
-    if (!adoptedPet || !getPet(adoptedPet.speciesId)) return renderSelection();
-    beforeRender();
-    const level = getLevel(adoptedPet.totalExp),
-      actualStage = getStage(level),
-      displayStage = previewStage || actualStage;
-    document.title = "我的寵物｜慢慢日常";
+    const pet = currentPet();
+    if (!pet) return renderSelection();
+    beforeRender("home");
+    if (previewStage === pet.stage) previewStage = null;
+    const displayStage = previewStage || pet.stage;
     app.innerHTML = homeView({
-      adoptedPet,
-      pet: getPet(adoptedPet.speciesId),
-      level,
-      exp: adoptedPet.totalExp % EXP_PER_LEVEL,
-      actualStage,
+      adoptedPet: {
+        ...pet,
+        speciesId: pet.typeCode,
+        totalExp: pet.experience,
+        mood: moods[pet.id] || "normal",
+      },
+      pet: PETS.find((p) => p.id === pet.typeCode),
+      level: pet.level,
+      exp: pet.experienceInLevel,
+      expMax: pet.experiencePerLevel,
+      actualStage: pet.stage,
       displayStage,
-      isPreview: previewStage !== null && previewStage !== actualStage,
+      isPreview: Boolean(previewStage),
       stages: STAGES,
       moods: MOODS,
       notice,
+      foodBalance: overview.foodBalance,
+      rules: overview.rules,
+      petOptions: overview.pets,
     });
     scene = mountPetScene(app, {
-      species: adoptedPet.speciesId,
+      species: pet.typeCode,
       stage: displayStage,
-      mood: adoptedPet.mood,
-      name: adoptedPet.name,
+      mood: moods[pet.id] || "normal",
+      name: pet.name,
     });
+    lockControls();
   }
-  function commit(next, message = "") {
-    if (!save(next)) {
-      notice = "無法儲存展示資料，請確認瀏覽器儲存功能。";
-      renderHome();
-      return false;
+  function showFailure(error) {
+    notice =
+      error.code === "CLOUD_SETUP_PENDING"
+        ? "雲端小夥伴功能暫時無法使用，請稍後再試。"
+        : error.message || "雲端操作未完成，請稍後再試。";
+    if (error.code === "UNAUTHENTICATED") {
+      overview = null;
+      renderStatus("登入狀態已改變，請重新登入。", false);
+      return true;
     }
-    adoptedPet = next;
-    notice = message;
-    renderHome();
-    return true;
+    return false;
   }
-  function grantExperience(withMeal) {
-    if (feeding || scene?.busy) return;
-    if (adoptedPet.totalExp > Number.MAX_SAFE_INTEGER - DEMO_EXP) {
-      notice = "展示經驗值已達上限。";
-      renderHome();
+  async function refresh() {
+    if (disposed) return;
+    if (pending || animating) {
+      refreshAgain = true;
       return;
     }
-    if (withMeal && adoptedPet.demoFood === 0) return;
-    const oldLevel = getLevel(adoptedPet.totalExp);
-    const next = {
-      ...adoptedPet,
-      totalExp: adoptedPet.totalExp + DEMO_EXP,
-      demoFood: adoptedPet.demoFood - (withMeal ? 1 : 0),
-    };
-    if (!commit(next, withMeal ? "" : `已增加 ${DEMO_EXP} EXP（展示資料）。`))
+    const run = ++readSequence;
+    try {
+      const value = await service.getOverview();
+      if (disposed || run !== readSequence) return;
+      overview = value;
+      if (stale) notice = "";
+      stale = false;
+      if (!currentPet()) {
+        petId = value.pets[0]?.id || "";
+        previewStage = null;
+      }
+      savePreferences();
+      if (["loading", "error", "home"].includes(view))
+        currentPet() ? renderHome() : renderSelection();
+    } catch (error) {
+      if (disposed || run !== readSequence) return;
+      stale = true;
+      if (showFailure(error)) return;
+      if (view === "home") {
+        notice += " 目前顯示上次讀取的資料，請重新讀取後再餵食。";
+        renderHome();
+      } else if (view !== "adoption") renderStatus(notice);
+    }
+  }
+  function refreshIfRequested() {
+    if (refreshAgain && !disposed) {
+      refreshAgain = false;
+      void refresh();
+    }
+  }
+  async function feed() {
+    const pet = currentPet();
+    if (!pet || pending || animating || stale || previewStage || scene?.busy)
       return;
-    if (!withMeal) return;
-    feeding = true;
-    const run = revision;
-    const button = app.querySelector("#feed-pet");
-    button.disabled = true;
-    scene.feed().then((result) => {
-      if (disposed || run !== revision || !result.completed) return;
-      feeding = false;
-      button.disabled = adoptedPet.demoFood === 0;
-      app.querySelector("#pet-feedback").textContent =
-        `${adoptedPet.name}吃飽了，滿足地休息一下。`;
+    if (
+      !feedAttempts.has(pet.id) &&
+      overview.foodBalance < overview.rules.feedCost
+    )
+      return;
+    const requestId = feedAttempts.get(pet.id) || crypto.randomUUID();
+    feedAttempts.set(pet.id, requestId);
+    pending = true;
+    ++readSequence;
+    lockControls();
+    try {
+      const result = await service.feedPet(pet.id, { requestId });
+      if (disposed) return;
+      overview = {
+        ...overview,
+        foodBalance: result.foodBalance,
+        pets: overview.pets.map((p) => (p.id === pet.id ? result.pet : p)),
+      };
+      feedAttempts.delete(pet.id);
+      pending = false;
+      animating = true;
       app.querySelector(".pet-message").textContent =
-        getLevel(adoptedPet.totalExp) > oldLevel
-          ? `升到 Lv. ${getLevel(adoptedPet.totalExp)} 了！已保存展示進度。`
-          : `已增加 ${DEMO_EXP} EXP（展示資料）。`;
-    });
+        "餵食結果已儲存，陪牠慢慢吃完。";
+      lockControls();
+      broadcast();
+      const run = revision;
+      await scene.feed();
+      if (disposed || run !== revision) return;
+      animating = false;
+      previewStage = null;
+      notice = `餵食完成，增加 ${result.experienceGained} EXP。${result.levelsGained > 0 ? `升到 Lv. ${result.pet.level} 了！` : ""}${result.stageChanged ? `牠長大成${STAGES.find((s) => s.id === result.pet.stage).name}了。` : ""}`;
+      renderHome();
+    } catch (error) {
+      if (disposed) return;
+      pending = false;
+      animating = false;
+      if (error.code !== "CLOUD_ERROR") feedAttempts.delete(pet.id);
+      if (showFailure(error)) return;
+      if (feedAttempts.has(pet.id)) notice += " 再按一次會確認同一次餵食結果。";
+      renderHome();
+      if (error.code === "INSUFFICIENT_FOOD") await refresh();
+    } finally {
+      if (!disposed) refreshIfRequested();
+    }
+  }
+  async function adopt(form) {
+    if (pending || animating) return;
+    const name = form.elements.petName.value.trim();
+    const message = form.querySelector(".pet-message");
+    if (!name || Array.from(name).length > 20) {
+      message.textContent = "請輸入 1～20 個字元的寵物名稱。";
+      return;
+    }
+    if (!availablePets().some((p) => p.id === selectedId)) return;
+    adoptAttempt ||= {
+      input: { typeCode: selectedId, name },
+      requestId: crypto.randomUUID(),
+    };
+    pending = true;
+    ++readSequence;
+    for (const control of form.elements) control.disabled = true;
+    try {
+      const pet = await service.adoptPet(adoptAttempt.input, {
+        requestId: adoptAttempt.requestId,
+      });
+      if (disposed) return;
+      overview = {
+        ...overview,
+        pets: [...overview.pets.filter((p) => p.id !== pet.id), pet],
+      };
+      petId = pet.id;
+      previewStage = null;
+      adoptAttempt = null;
+      pending = false;
+      notice = "領養成功！小夥伴已儲存在你的帳號。";
+      savePreferences();
+      broadcast();
+      renderHome();
+    } catch (error) {
+      if (disposed) return;
+      pending = false;
+      if (error.code !== "CLOUD_ERROR") adoptAttempt = null;
+      if (showFailure(error)) return;
+      for (const control of form.elements) control.disabled = false;
+      form.elements.petName.readOnly = Boolean(adoptAttempt);
+      form.querySelector("#back-to-selection").disabled = Boolean(adoptAttempt);
+      form.querySelector('[type="submit"]').textContent = adoptAttempt
+        ? "重試確認這次領養"
+        : "確認領養";
+      message.textContent =
+        notice + (adoptAttempt ? " 再按一次會確認同一次領養結果。" : "");
+    } finally {
+      if (!disposed) refreshIfRequested();
+    }
   }
   function onClick(event) {
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest("button");
     if (!button || !app.contains(button) || button.disabled) return;
-    if (button.dataset.pet && getPet(button.dataset.pet)) {
+    if (button.id === "refresh-pet" || button.id === "retry-pet") {
+      notice = "";
+      void refresh();
+      return;
+    }
+    if (pending || animating) return;
+    if (
+      button.dataset.pet &&
+      availablePets().some((p) => p.id === button.dataset.pet)
+    ) {
       selectedId = button.dataset.pet;
+      notice = "";
       renderSelection();
       return;
     }
-    if (button.id === "continue-adoption") {
-      if (selectedId) renderAdoption();
+    if (button.id === "continue-adoption" && selectedId) {
+      renderAdoption();
       return;
     }
     if (button.id === "back-to-selection") {
       renderSelection();
       return;
     }
-    if (button.id === "import-legacy-pet") {
-      const old = loadPet();
-      if (!old || !save(old)) {
-        notice = "無法匯入舊版展示資料。";
-        renderSelection();
-        return;
-      }
-      adoptedPet = old;
-      notice = "已匯入舊版展示寵物，原資料仍保留。";
+    if (button.id === "back-to-pet") {
+      notice = "";
       renderHome();
       return;
     }
-    if (button.id === "restart-adoption") {
-      if (!clearPet(storageKey)) {
-        notice = "無法清除展示資料。";
-        renderHome();
-        return;
-      }
-      adoptedPet = null;
+    if (button.id === "new-adoption") {
       selectedId = null;
       previewStage = null;
       notice = "";
       renderSelection();
       return;
     }
-    if (!adoptedPet) return;
-    if (button.dataset.mood && getMoodInfo(button.dataset.mood)) {
-      commit({ ...adoptedPet, mood: button.dataset.mood });
+    const pet = currentPet();
+    if (!pet) return;
+    if (
+      button.dataset.mood &&
+      MOODS.some((m) => m.id === button.dataset.mood)
+    ) {
+      moods[pet.id] = button.dataset.mood;
+      savePreferences();
+      renderHome();
       return;
     }
-    if (button.dataset.stage && getStageInfo(button.dataset.stage)) {
+    if (
+      button.dataset.stage &&
+      STAGES.some((s) => s.id === button.dataset.stage)
+    ) {
       previewStage =
-        button.dataset.stage === getStage(getLevel(adoptedPet.totalExp))
-          ? null
-          : button.dataset.stage;
+        button.dataset.stage === pet.stage ? null : button.dataset.stage;
       notice = "";
       renderHome();
       return;
     }
     if (button.id === "current-stage") {
       previewStage = null;
-      notice = "";
       renderHome();
       return;
     }
     if (button.id === "pet-touch") {
-      scene?.pet();
+      const run = revision;
+      const interaction = scene?.pet();
+      lockControls();
+      interaction?.finally(() => {
+        if (!disposed && run === revision) lockControls();
+      });
       return;
     }
-    if (button.id === "feed-pet") {
-      grantExperience(true);
-      return;
-    }
-    if (button.id === "add-demo-exp") {
-      grantExperience(false);
-      return;
-    }
-    if (button.id === "reset-demo-exp") {
-      previewStage = null;
-      commit({ ...adoptedPet, totalExp: 0 }, "展示經驗值已重設。");
-      return;
-    }
-    if (button.id === "refill-demo-food") {
-      commit({ ...adoptedPet, demoFood: 12 }, "展示飼料已補充。");
-      return;
-    }
-    if (button.id === "rename-pet") {
-      const dialog = app.querySelector("#name-dialog");
-      dialog.showModal();
-      dialog.querySelector("input").select();
-      return;
-    }
-    if (button.id === "cancel-rename")
-      app.querySelector("#name-dialog").close();
+    if (button.id === "feed-pet") void feed();
+  }
+  function onChange(event) {
+    if (event.target.id !== "pet-choice" || pending || animating) return;
+    if (!overview.pets.some((p) => p.id === event.target.value)) return;
+    petId = event.target.value;
+    previewStage = null;
+    notice = "";
+    savePreferences();
+    renderHome();
   }
   function onSubmit(event) {
     if (
       !(event.target instanceof HTMLFormElement) ||
-      !["pet-adoption-form", "pet-rename-form"].includes(event.target.id)
+      event.target.id !== "pet-adoption-form"
     )
       return;
     event.preventDefault();
-    const form = event.target,
-      name = form.elements.petName.value.trim(),
-      message = form.querySelector(".pet-message");
-    if (!name || Array.from(name).length > 20) {
-      message.textContent = "請輸入 1～20 個字元的寵物名稱。";
-      return;
-    }
-    if (form.id === "pet-rename-form") {
-      if (!save({ ...adoptedPet, name })) {
-        message.textContent = "無法儲存寵物名稱，請稍後再試。";
-        return;
-      }
-      app.querySelector("#name-dialog").close();
-      adoptedPet = { ...adoptedPet, name };
-      notice = "名字已儲存。";
-      renderHome();
-      return;
-    }
-    if (!getPet(selectedId)) {
-      message.textContent = "請先選擇寵物種類。";
-      return;
-    }
-    const next = {
-      speciesId: selectedId,
-      name,
-      totalExp: 0,
-      mood: "normal",
-      demoFood: 12,
-    };
-    if (!save(next)) {
-      message.textContent = "無法儲存領養資料，請確認瀏覽器儲存功能。";
-      return;
-    }
-    adoptedPet = next;
-    previewStage = null;
-    notice = "領養成功！";
-    renderHome();
+    void adopt(event.target);
   }
-  const onStorage = (event) => {
-    if (!disposed && event.key === storageKey) {
-      adoptedPet = read();
-      previewStage = null;
-      notice = "";
-      adoptedPet ? renderHome() : renderSelection();
-    }
+  function onStorage(event) {
+    if (event.key === service.refreshKey) void refresh();
+  }
+  const onFocus = () => void refresh();
+  const onVisibility = () => {
+    if (!document.hidden) void refresh();
   };
+  beforeRender("loading");
+  app.innerHTML = statusView("正在迎接你的小夥伴…", { retry: false });
   app.addEventListener("click", onClick);
+  app.addEventListener("change", onChange);
   app.addEventListener("submit", onSubmit);
+  window.addEventListener("focus", onFocus);
   window.addEventListener("storage", onStorage);
-  adoptedPet ? renderHome() : renderSelection();
+  document.addEventListener("visibilitychange", onVisibility);
+  void refresh();
   return () => {
     disposed = true;
+    ++readSequence;
     ++revision;
     scene?.dispose();
     app.removeEventListener("click", onClick);
+    app.removeEventListener("change", onChange);
     app.removeEventListener("submit", onSubmit);
+    window.removeEventListener("focus", onFocus);
     window.removeEventListener("storage", onStorage);
+    document.removeEventListener("visibilitychange", onVisibility);
   };
 }
