@@ -30,6 +30,7 @@ export interface HabitService {
   mode?: "local" | "supabase";
   storageKey?: string;
   timezone?: string;
+  accountNickname?: string;
   activityReady?: boolean;
   activityNotesMaxLength?: number;
   /** Account workspace disposes in-flight requests on logout/account switch. */
@@ -55,6 +56,20 @@ export interface HabitService {
     input: HabitInput,
     options?: { expectedRevision?: number },
   ): Promise<Habit>;
+}
+export interface JournalInput {
+  entryDate: string;
+  mood: string;
+  content: string;
+}
+export interface Journal extends JournalInput {
+  id: string;
+}
+export interface JournalService {
+  mode: "supabase";
+  listJournals(options?: { from?: string; to?: string }): Promise<Journal[]>;
+  createJournal(input: JournalInput): Promise<Journal>;
+  updateJournal(id: string, input: JournalInput): Promise<Journal>;
 }
 export interface MountOptions {
   service?: HabitService;

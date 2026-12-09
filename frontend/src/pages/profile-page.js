@@ -1,5 +1,5 @@
 import { illustration } from "../components/illustrations.js";
-/** 個人資料展示：以 Supabase Auth getUser() 回傳資料為準，不使用假 Email/好友碼。 */
+/** 個人資料來自 profiles，登入 Email 來自 Supabase Auth。 */
 function escapeHtml(value) {
   return String(value ?? "").replace(
     /[&<>"']/g,
@@ -14,13 +14,12 @@ function escapeHtml(value) {
   );
 }
 
-export function createProfilePage(user) {
-  if (!user) return '<p role="alert">請先登入，才能查看個人資料。</p>';
-  const metadata = user.user_metadata ?? {};
-  const email = escapeHtml(user.email ?? "");
-  const nickname = escapeHtml(metadata.nickname ?? "");
-  const friendCode = escapeHtml(metadata.friend_code ?? "");
-  const timezone = metadata.timezone ?? "Asia/Taipei";
+export function createProfilePage(profile) {
+  if (!profile) return '<p role="alert">請先登入，才能查看個人資料。</p>';
+  const email = escapeHtml(profile.email);
+  const nickname = escapeHtml(profile.nickname);
+  const friendCode = escapeHtml(profile.friend_code);
+  const timezone = profile.timezone ?? "Asia/Taipei";
   const timezones = [
     ["Asia/Taipei", "台灣（Asia/Taipei）"],
     ["Asia/Tokyo", "日本（Asia/Tokyo）"],
@@ -48,14 +47,14 @@ export function createProfilePage(user) {
           <h1 id="b-profile-title">我的個人資料</h1>
           <p class="b-profile-subtitle">設定自己的小小日常，讓每一天更有你的風格。</p>
         </header>
-        <form id="profile-form" class="b-profile-form">
+        <form id="profile-form" class="b-profile-form" data-profile-owner="${escapeHtml(profile.id)}">
           <label for="b-profile-email">電子郵件（登入帳號）</label>
           <input id="b-profile-email" name="email" type="email" value="${email}" readonly autocomplete="username" />
           <label for="b-profile-nickname">暱稱</label>
           <input id="b-profile-nickname" name="nickname" type="text" maxlength="50" required value="${nickname}" placeholder="請輸入你的暱稱" autocomplete="nickname" />
           <label for="b-profile-friend">我的好友碼</label>
-          <input id="b-profile-friend" name="friendCode" type="text" value="${friendCode}" placeholder="好友功能準備中" readonly />
-          <p class="b-profile-hint">好友碼將由好友功能提供，目前不開放自行設定。</p>
+          <input id="b-profile-friend" name="friendCode" type="text" value="${friendCode}" readonly />
+          <p class="b-profile-hint">好友碼由系統產生。</p>
           <label for="b-profile-timezone">時區</label>
           <select id="b-profile-timezone" name="timezone">${timezoneOptions}</select>
           <button type="submit" class="b-profile-primary">儲存個人資料</button>

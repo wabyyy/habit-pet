@@ -9,7 +9,7 @@ export function createAccountLocalService(user, options = {}) {
   ) {
     throw new Error("A verified account ID is required");
   }
-  let zone = user.user_metadata?.timezone || "Asia/Taipei";
+  let zone = user.timezone || "Asia/Taipei";
   try {
     new Intl.DateTimeFormat("zh-TW", { timeZone: zone });
   } catch {

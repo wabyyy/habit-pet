@@ -39,10 +39,15 @@ function clientFor(profile, error = null) {
   return { client, getSignal: () => signal };
 }
 test("cloud workspace reads the owner's database timezone and never supplies local fallback/reset", async () => {
-  const f = clientFor({ id: user.id, timezone: "Asia/Tokyo" });
+  const f = clientFor({
+    id: user.id,
+    nickname: "資料庫暱稱",
+    timezone: "Asia/Tokyo",
+  });
   const s = await createAccountCloudService(user, { client: f.client });
   assert.equal(s.mode, "supabase");
   assert.equal(s.timezone, "Asia/Tokyo");
+  assert.equal(s.accountNickname, "資料庫暱稱");
   assert.equal(s.activityReady, true);
   assert.equal(s.resetDemoData, undefined);
   assert.equal(s.storageKey, undefined);

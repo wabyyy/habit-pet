@@ -22,7 +22,7 @@
 
 - 公開入口固定使用 createAccountCloudService；不提供網址參數切回本機，也不會在雲端錯誤時回退到本機或假造進度。
 - 習慣用 A 的 save_habit_settings；每日進度、活動清單及記錄使用 C 的 list_daily_progress、list_activities、record_activity。
-- 暱稱／個人資料頁仍沿用 main 的 B 版本；D #4 的正式 profiles 寫入修正尚未包含於本分支。習慣頁的活動日期使用 profiles.timezone，與 C 伺服器一致。測試本次功能時以習慣頁顯示的帳號時區為準；修改個人資料時區應待 D 的資料表串接完成後另驗收。
+- D #4 的個人資料頁從 `profiles` 讀取暱稱、時區和唯讀好友碼，並將暱稱與時區寫回本人資料列。習慣頁使用同一列的暱稱和時區，活動日期與 C API 的帳號時區一致。
 - 原有本機 key（包括每帳號的本機習慣與活動）保持原樣。不自動匯入、不刪除，也不在雲端顯示「重設本機測試資料」。舊的 reset=week3-overlap 連結不能刪雲端資料。
 - 本次不新增雲端資料刪除按鈕；測試資料清理由負責人與 C 依需求另行處理。請使用易辨識的測試習慣名稱。
 - 不使用約一萬筆 seed 資料的假帳號登入；它們沒有可登入密碼。
@@ -31,11 +31,11 @@
 
 account-workspace 的 createService 現在可非同步載入。載入結果若已過期會 dispose，換帳號／登出時會 abort 舊服務的查詢及寫入；Supabase service 在每次操作前確認驗證的帳號 ID。這些措施不取代伺服器端 RLS 與 RPC auth.uid() 驗證。
 
-account-cloud-service 只讀本人 profiles 的 id、timezone，沿用唯一的 getSharedSupabaseClient，不使用 user_metadata 決定權限或雲端日期。個人資料缺失、時區錯誤或連線失敗會顯示重試，不偷偷改用另一份資料。
+account-cloud-service 讀取本人 profiles 的 id、nickname、timezone，沿用唯一的 getSharedSupabaseClient。個人資料缺失、時區錯誤或連線失敗會顯示重試。活動日期依 profiles 的時區。
 
 C 的 createActivityApi 新增選用的 signal 參數供請求取消，既有 API 呼叫方式仍相容，C 的商業規則與 SQL 未修改。活動小記 maxlength 在雲端是 300，符合 C 契約；本機元件測試仍維持既有 600 字規格。
 
-D #4 也修改 account-workspace。後續整合時需保留雲端 createService、非同步結果檢查及舊服務 dispose，不要用舊的本機入口覆蓋；日記 migration 與其驗收維持獨立。
+D #4 整合後保留雲端 createService、非同步結果檢查及舊服務 dispose。日記 API 使用相同的登入 session，資料庫驗收另見 [D 變更紀錄](../../supabase/CHANGE_REVIEW_D.md)。
 
 ## 驗證與實際限制
 

@@ -2,7 +2,7 @@
 
 習慣養成 × 寵物成長，四人共同開發的資料庫課程專案。
 
-> 本分支將 A 的習慣／打卡畫面接上 C 已合併的 Supabase API，使用帳號的雲端資料，並保留既有本機草稿。給組員的公開預覽與操作步驟見 [雲端習慣測試說明](docs/integration/CLOUD_HABITS.md)。D 的 #4 與日記資料庫變更仍獨立驗收。
+> 登入後可使用 C API 的雲端習慣、打卡及活動時間軸，既有本機草稿仍保留。B 的寵物預覽隨主分支整合，D 的個人資料同步與日記 API 共用登入 session。操作與驗收方式見 [雲端習慣測試說明](docs/integration/CLOUD_HABITS.md)及 [D 日記 API](docs/d/JOURNALS.md)。
 
 ## 技術與目標
 
@@ -52,6 +52,7 @@ git switch -c feat/your-name-habits
 | `frontend/scripts/`、`frontend/tests/`             | 開發、建置與測試                                    |
 | `docs/a/`                                          | A 的串接、同步、部署與安全檢查狀態                  |
 | `supabase/migrations/`                             | 已確認的資料庫變更紀錄，由 C／D 接續維護            |
+| `docs/d/JOURNALS.md`                               | D 組日記 API、RLS 盤點與整合測試說明                |
 
 使用 Node.js 22 或以上的支援版本：
 
@@ -71,7 +72,7 @@ npm run build
 
 打包結果在 `frontend/dist/`，不提交產物與 node_modules。Vercel 的 Root Directory 應設定為 `frontend`。
 
-目前 A 與 B 的登入流程尚未合併；B／D 提供同一個登入 client 後，依 [串接說明](docs/a/INTEGRATION.md) 掛載 A 模組。資料庫的習慣設定 migration 已套用，詳見 [變更紀錄](supabase/CHANGE_REVIEW.md)，請勿重複執行。前端設定僅含可公開的 publishable key。
+A 習慣與活動透過 C API 使用登入帳號的雲端資料。D 個人資料讀寫 `public.profiles`，日記 API 沿用同一個 Supabase client。資料庫已套用的變更請參閱 [C 變更紀錄](supabase/CHANGE_REVIEW.md)及 [D 變更紀錄](supabase/CHANGE_REVIEW_D.md)。前端設定僅含可公開的 publishable key。
 
 ## 每次協作流程
 
