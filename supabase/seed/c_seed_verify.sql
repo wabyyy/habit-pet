@@ -1,4 +1,4 @@
--- 唯讀檢查：執行 c_seed_demo.sql 後，確認測試資料符合需求規格。每一列的 violations 都應為 0。
+-- 唯讀檢查：執行 c_seed_demo.sql 後，確認測試資料符合需求規格。每一列的 violations 都應為 0（共 14 項）。
 with su as (select id from auth.users where email like '%@seed.habitpet.test'),
 tz as (select id, timezone from public.profiles where id in (select id from su)),
 reward_days as (
@@ -83,4 +83,18 @@ union all
 select '寵物經驗值與互動總和不符', count(*)
 from public.pets p
 where p.owner_id in (select id from su)
-  and p.experience <> coalesce((select sum(experience_delta) from public.pet_interactions where pet_id = p.id), 0);
+  and p.experience <> coalesce((select sum(experience_delta) from public.pet_interactions where pet_id = p.id), 0)
+union all
+select '獎勵沒有來源習慣日或不屬於習慣主人', count(*)
+from public.food_transactions f
+left join public.habits h on h.id = f.habit_id
+where f.user_id in (select id from su) and f.reason = 'habit_reward'
+  and (f.habit_id is null or f.habit_date is null or h.user_id is distinct from f.user_id)
+union all
+select '獎勵的習慣日沒有達標', count(*)
+from public.food_transactions f
+join public.habits h on h.id = f.habit_id
+where f.user_id in (select id from su) and f.reason = 'habit_reward'
+  and coalesce((select sum(a.quantity) from public.habit_checkins ci
+                join public.activity_logs a on a.id = ci.activity_id
+                where ci.habit_id = f.habit_id and ci.habit_date = f.habit_date), 0) < h.target_amount;
