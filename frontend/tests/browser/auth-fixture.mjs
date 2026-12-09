@@ -1,5 +1,6 @@
 import { createCloudBackend, installCloudApi } from "./cloud-fixture.mjs";
-// Fake HTTP auth only: never creates real accounts or sends mail.
+
+// Fake HTTP Auth and REST: no requests reach the real project.
 export const fixtureUsers = [
   {
     id: "11111111-1111-4111-8111-111111111111",
@@ -22,7 +23,7 @@ export function userData(index = 0) {
     email_confirmed_at: "2026-01-01T00:00:00Z",
     created_at: "2026-01-01T00:00:00Z",
     app_metadata: { provider: "email" },
-    user_metadata: { nickname: u.nickname, timezone: "Asia/Taipei" },
+    user_metadata: { nickname: `舊 Auth 暱稱 ${index}`, timezone: "UTC" },
   };
 }
 export function fixtureSession(index = 0) {
@@ -43,13 +44,24 @@ export async function mockAuth(
   context,
   { signedIn = false, backend = createCloudBackend() } = {},
 ) {
+  for (const [index, user] of fixtureUsers.entries()) {
+    if (!backend.profiles.has(user.id)) {
+      backend.profiles.set(user.id, {
+        id: user.id,
+        nickname: user.nickname,
+        timezone: "Asia/Taipei",
+        friend_code: index ? "HP-BBBBBBBB" : "HP-AAAAAAAA",
+      });
+    }
+  }
   const state = {
     index: 0,
     mailRateLimited: false,
     rejectLogin: false,
     failedUser: false,
+    failedProfileRead: false,
+    failedProfileWrite: false,
     requested: [],
-    profiles: {},
     backend,
   };
   if (signedIn)
@@ -94,16 +106,7 @@ export async function mockAuth(
             "{}",
         );
         const index = payload.sub === fixtureUsers[1].id ? 1 : 0;
-        if (req.method() === "PUT")
-          state.profiles[index] = {
-            ...state.profiles[index],
-            ...req.postDataJSON().data,
-          };
-        const user = userData(index);
-        return send({
-          ...user,
-          user_metadata: { ...user.user_metadata, ...state.profiles[index] },
-        });
+        return send(userData(index));
       }
       if (url.pathname.endsWith("/logout")) return send({});
       if (

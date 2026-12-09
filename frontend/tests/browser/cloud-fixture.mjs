@@ -47,7 +47,6 @@ async function serviceFor(backend, id) {
     store.set(key, JSON.stringify(data));
     backend.services.set(id, service);
     backend.stores.set(id, store);
-    backend.profiles.set(id, { id, timezone: "Asia/Taipei" });
   }
   return backend.services.get(id);
 }
@@ -101,19 +100,50 @@ export async function installCloudApi(context, backend, state) {
       if (req.method() === "OPTIONS") return send({});
       if (!users.includes(id))
         return send({ code: "42501", message: "unauthenticated" }, 401);
-      const payload = req.method() === "POST" ? req.postDataJSON() : null;
+      const payload = ["POST", "PATCH"].includes(req.method())
+        ? req.postDataJSON()
+        : null;
       backend.calls.push({ id, path, method: req.method(), payload });
       if (backend.fail && path.endsWith(backend.fail))
         return send(
           { code: "PGRST000", message: "fixture service unavailable" },
           503,
         );
-      const service = await serviceFor(backend, id);
       try {
         if (path.endsWith("/profiles")) {
-          if (url.searchParams.get("id") !== `eq.${id}`) return send([]);
-          return send([backend.profiles.get(id)]);
+          const profile = backend.profiles.get(id);
+          if (!profile || url.searchParams.get("id") !== `eq.${id}`) {
+            return send(
+              { code: "42501", message: "Profile access denied" },
+              403,
+            );
+          }
+          const sendProfile = () =>
+            send(
+              req.headers().accept?.includes("vnd.pgrst.object")
+                ? profile
+                : [profile],
+            );
+          if (req.method() === "GET") {
+            if (state.failedProfileRead)
+              return send({ message: "Profile temporarily unavailable" }, 503);
+            return sendProfile();
+          }
+          if (req.method() === "PATCH") {
+            if (state.failedProfileWrite)
+              return send({ message: "Profile update failed" }, 503);
+            if (
+              Object.keys(payload || {})
+                .sort()
+                .join(",") !== "nickname,timezone"
+            )
+              return send({ message: "Unexpected profile fields" }, 400);
+            Object.assign(profile, payload);
+            return sendProfile();
+          }
+          throw Error(`Unexpected profiles request: ${req.method()}`);
         }
+        const service = await serviceFor(backend, id);
         if (path.endsWith("/units"))
           return send([
             { id: 1, code: "min", name: "分鐘" },

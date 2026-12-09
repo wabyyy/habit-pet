@@ -22,6 +22,7 @@ const hasEmailSession =
 let callbackErrorPending = callbackParams.has("error");
 const authService = getAuthService();
 let renderSequence = 0;
+let profileAccountId;
 let registerDraft = null;
 let recoveryAuthorized = false;
 let recoveryLinkPending =
@@ -73,29 +74,30 @@ async function renderPage() {
     return;
   }
 
-  let profileUser = null;
   if (page === "profile") {
-    app.textContent = "正在確認登入狀態…";
+    app.textContent = "正在載入個人資料…";
+    document.title = "個人資料｜慢慢日常";
     try {
-      const user = await authService.getUser();
+      const profile = await authService.getProfile();
       if (run !== renderSequence || location.hash.slice(1) !== "profile")
         return;
-      if (!user) {
-        location.hash = "login";
-        app.innerHTML = createLoginPage();
-        document.title = "會員登入｜慢慢日常";
-        return;
-      }
-      profileUser = user;
+      profileAccountId = profile.id;
+      app.innerHTML = createProfilePage(profile);
     } catch (error) {
-      console.error("Authentication check failed:", error.message);
       if (run !== renderSequence || location.hash.slice(1) !== "profile")
         return;
-      location.hash = "login";
-      app.innerHTML = createLoginPage();
-      document.title = "會員登入｜慢慢日常";
-      return;
+      if (
+        error.name === "AuthSessionMissingError" ||
+        error.code === "PROFILE_SESSION_CHANGED" ||
+        (error.name === "AuthApiError" && [401, 403].includes(error.status))
+      ) {
+        location.hash = "login";
+      } else {
+        app.innerHTML =
+          '<section class="auth-page"><div class="auth-card"><h1>無法載入個人資料</h1><p role="alert">請確認網路連線後重試。</p><button type="button" id="profile-retry">再試一次</button><a href="./index.html">回到今日習慣</a></div></section>';
+      }
     }
+    return;
   }
 
   switch (page) {
@@ -121,22 +123,6 @@ async function renderPage() {
     case "verify-email":
       app.innerHTML = createVerifyEmailPage();
       document.title = "信箱驗證｜慢慢日常";
-      break;
-    case "profile":
-      app.innerHTML = createProfilePage(profileUser);
-      document.title = "個人資料｜慢慢日常";
-      // 從 Auth user metadata 讀取預覽用資料；正式會員資料表由 D 整合。
-      if (profileUser) {
-        const form = app.querySelector("#profile-form");
-        if (form?.elements.nickname) {
-          form.elements.nickname.value =
-            profileUser.user_metadata?.nickname ?? "";
-        }
-        if (form?.elements.timezone) {
-          form.elements.timezone.value =
-            profileUser.user_metadata?.timezone ?? "Asia/Taipei";
-        }
-      }
       break;
     case "terms":
       app.innerHTML = createLegalPage("terms");
@@ -164,6 +150,7 @@ authService.onAuthStateChange((event, session) => {
       void renderPage();
     }, 0);
   } else if (event === "SIGNED_OUT") {
+    profileAccountId = undefined;
     recoveryAuthorized = false;
     recoveryLinkPending = false;
     if (location.hash === "#profile") {
@@ -182,7 +169,12 @@ authService.onAuthStateChange((event, session) => {
     setTimeout(() => {
       location.replace("./index.html");
     }, 0);
-  } else if (event === "SIGNED_IN" && location.hash === "#profile") {
+  } else if (
+    event === "SIGNED_IN" &&
+    location.hash === "#profile" &&
+    session?.user?.id !== profileAccountId
+  ) {
+    profileAccountId = session?.user?.id;
     ++renderSequence;
     app.replaceChildren();
     setTimeout(() => {
@@ -195,6 +187,10 @@ window.addEventListener("hashchange", () => {
   if (!["#register", "#terms", "#privacy"].includes(location.hash))
     registerDraft = null;
   void renderPage();
+});
+
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && location.hash === "#profile") void renderPage();
 });
 
 app.addEventListener("click", (event) => {
@@ -213,6 +209,10 @@ app.addEventListener("click", (event) => {
 });
 
 app.addEventListener("click", async (event) => {
+  if (event.target.closest("#profile-retry")) {
+    void renderPage();
+    return;
+  }
   const button = event.target.closest("#logout-button");
   if (!button || !app.contains(button) || button.disabled) return;
   button.disabled = true;
@@ -385,13 +385,21 @@ app.addEventListener("submit", async (event) => {
     if (button) button.disabled = true;
     setMessage("儲存中…");
     try {
-      await authService.updateProfile({ nickname, timezone });
-      setMessage(
-        "個人偏好已儲存至 Supabase Auth；正式會員資料表仍待與 D 整合。",
+      await authService.updateProfile(
+        { nickname, timezone },
+        { expectedId: form.dataset.profileOwner },
       );
+      if (form.isConnected) setMessage("個人資料已儲存。");
     } catch (error) {
-      console.error("Profile update failed:", error.message);
-      setMessage("儲存失敗，請稍後再試。");
+      if (!form.isConnected) return;
+      if (
+        error.code === "PROFILE_SESSION_CHANGED" ||
+        error.name === "AuthSessionMissingError"
+      ) {
+        void renderPage();
+      } else {
+        setMessage("儲存失敗，請稍後再試。");
+      }
     } finally {
       if (button) button.disabled = false;
     }

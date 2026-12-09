@@ -4,11 +4,11 @@ import { createAccountLocalService } from "../src/services/account-local-service
 import { createProfilePage } from "../src/pages/profile-page.js";
 const a = {
   id: "11111111-1111-4111-8111-111111111111",
-  user_metadata: { timezone: "Asia/Taipei" },
+  timezone: "Asia/Taipei",
 };
 const b = {
   id: "22222222-2222-4222-8222-222222222222",
-  user_metadata: { timezone: "UTC" },
+  timezone: "UTC",
 };
 test("account-local previews isolate activities and reset without adopting anonymous or other-account records", async () => {
   const records = new Map([["slow-days:a-week2:v1", "legacy-preserved"]]);
@@ -49,19 +49,20 @@ test("an absent or invalid account cannot fall back to the anonymous store; inva
   assert.equal(
     createAccountLocalService({
       ...a,
-      user_metadata: { timezone: "not/a/timezone" },
+      timezone: "not/a/timezone",
     }).timezone,
     "Asia/Taipei",
   );
 });
-test("profile keeps escaped account fields, a return-home link and a read-only friend-code placeholder", () => {
+test("profile keeps escaped account fields, a return-home link and a read-only friend code", () => {
   const markup = createProfilePage({
     ...a,
     email: "<script>alert(1)</script>",
-    user_metadata: { nickname: "<img onerror=alert(1)>" },
+    nickname: "<img onerror=alert(1)>",
+    friend_code: "HP-EXAMPLE",
   });
   assert.ok(!markup.includes("<script>"));
   assert.ok(!markup.includes("<img onerror"));
   assert.match(markup, /href="\.\/index.html"/);
-  assert.match(markup, /name="friendCode"[^>]*readonly/);
+  assert.match(markup, /name="friendCode"[^>]*value="HP-EXAMPLE"[^>]*readonly/);
 });
