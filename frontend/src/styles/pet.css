@@ -1,4 +1,4 @@
-/* Approved cozy design; B's adoption and demo controls use the same components. */
+/* Approved cozy design; adoption and cloud care share these components. */
 .pet-selection {
   width: min(760px, calc(100% - 44px));
   margin: 42px auto 110px;
@@ -1040,4 +1040,45 @@ body[data-view="login"] .toast {
     padding-left: 10px;
     padding-right: 10px;
   }
+}
+.pet-cloud-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 12px 0 24px;
+}
+.pet-cloud-controls label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--text-soft, #8b937d);
+}
+.pet-cloud-controls .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pet-cloud-controls .icon {
+  width: 20px;
+  height: 20px;
+}
+.pet-cloud-controls select {
+  font: inherit;
+  color: var(--text-main, #4a5440);
+  background: #fffef9;
+  border: 1px solid #dedfd2;
+  border-radius: 12px;
+  padding: 8px 12px;
+  max-width: min(240px, 100%);
+}
+.pet-total-exp {
+  color: var(--text-soft, #8b937d);
+  font-size: 12px;
+  text-align: center;
+  margin-top: 24px;
 }

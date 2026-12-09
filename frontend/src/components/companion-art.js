@@ -26,6 +26,8 @@ export function icon(name, className = "") {
     hand: '<path d="M7 13V6a2 2 0 0 1 4 0v5-8a2 2 0 0 1 4 0v8-6a2 2 0 0 1 4 0v8-4a2 2 0 0 1 4 0v5c0 7-4 9-9 9-4 0-6-3-8-5l-3-4a2 2 0 0 1 3-3l3 3"/>',
     play: '<path d="m7 4 13 8-13 8Z"/>',
     check: '<path d="m5 12 5 5L20 6"/>',
+    refresh:
+      '<path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-2l2 3M4 16l2 3a7 7 0 0 0 12-2"/>',
     edit: '<path d="m16 3 5 5-12 12-6 1 1-6L16 3Zm-2 3 5 5"/>',
     bowl: '<path d="M3 11h18l-2 9H5l-2-9Zm2 0V7m14 4V7M7 6c0-3 3-3 3-5m4 5c0-3 3-3 3-5"/>',
   };

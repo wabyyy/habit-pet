@@ -1,22 +1,10 @@
 import { startAccountWorkspace } from "./account-workspace.js";
 import { initPetSelection } from "./pages/pet-select-page.js";
+import { createPetCloudService } from "./services/pet-cloud-service.js";
 
-// Reuse the established Auth guard and sign-out lifecycle. Pet data remains
-// B's local demo, with separate namespaces so accounts do not inherit pets.
+// Keep the existing Auth guard; C's RPCs own adoption, balance and growth.
 void startAccountWorkspace(document.getElementById("pet-app"), {
   title: "慢慢日常｜我的小夥伴",
-  createService: async (user) => {
-    if (
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-        user.id,
-      )
-    )
-      throw new Error("無法確認使用者。");
-    return {
-      timezone: "UTC",
-      storageKey: `habit-pet-b-pet-demo-v1:user:${user.id}`,
-    };
-  },
-  mount: (root, { service }) =>
-    initPetSelection(root, { storageKey: service.storageKey }),
+  createService: createPetCloudService,
+  mount: (root, { service }) => initPetSelection(root, { service }),
 });

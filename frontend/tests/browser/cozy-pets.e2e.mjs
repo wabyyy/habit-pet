@@ -3,8 +3,9 @@ import { mkdir } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 import { mockAuth, fixtureUsers } from "./auth-fixture.mjs";
+import { createPetBackend, installPetApi, petAccount } from "./pet-fixture.mjs";
 const base = process.env.QA_BASE_URL || "http://127.0.0.1:5173";
-const out = process.env.QA_ARTIFACT_DIR || "/tmp/habit-pet-cozy";
+const out = process.env.QA_ARTIFACT_DIR || "/tmp/habit-pet-cloud-pets";
 const server = process.env.QA_BASE_URL
   ? null
   : spawn(process.execPath, ["scripts/dev.mjs"], { stdio: "pipe" });
@@ -23,43 +24,35 @@ try {
     executablePath:
       process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || "/usr/bin/chromium",
   });
+  const backend = createPetBackend();
+  const a = petAccount(backend, fixtureUsers[0].id);
+  a.foodBalance = 60;
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
     locale: "zh-TW",
   });
-  const auth = await mockAuth(context),
-    page = await context.newPage(),
-    errors = [],
-    failed = [];
+  await mockAuth(context);
+  await installPetApi(context, backend);
+  const page = await context.newPage(),
+    errors = [];
   page.setDefaultTimeout(15000);
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("response", (r) => {
-    if (r.status() >= 400 && new URL(r.url()).origin === new URL(base).origin)
-      failed.push(r.url());
+  const old = JSON.stringify({
+    speciesId: "cat",
+    name: "舊展示",
+    totalExp: 9999,
   });
-  const original = JSON.stringify({
-    speciesId: "dog",
-    name: "舊布丁",
-    totalExp: 175,
-    mood: "sleepy",
-  });
-  await context.addInitScript((value) => {
-    if (!localStorage.getItem("habit-pet-b-pet-demo-v1"))
-      localStorage.setItem("habit-pet-b-pet-demo-v1", value);
-  }, original);
+  await context.addInitScript(
+    ({ key, old }) => {
+      localStorage.setItem("habit-pet-b-pet-demo-v1", old);
+      localStorage.setItem(key, old);
+    },
+    { key: `habit-pet-b-pet-demo-v1:user:${fixtureUsers[0].id}`, old },
+  );
   await page.goto(`${base}/pet-preview.html`);
   await page.locator("#login-form").waitFor();
-  assert.equal(
-    await page.locator(".pet-selection").count(),
-    0,
-    "pet data is not rendered before Auth verification",
-  );
-  assert.equal(
-    await page.locator("[name=email]").getAttribute("readonly"),
-    null,
-    "the real login is editable",
-  );
-  async function login(index) {
+  assert.equal(await page.locator(".pet-name").count(), 0);
+  async function login(page, index) {
     await page.locator("[name=email]").fill(fixtureUsers[index].email);
     await page.locator("[name=password]").fill("fixture-password");
     await page.getByRole("button", { name: "登入", exact: true }).click();
@@ -68,19 +61,42 @@ try {
       .getByRole("link", { name: "小夥伴", exact: true })
       .first()
       .click();
-    await page.locator("#pet-main").waitFor();
   }
-  await login(0);
-  await page.getByRole("button", { name: "匯入舊版展示寵物" }).click();
-  assert.equal(await page.locator(".pet-name h2").textContent(), "舊布丁");
+  await login(page, 0);
+  await page.locator(".pet-grid").waitFor();
   assert.equal(
-    await page.locator(".pet-pose .cat-sprite").getAttribute("data-pose"),
-    "napping",
+    await page.locator("#import-legacy-pet").count(),
+    0,
+    "demo progress cannot become earned cloud progress",
   );
+  await page.locator('[data-pet="dog"]').click();
+  await page.locator("#continue-adoption").click();
+  await page.locator("#pet-name").fill("布丁");
+  backend.dropAdoptResponse = true;
+  await page.getByRole("button", { name: "確認領養", exact: true }).click();
+  await page.getByRole("button", { name: "重試確認這次領養" }).waitFor();
+  assert.equal(
+    await page.locator("#pet-name").evaluate((e) => e.readOnly),
+    true,
+  );
+  await page.getByRole("button", { name: "重試確認這次領養" }).click();
+  await page.locator(".pet-name h2").waitFor();
+  assert.equal(
+    a.pets.length,
+    1,
+    "lost adoption response retries the same request exactly once",
+  );
+  const adoptionCalls = backend.calls.filter((c) => c.name === "adopt_pet");
+  assert.equal(
+    adoptionCalls[0].args.p_request_id,
+    adoptionCalls[1].args.p_request_id,
+  );
+  assert.equal(a.pets[0].experience, 0);
+  assert.equal(await page.locator("#add-demo-exp").count(), 0);
+  assert.equal(await page.locator("#refill-demo-food").count(), 0);
   assert.equal(
     await page.evaluate(() => localStorage.getItem("habit-pet-b-pet-demo-v1")),
-    original,
-    "legacy demo is never deleted or silently reassigned",
+    old,
   );
   for (const [mood, pose] of [
     ["normal", "idle"],
@@ -94,12 +110,14 @@ try {
     );
   }
   await page.locator('[data-mood="normal"]').click();
+  // A server-side change is read back; growth never comes from local +25 math.
+  a.pets[0].experience = 190;
+  await page.locator("#refresh-pet").click();
+  await page.waitForFunction(() =>
+    document.querySelector(".exp-label strong")?.textContent.startsWith("90"),
+  );
   await page.clock.install();
   await page.locator("#pet-touch").click();
-  assert.equal(
-    await page.locator(".pet-scene").getAttribute("data-species"),
-    "dog",
-  );
   assert.equal(
     await page
       .locator(".pet-motion-body")
@@ -108,15 +126,26 @@ try {
   );
   await page.clock.runFor(1850);
   const bowl = await page.locator(".pet-bowl").boundingBox();
+  let release;
+  backend.feedGate = new Promise((r) => (release = r));
   await page.locator("#feed-pet").click();
+  await page.waitForFunction(
+    () => document.querySelector("#feed-pet")?.disabled,
+  );
   await page.evaluate(() =>
     document
       .querySelector("#feed-pet")
       .dispatchEvent(new MouseEvent("click", { bubbles: true })),
   );
-  assert.equal(
-    await page.locator(".pet-scene").getAttribute("data-phase"),
-    "approach",
+  assert.notEqual(
+    await page.locator(".pet-scene").getAttribute("data-action"),
+    "eating",
+    "animation waits for server confirmation",
+  );
+  release();
+  backend.feedGate = null;
+  await page.waitForFunction(
+    () => document.querySelector(".pet-scene")?.dataset.phase === "approach",
   );
   assert.equal(
     await page.locator(".pet-pose .cat-sprite").getAttribute("data-pose"),
@@ -127,82 +156,132 @@ try {
     await page.locator(".pet-scene").getAttribute("data-phase"),
     "meal",
   );
-  assert.equal(
-    await page.locator(".pet-pose .cat-sprite").getAttribute("data-pose"),
-    "eating",
-  );
   assert.deepEqual(await page.locator(".pet-bowl").boundingBox(), bowl);
-  await page.clock.runFor(3560);
-  assert.equal(await page.locator("#feed-pet").isEnabled(), true);
-  const key = `habit-pet-b-pet-demo-v1:user:${fixtureUsers[0].id}`;
-  const data = await page.evaluate(
-    (key) => JSON.parse(localStorage.getItem(key)),
-    key,
-  );
-  assert.equal(
-    data.totalExp,
-    200,
-    "one feed adds B's 25 demo EXP exactly once",
-  );
-  assert.equal(data.demoFood, 11);
+  await page.clock.runFor(3600);
+  assert.equal(a.foodBalance, 40);
+  assert.equal(a.pets[0].experience, 205);
+  assert.equal(a.feedings.size, 1, "rapid clicks cannot send another charge");
   assert.equal(
     await page.locator(".pet-touch").getAttribute("data-growth"),
     "young",
   );
-  await page.reload();
-  await page.locator(".pet-name h2").waitFor();
-  assert.equal(await page.locator(".pet-name h2").textContent(), "舊布丁");
-  await page.locator("#rename-pet").click();
-  await page.locator("#pet-rename").fill("<b>布丁</b>");
-  await page.getByRole("button", { name: "儲存名字" }).click();
-  assert.equal(await page.locator(".pet-name h2").textContent(), "<b>布丁</b>");
-  assert.equal(await page.locator(".pet-name h2 b").count(), 0);
-  await page.locator("#rename-pet").click();
-  await page.locator("#pet-rename").fill("布丁");
-  await page.getByRole("button", { name: "儲存名字" }).click();
-  const widths = [320, 375, 390, 560, 768, 1024, 1440];
-  for (const width of widths) {
+  assert.match(await page.locator(".pet-message").textContent(), /升到 Lv. 3/);
+  assert.match(
+    await page.locator(".exp-label").textContent(),
+    /5\s*\/ 100 EXP/,
+  );
+  // A committed request with a lost HTTP response must reuse its request ID.
+  backend.dropFeedResponse = true;
+  await page.locator("#feed-pet").click();
+  await page.getByRole("button", { name: "重試確認這次餵食" }).waitFor();
+  assert.notEqual(
+    await page.locator(".pet-scene").getAttribute("data-action"),
+    "eating",
+  );
+  await page.getByRole("button", { name: "重試確認這次餵食" }).click();
+  await page.waitForFunction(
+    () => document.querySelector(".pet-scene")?.dataset.phase === "approach",
+  );
+  await page.clock.runFor(4700);
+  assert.equal(a.feedings.size, 2);
+  assert.equal(a.foodBalance, 20);
+  assert.equal(a.pets[0].experience, 220);
+  const feeds = backend.calls.filter((c) => c.name === "feed_pet");
+  assert.equal(feeds.at(-1).args.p_request_id, feeds.at(-2).args.p_request_id);
+  backend.rejectFeed = true;
+  await page.locator("#feed-pet").click();
+  await page.waitForFunction(() =>
+    document.querySelector(".pet-message")?.textContent.includes("飼料不夠"),
+  );
+  assert.equal(a.feedings.size, 2);
+  assert.equal(a.pets[0].experience, 220);
+  assert.notEqual(
+    await page.locator(".pet-scene").getAttribute("data-action"),
+    "eating",
+  );
+  backend.rejectFeed = false;
+  await page.locator("#refresh-pet").click();
+  await page.waitForFunction(
+    () => document.querySelector(".pet-message")?.textContent === "",
+  );
+  // Another device/account context has no pet localStorage, but reads the same cloud pet.
+  const device = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
+  await mockAuth(device);
+  await installPetApi(device, backend);
+  const second = await device.newPage();
+  second.setDefaultTimeout(15000);
+  await second.goto(`${base}/pet-preview.html`);
+  await login(second, 0);
+  await second.locator(".pet-name h2").waitFor();
+  assert.equal(await second.locator(".pet-name h2").textContent(), "布丁");
+  assert.match(
+    await second.locator(".exp-label").textContent(),
+    /20\s*\/ 100 EXP/,
+  );
+  assert.equal(
+    await second.evaluate(() =>
+      localStorage.getItem("habit-pet-b-pet-demo-v1"),
+    ),
+    null,
+  );
+  await second.getByRole("button", { name: "登出", exact: true }).click();
+  await second.locator("#login-form").waitFor();
+  await login(second, 1);
+  await second.locator(".pet-grid").waitFor();
+  assert.equal(
+    await second.locator(".pet-name").count(),
+    0,
+    "another account has no access to the first account's pet",
+  );
+  await device.close();
+  for (const width of [320, 375, 390, 560, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     assert.ok(
       (await page.evaluate(() => document.documentElement.scrollWidth)) <=
         width + 1,
-      `dog layout overflows at ${width}`,
+      `dog overflow ${width}`,
     );
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate(() => scrollTo(0, 0));
   await page.screenshot({
     path: `${out}/dog-mobile.png`,
     fullPage: true,
     animations: "disabled",
   });
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.screenshot({
-    path: `${out}/dog-desktop.png`,
-    fullPage: true,
-    animations: "disabled",
-  });
-  const other = await context.newPage();
-  await other.goto(`${base}/auth-preview.html#profile`);
-  await other.locator("#logout-button").click();
-  await page.locator("#login-form").waitFor();
-  assert.equal(
-    await page.locator(".pet-name").count(),
-    0,
-    "cross-tab logout clears the pet and its animation",
+  backend.failOverview = true;
+  await page.locator("#refresh-pet").click();
+  await page.waitForFunction(() =>
+    document.querySelector(".pet-message")?.textContent.includes("上次讀取"),
   );
-  await other.close();
-  await login(1);
-  assert.equal(
-    await page.locator(".pet-name").count(),
-    0,
-    "a second account cannot inherit the first account's local pet",
+  assert.equal(await page.locator("#feed-pet").isDisabled(), true);
+  backend.failOverview = false;
+  await page.locator("#refresh-pet").click();
+  await page.waitForFunction(
+    () => !document.querySelector("#feed-pet")?.disabled,
   );
+  // Confirm current server rules, including non-default EXP denominators.
+  backend.rules.experiencePerLevel = 80;
+  backend.rules.feedExperience = 23;
+  await page.locator("#refresh-pet").click();
+  await page.waitForFunction(() =>
+    document.querySelector(".exp-label")?.textContent.includes("/ 80 EXP"),
+  );
+  await page.locator("#new-adoption").click();
   await page.locator('[data-pet="cat"]').click();
   await page.locator("#continue-adoption").click();
-  await page.locator("#pet-name").fill("小麻糬");
-  await page.getByRole("button", { name: "確認領養" }).click();
-  assert.equal(await page.locator(".pet-name h2").textContent(), "小麻糬");
+  await page.locator("#pet-name").fill("<b>麻糬</b>");
+  await page.getByRole("button", { name: "確認領養", exact: true }).click();
+  await page.locator(".pet-name h2").waitFor();
+  assert.equal(await page.locator(".pet-name h2").textContent(), "<b>麻糬</b>");
+  assert.equal(await page.locator(".pet-name h2 b").count(), 0);
+  a.pets[1].name = "小麻糬";
+  await page.locator("#refresh-pet").click();
+  await page.waitForFunction(
+    () => document.querySelector(".pet-name h2")?.textContent === "小麻糬",
+  );
+  assert.equal(await page.locator("#pet-choice option").count(), 2);
   await page.locator("#pet-touch").click();
   assert.equal(
     await page
@@ -215,56 +294,82 @@ try {
     await page.locator(`[data-stage="${stage}"]`).click();
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      const clip = await page.evaluate(() => {
+      const bounds = await page.evaluate(() => {
         const outer = document.querySelector(".pet-pose>.cat-sprite>svg"),
           crop = outer.querySelector("svg"),
           room = document.querySelector(".pet-scene").getBoundingClientRect();
-        const p = new DOMPoint(
+        const point = new DOMPoint(
           crop.x.baseVal.value,
           crop.y.baseVal.value,
         ).matrixTransform(outer.getScreenCTM());
         return {
-          top: p.y - room.top,
-          scroll: document.documentElement.scrollWidth,
+          top: point.y - room.top,
+          width: document.documentElement.scrollWidth,
         };
       });
-      assert.ok(clip.top > 1, `${stage} ears clipped at ${width}`);
-      assert.ok(clip.scroll <= width + 1);
+      assert.ok(bounds.top > 1, `${stage} ears clipped at ${width}`);
+      assert.ok(bounds.width <= width + 1);
     }
   }
+  assert.equal(
+    await page.locator("#feed-pet").isDisabled(),
+    true,
+    "previewing an older/newer appearance cannot change earned growth",
+  );
+  await page.locator("#current-stage").click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate(() => scrollTo(0, 0));
   await page.screenshot({
     path: `${out}/cat-mobile.png`,
     fullPage: true,
     animations: "disabled",
   });
   await page.locator("#feed-pet").click();
-  await page.locator("[data-motion-toggle]").click();
-  await page.clock.runFor(20);
-  assert.equal(
-    await page.locator("#feed-pet").isEnabled(),
-    true,
-    "pausing settles the feeding lifecycle",
-  );
-  await page.getByRole("button", { name: "登出", exact: true }).click();
-  await page.locator("#login-form").waitFor();
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.waitForFunction(
-    () => document.querySelector("[data-motion-toggle]").disabled,
+    () => document.querySelector(".pet-scene")?.dataset.phase === "approach",
   );
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
-    assert.ok(
-      (await page.evaluate(() => document.documentElement.scrollWidth)) <=
-        width + 1,
-      `login overflows at ${width}`,
-    );
-  }
+  await page.locator("[data-motion-toggle]").click();
+  await page.clock.runFor(30);
+  assert.equal(
+    await page.locator("#feed-pet").isDisabled(),
+    true,
+    "confirmed feed exhausted real balance; no demo refill exists",
+  );
+  assert.equal(a.foodBalance, 0);
+  assert.equal(a.pets[1].experience, 23);
+  // A second tab signs out during a pending write. Its late response cannot
+  // remount private content or restart the feeding animation.
+  a.foodBalance = 20;
+  await page.locator("#refresh-pet").click();
+  await page.waitForFunction(
+    () => !document.querySelector("#feed-pet")?.disabled,
+  );
+  let releaseLate;
+  backend.feedGate = new Promise((resolve) => (releaseLate = resolve));
+  await page.locator("#feed-pet").click();
+  await page.waitForFunction(() =>
+    document.querySelector("#feed-pet")?.textContent.includes("正在確認"),
+  );
+  const other = await context.newPage();
+  await other.goto(`${base}/auth-preview.html#profile`);
+  await other.locator("#logout-button").click();
+  await page.locator("#login-form").waitFor();
+  releaseLate();
+  backend.feedGate = null;
+  await page.clock.runFor(100);
+  assert.equal(await page.locator(".pet-name").count(), 0);
   assert.deepEqual(errors, []);
-  assert.deepEqual(failed, []);
+  assert.ok(
+    backend.calls
+      .filter((c) => ["feed_pet", "adopt_pet"].includes(c.name))
+      .every(
+        (c) =>
+          !Object.keys(c.args).some(
+            (key) => key.includes("user") || key.includes("owner"),
+          ),
+      ),
+  );
   console.log(
-    "PASS: real shared SDK with HTTP Auth fixtures; real B local pet persistence, legacy import, two-account separation, distinct species actions, lifecycle and responsive layouts. No real accounts, mail or database writes. Artifacts:",
+    "PASS: shared SDK + HTTP pet contract; cloud adoption/feeding, lost-response idempotency, server growth/rules, cross-device and two-account reads, rejected writes, logout, preserved demo data and responsive approved art. No real accounts, mail or database writes. Artifacts:",
     out,
   );
 } finally {

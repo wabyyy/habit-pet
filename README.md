@@ -2,7 +2,7 @@
 
 習慣養成 × 寵物成長，四人共同開發的資料庫課程專案。
 
-> 登入後可使用 C API 的雲端習慣、打卡及活動時間軸，既有本機草稿仍保留。D 的個人資料同步與日記 API 共用登入 session。本分支也接入已確認的登入與貓狗小夥伴設計，保留 B 的寵物展示功能。操作與驗收方式見 [雲端習慣測試說明](docs/integration/CLOUD_HABITS.md)、[D 日記 API](docs/d/JOURNALS.md)及 [登入與寵物介面整合](docs/integration/COZY_UI.md)。
+> 登入後可使用 C API 的雲端習慣、打卡及活動時間軸，既有本機草稿仍保留。D 的個人資料同步與日記 API 共用登入 session。本分支也接入已確認的登入與貓狗小夥伴設計，保留 B 的領養流程與寵物互動設計。操作與驗收方式見 [雲端習慣測試說明](docs/integration/CLOUD_HABITS.md)、[D 日記 API](docs/d/JOURNALS.md)及 [登入與寵物介面整合](docs/integration/COZY_UI.md)。
 
 ## 技術與目標
 
@@ -72,7 +72,7 @@ npm run build
 
 打包結果在 `frontend/dist/`，不提交產物與 node_modules。Vercel 的 Root Directory 應設定為 `frontend`。
 
-A／B 已共用登入 client；首頁、登入、個人資料與寵物頁可在同站導覽。A 習慣與活動透過 C API 使用登入帳號的雲端資料，D 個人資料讀寫 `public.profiles`，日記 API 沿用同一個 Supabase client。寵物仍為依帳號區隔的本機展示資料，正式飼料獎勵與餵食交易尚未接入本頁。資料庫已套用的變更請參閱 [C 變更紀錄](supabase/CHANGE_REVIEW.md)及 [D 變更紀錄](supabase/CHANGE_REVIEW_D.md)，請勿重複執行。前端設定僅含可公開的 publishable key。
+A／B 已共用登入 client；首頁、登入、個人資料與寵物頁可在同站導覽。A 習慣與活動透過 C API 使用登入帳號的雲端資料，D 個人資料讀寫 `public.profiles`，日記 API 沿用同一個 Supabase client。小夥伴已接 C 的雲端領養、飼料與餵食 API；飼料、經驗、等級與成長階段以伺服器為準，跨裝置重新整理可讀取。操作見 [小夥伴雲端串接](docs/integration/CLOUD_PETS.md)。資料庫已套用的變更請參閱 [C 變更紀錄](supabase/CHANGE_REVIEW.md)及 [D 變更紀錄](supabase/CHANGE_REVIEW_D.md)，請勿重複執行。前端設定僅含可公開的 publishable key。
 
 ## 每次協作流程
 
