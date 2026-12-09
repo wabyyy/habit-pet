@@ -10,6 +10,7 @@ export async function startAccountWorkspace(
     mount = mountHabitApp,
     createService = createAccountCloudService,
     navigate = (url) => location.replace(url),
+    title = "慢慢日常｜我的習慣小本本",
   } = {},
 ) {
   const hash = new URLSearchParams(location.hash.slice(1));
@@ -85,7 +86,7 @@ export async function startAccountWorkspace(
         timezone: service.timezone,
         account,
       });
-      document.title = "慢慢日常｜我的習慣小本本";
+      document.title = title;
     } catch (error) {
       if (disposed || run !== sequence) return;
       clear();
