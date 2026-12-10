@@ -307,6 +307,28 @@ body:has(dialog[open]) {
   height: 100%;
   overflow: visible;
 }
+.award-halo {
+  position: absolute;
+  inset: -13%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #f1edc879 0,
+    #f3f0d257 38%,
+    #f5f2db24 55%,
+    transparent 71%
+  );
+}
+.award-halo::after {
+  content: "";
+  position: absolute;
+  inset: 13%;
+  border: 1px solid #e2e6d35c;
+  border-radius: 50%;
+}
+[data-design="flame"] .award-halo {
+  display: none;
+}
 .flame-art {
   display: none;
 }
