@@ -7,8 +7,9 @@ const pet = document.getElementById("cheer-pet");
 const motionButton = document.getElementById("motion-toggle");
 const soundButton = document.getElementById("sound-toggle");
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-let species =
-  new URL(location.href).searchParams.get("pet") === "dog" ? "dog" : "cat";
+const params = new URL(location.href).searchParams;
+let species = params.get("pet") === "dog" ? "dog" : "cat";
+let design = params.get("design") === "flame" ? "flame" : "sphere";
 let paused = false,
   sound = false,
   audio,
@@ -35,6 +36,17 @@ function drawPet() {
       button.setAttribute(
         "aria-pressed",
         String(button.dataset.species === species),
+      ),
+    );
+}
+function drawDesign() {
+  dialog.dataset.design = design;
+  document
+    .querySelectorAll("button[data-design]")
+    .forEach((button) =>
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.design === design),
       ),
     );
 }
@@ -133,6 +145,12 @@ for (const button of document.querySelectorAll("[data-species]"))
     drawPet();
     play({ manual: true });
   });
+for (const button of document.querySelectorAll("button[data-design]"))
+  button.addEventListener("click", () => {
+    design = button.dataset.design;
+    drawDesign();
+    play({ manual: true });
+  });
 reduced.addEventListener("change", syncMotion);
 const autoplay = setTimeout(() => play(), 300);
 window.addEventListener(
@@ -146,4 +164,5 @@ window.addEventListener(
   { once: true },
 );
 drawPet();
+drawDesign();
 syncMotion();

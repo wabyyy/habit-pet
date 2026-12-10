@@ -65,7 +65,7 @@
         播放完成動畫 <span aria-hidden="true">↗</span>
       </button>
       <p class="preview-help">
-        可重播、切換小夥伴，也能選擇開啟音效。<br />此頁只展示動畫，不會更改你的習慣資料。
+        可重播、比較兩種樣式，也能切換小夥伴與音效。<br />此頁只展示動畫，不會更改你的習慣資料。
       </p>
     </main>
     <dialog
@@ -87,87 +87,195 @@
           </svg>
         </button>
         <div id="spark-layer" class="spark-layer" aria-hidden="true"></div>
-        <div class="completion-topline">每天一點點 · 連續達標</div>
+        <div class="completion-topline" role="group" aria-label="選擇動畫樣式">
+          <button type="button" data-design="sphere" aria-pressed="true">
+            柔光圓球
+          </button>
+          <button type="button" data-design="flame" aria-pressed="false">
+            暖金火苗
+          </button>
+        </div>
         <div class="award-scene" aria-hidden="true">
           <div class="award-aura"></div>
-          <div class="award-orbit orbit-one"></div>
-          <div class="award-orbit orbit-two"></div>
-          <svg class="award-badge" viewBox="0 0 220 220" fill="none">
+          <svg class="award-art sphere-art" viewBox="0 0 240 232" fill="none">
+            <defs>
+              <radialGradient id="sphere-fill" cx=".32" cy=".22" r=".9">
+                <stop stop-color="#fffef0" />
+                <stop offset=".5" stop-color="#e9eed6" />
+                <stop offset="1" stop-color="#becf9b" />
+              </radialGradient>
+              <linearGradient
+                id="sphere-edge"
+                x1="51"
+                y1="40"
+                x2="193"
+                y2="184"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop stop-color="#e4d5a2" />
+                <stop offset=".46" stop-color="#c2cfac" />
+                <stop offset="1" stop-color="#8fa56f" />
+              </linearGradient>
+            </defs>
             <ellipse
-              cx="110"
-              cy="202"
-              rx="49"
-              ry="6"
-              fill="#d6dfc3"
-              opacity=".55"
+              cx="120"
+              cy="213"
+              rx="58"
+              ry="7"
+              fill="#a9b88c"
+              opacity=".15"
             />
             <circle
-              class="badge-disc"
-              cx="110"
-              cy="108"
-              r="82"
-              fill="#eef3e1"
-            />
-            <circle
-              class="badge-track"
-              cx="110"
-              cy="108"
-              r="79"
-              stroke="#dbe5c7"
+              cx="120"
+              cy="112"
+              r="86"
+              fill="url(#sphere-fill)"
+              stroke="url(#sphere-edge)"
               stroke-width="2"
             />
-            <circle
-              class="badge-ring"
-              cx="110"
-              cy="108"
-              r="79"
-              stroke="#9db780"
+            <path
+              d="M57 100C61 65 86 43 121 43"
+              stroke="#fffef8"
               stroke-width="5"
-              pathLength="1"
-              transform="rotate(-90 110 108)"
+              stroke-linecap="round"
+              opacity=".85"
             />
-            <circle
-              class="badge-inner"
-              cx="110"
-              cy="108"
-              r="60"
-              fill="#e2eccf"
+            <path
+              class="sphere-orbit"
+              d="M30 139C5 106 33 55 82 31M161 27C203 35 230 72 223 106M214 151C191 191 149 213 98 207"
+              stroke="#dcc797"
+              stroke-width="1.3"
+              stroke-linecap="round"
+              stroke-dasharray="3 7"
+            />
+            <path
+              d="M58 161C73 183 98 192 122 192"
+              stroke="#9fb780"
+              stroke-width="2"
+              stroke-linecap="round"
+              opacity=".35"
             />
             <g
-              class="badge-sprout"
-              stroke="#7c925e"
-              stroke-width="2.4"
+              class="sphere-sprout"
+              stroke="#829765"
+              stroke-width="2.2"
               stroke-linecap="round"
               stroke-linejoin="round"
             >
-              <path d="M110 34V19" />
+              <path d="M116 39c1-8 5-15 11-20" />
               <path
-                d="M110 25C97 27 90 18 91 11c11 0 19 4 19 14Z"
-                fill="#ccd9ac"
+                d="M120 29c-12 0-19-8-18-17 11 0 19 6 18 17Z"
+                fill="#d1ddb5"
               />
               <path
-                d="M110 21c0-13 9-19 19-17-1 12-8 17-19 17Z"
-                fill="#b9cc96"
+                d="M123 25c0-13 9-20 21-18-1 13-10 20-21 18Z"
+                fill="#afc68c"
               />
             </g>
             <g
-              class="badge-glints"
-              stroke="#d2ad63"
-              stroke-width="2.5"
+              class="award-glints"
+              stroke="#c9a158"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            >
+              <path
+                d="m28 79 3-10 3 10 10 3-10 3-3 10-3-10-10-3Z"
+                fill="#fae8b8"
+              />
+              <path d="m208 156 2-7 2 7 7 2-7 2-2 7-2-7-7-2Z" fill="#fae8b8" />
+              <path
+                d="m188 46 4-5m8 14 6-1M39 174l-5 3"
+                stroke-linecap="round"
+              />
+            </g>
+            <circle cx="54" cy="47" r="2.5" fill="#d3b779" />
+            <circle cx="203" cy="119" r="2" fill="#b7c49c" />
+          </svg>
+          <svg class="award-art flame-art" viewBox="0 0 240 232" fill="none">
+            <defs>
+              <linearGradient
+                id="flame-fill"
+                x1="102"
+                y1="21"
+                x2="147"
+                y2="217"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop stop-color="#fae3a6" />
+                <stop offset=".58" stop-color="#f2d18a" />
+                <stop offset="1" stop-color="#dfb567" />
+              </linearGradient>
+              <linearGradient
+                id="flame-core"
+                x1="120"
+                y1="84"
+                x2="120"
+                y2="203"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop stop-color="#fff4ce" />
+                <stop offset="1" stop-color="#fffbed" />
+              </linearGradient>
+            </defs>
+            <ellipse
+              cx="121"
+              cy="216"
+              rx="59"
+              ry="7"
+              fill="#bca36a"
+              opacity=".17"
+            />
+            <g
+              class="flame-body"
+              stroke-linejoin="round"
               stroke-linecap="round"
             >
-              <path d="m25 52 2-9 3 9 9 3-9 3-3 9-2-9-9-3Z" fill="#f7e6b7" />
-              <path d="m191 134 2-7 2 7 7 2-7 2-2 7-2-7-7-2Z" fill="#f7e6b7" />
-              <path d="m173 41 6-7m7 18 8-1M28 153l-7 5" />
+              <path
+                d="M124 12c5 34 46 43 43 77 11-5 19-18 20-32 28 29 37 69 24 101-14 37-47 55-88 55-39 1-73-16-86-46-15-34 0-62 22-81-1 20 8 33 21 38-16-40 11-63 21-82 7-14 12-24 23-30Z"
+                fill="url(#flame-fill)"
+                stroke="#c5a16b"
+                stroke-width="2"
+              />
+              <path
+                d="M124 75c3 26 33 30 30 55 8-4 12-12 13-21 20 21 24 47 10 67-12 19-30 28-54 28-32 0-55-19-58-42-2-20 7-36 21-48-3 17 2 27 13 31-9-29 16-42 25-70Z"
+                fill="url(#flame-core)"
+              />
+              <path
+                d="M47 140c-3 17 4 34 15 44M148 66c7 9 11 19 10 27"
+                stroke="#fff3cb"
+                stroke-width="4"
+                opacity=".75"
+              />
             </g>
+            <g
+              class="award-glints"
+              stroke="#cda65d"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            >
+              <path d="m31 66 3-9 2 9 9 3-9 2-2 9-3-9-9-2Z" fill="#fbeac0" />
+              <path d="m205 38 2-6 2 6 6 2-6 2-2 6-2-6-6-2Z" fill="#fbeac0" />
+              <path
+                d="m36 105-5 3m166-21 6-2M89 34l-4-5"
+                stroke-linecap="round"
+              />
+            </g>
+            <path
+              class="flame-leaf"
+              d="M181 192c7-14 20-17 32-12-5 15-17 20-32 12Zm-4 8 23-14"
+              fill="#c9d5ad"
+              stroke="#99ac7c"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
           </svg>
           <div class="streak-total">
             <span class="streak-number-window">
               <span class="streak-number-reel"><b>6</b><b>7</b></span>
             </span>
-            <span class="streak-unit">天</span>
+            <span class="streak-unit">天 · 連續達標</span>
           </div>
-          <span class="award-label">+1 天，繼續發芽</span>
+          <span class="award-label">+1 天</span>
         </div>
         <span class="sr-only">連續達標從 6 天增加為 7 天。</span>
         <h2 id="completion-title">
