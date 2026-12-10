@@ -403,6 +403,73 @@ body:has(dialog[open]) {
   margin: 0 0 20px;
   letter-spacing: 0.03em;
 }
+.completion-progress {
+  border: 1px solid #e7eadb;
+  border-radius: 17px;
+  background: #f8f9f0;
+  padding: 14px 18px;
+  margin-top: 17px;
+}
+.progress-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.progress-caption > span:first-child {
+  font-size: 12px;
+  color: #8f9b7e;
+}
+.completion-count {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  color: #7a9360;
+  line-height: 1.1;
+}
+.count-slot {
+  font-size: 29px;
+  font-weight: 650;
+  display: inline-block;
+  height: 1.1em;
+  overflow: hidden;
+  line-height: 1.1;
+}
+.count-digits {
+  display: block;
+  transform: translateY(-1.1em);
+}
+.count-digits b {
+  display: block;
+  line-height: 1.1;
+  font-weight: 650;
+}
+.count-total {
+  font-size: 16px;
+  color: #9aa98a;
+}
+.meter-track {
+  position: relative;
+  overflow: hidden;
+  height: 8px;
+  border-radius: 20px;
+  background: #e7ebdc;
+  margin-top: 12px;
+}
+.meter-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #b8ca94, #91aa70);
+  border-radius: inherit;
+  transform-origin: left;
+  transform: scaleX(1);
+}
+.meter-shine {
+  position: absolute;
+  inset: 0 auto 0 -35%;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, #ffffffa6, transparent);
+}
 .companion-cheer {
   display: flex;
   align-items: center;
@@ -548,6 +615,15 @@ body:has(dialog[open]) {
 .is-playing:not(.is-still) .completion-description {
   animation: copy-arrive 0.7s ease-out 0.95s both;
 }
+.is-playing:not(.is-still) .count-digits {
+  animation: count-roll 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 1.14s both;
+}
+.is-playing:not(.is-still) .meter-fill {
+  animation: meter-complete 0.7s cubic-bezier(0.22, 0.8, 0.2, 1) 1.14s both;
+}
+.is-playing:not(.is-still) .meter-shine {
+  animation: shine 0.8s ease-out 1.7s both;
+}
 .is-playing:not(.is-still) .companion-cheer {
   animation: copy-arrive 0.7s ease-out 1.3s both;
 }
@@ -670,6 +746,30 @@ body:has(dialog[open]) {
     transform: none;
   }
 }
+@keyframes count-roll {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1.1em);
+  }
+}
+@keyframes meter-complete {
+  from {
+    transform: scaleX(0.75);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes shine {
+  from {
+    left: -35%;
+  }
+  to {
+    left: 125%;
+  }
+}
 @keyframes streak-roll {
   0% {
     transform: translateY(0);
@@ -779,6 +879,9 @@ body:has(dialog[open]) {
   .completion-description {
     font-size: 11px;
   }
+  .completion-progress {
+    padding: 13px 16px;
+  }
   .completion-actions {
     gap: 8px;
   }
@@ -824,6 +927,20 @@ body:has(dialog[open]) {
     font-size: 10px;
     line-height: 1.8;
     margin-bottom: 10px;
+  }
+  .completion-progress {
+    margin-top: 10px;
+    padding: 10px 14px;
+  }
+  .count-slot {
+    font-size: 24px;
+  }
+  .count-total {
+    font-size: 14px;
+  }
+  .meter-track {
+    height: 7px;
+    margin-top: 8px;
   }
   .companion-cheer {
     min-height: 65px;
