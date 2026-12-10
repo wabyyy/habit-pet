@@ -140,6 +140,9 @@ export interface FriendshipService {
     outgoing: Friendship[];
   }>;
   listFriends(page?: FriendshipPage): Promise<Friendship[]>;
+  listFriendDisplayNames(): Promise<
+    Array<{ userId: string; nickname: string | null }>
+  >;
   respondFriendRequest(
     id: string,
     decision: "accept" | "reject",

@@ -286,6 +286,26 @@ export function createFriendshipService(
       return (await list("accepted", page)).rows;
     },
 
+    async listFriendDisplayNames() {
+      const actor = await currentUser();
+      const rows = await execute(client.rpc("get_friend_display_names"));
+      await currentUser(actor);
+      if (!Array.isArray(rows)) throw fail("INVALID_RESPONSE");
+      return rows.map((row) => {
+        if (
+          !isUuid(row?.user_id) ||
+          row.user_id.toLowerCase() === actor ||
+          (row.nickname !== null && typeof row.nickname !== "string")
+        ) {
+          throw fail("INVALID_RESPONSE");
+        }
+        return {
+          userId: row.user_id.toLowerCase(),
+          nickname: row.nickname?.trim() || null,
+        };
+      });
+    },
+
     async respondFriendRequest(requestId, decision) {
       const actor = await currentUser();
       const id = normalizeId(requestId);

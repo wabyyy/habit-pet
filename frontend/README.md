@@ -43,8 +43,23 @@ const dispose = () => controller.abort(); // 登出、切換帳號或離開畫�
 - `respond_friend_request` 傳 `p_friendship_id` 和 `p_response`，UI 的 `accept`／`reject` 轉成 `accepted`／`declined`。`remove_friend` 傳 `p_friendship_id`，成功回傳 `true`。兩個操作都會讀回關係狀態驗證。
 - `FriendshipServiceOptions` 與選用的 `FriendshipRpcContract` 定義在 `src/services/contracts.d.ts`。B 組使用預設契約即可；替代環境可按操作覆寫。
 - 送邀請只寫 `requester_id`、`recipient_id`。待處理與好友清單依登入者篩選，支援 `{ offset, limit }`，預設每頁 50 筆。關係 ID 用字串保留 bigint 精度。
-- 好友清單目前回傳 `counterpartId`。若清單需要暱稱，優先沿用可按本人好友關係查詢的既有入口。若有缺口，建議審查批次查詢 RPC，以當頁的關係 ID 查詢，由 `auth.uid()` 驗證本人是已接受關係的一方，只回傳 `friendship_id`、對方 `nickname`。目前維持原有 `profiles` RLS。
+- 清單維持 `counterpartId`，可用 `listFriendDisplayNames()` 批次取得顯示名稱。它呼叫無參數的 `get_friend_display_names()`，只回傳本人收到／送出的 pending 邀請及 accepted 好友對方的 `user_id`、`nickname`。Service 映射成 `{ userId, nickname }`，NULL 或空白暱稱會映射成 `null`。
+- 新 RPC 需要另外審核並套用 `supabase/migrations/202612100001_d_friend_display_names.sql`。在未部署的環境可先用 UUID 顯示；原有清單與 Profiles RLS 維持原樣。
 - 登出、換帳號或卸載畫面時中止舊的 controller，丟棄舊結果並為新帳號建立 service。收到 `FriendshipError` 可依 `code` 顯示錯誤；衝突、操作結果不明或成功後先重讀清單。
+
+```js
+const [{ incoming, outgoing }, accepted, names] = await Promise.all([
+  friends.listFriendRequests(),
+  friends.listFriends(),
+  friends.listFriendDisplayNames().catch((error) => {
+    if (error.code === "RPC_CONTRACT_REQUIRED") return []; // 新 RPC 尚未部署
+    throw error;
+  }),
+]);
+const byId = new Map(names.map(({ userId, nickname }) => [userId, nickname]));
+const displayName = ({ counterpartId }) => byId.get(counterpartId) ?? counterpartId;
+// incoming、outgoing、accepted 均可使用 displayName(row)。
+```
 
 ## 資料夾分類
 

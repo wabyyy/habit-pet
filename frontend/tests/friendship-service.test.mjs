@@ -85,6 +85,41 @@ test("a deployment can override lookup fields without changing the public API", 
   });
 });
 
+test("display names reject a missing or replaced session and malformed RPC results", async () => {
+  await assert.rejects(
+    createFriendshipService(noRest(null)).listFriendDisplayNames(),
+    { code: "UNAUTHENTICATED" },
+  );
+  for (const result of [
+    { data: [{ user_id: b, nickname: 42 }], error: null },
+    { data: [{ user_id: a, nickname: "Self" }], error: null },
+    { data: null, error: { code: "PGRST202" }, status: 404 },
+  ]) {
+    const client = { ...noRest({ id: a }), rpc: async () => result };
+    await assert.rejects(
+      createFriendshipService(client).listFriendDisplayNames(),
+      {
+        code: result.error ? "RPC_CONTRACT_REQUIRED" : "INVALID_RESPONSE",
+      },
+    );
+  }
+  let actor = a;
+  const client = {
+    ...noRest({ id: a }),
+    auth: { getUser: async () => ({ data: { user: { id: actor } } }) },
+    async rpc() {
+      actor = b;
+      return { data: [{ user_id: b, nickname: "Stale" }], error: null };
+    },
+  };
+  await assert.rejects(
+    createFriendshipService(client).listFriendDisplayNames(),
+    {
+      code: "SESSION_CHANGED",
+    },
+  );
+});
+
 test("actual SDK uses Production RPC names, arguments and scalar results with the shared session", async (t) => {
   const sessions = fixtureUsers.map((_, index) => fixtureSession(index));
   const timestamp = "2026-12-07T02:00:00Z";
@@ -176,6 +211,28 @@ test("actual SDK uses Production RPC names, arguments and scalar results with th
         ),
       );
     }
+    if (url.pathname.endsWith("/get_friend_display_names")) {
+      assert.equal(req.method, "POST");
+      assert.deepEqual(body, {});
+      const nicknames = { [a]: " Fixture A ", [b]: "Fixture B", [c]: "   " };
+      return send(
+        [...rows.values()]
+          .filter(
+            (row) =>
+              participates(row, actor) &&
+              ["pending", "accepted"].includes(row.status),
+          )
+          .map((row) => {
+            const user_id =
+              row.requester_id === actor ? row.recipient_id : row.requester_id;
+            return {
+              user_id,
+              nickname: nicknames[user_id],
+              email: "ignored@example.test",
+            };
+          }),
+      );
+    }
     if (url.pathname.endsWith("/search_user_by_friend_code")) {
       assert.deepEqual(Object.keys(body), ["p_friend_code"]);
       if (body.p_friend_code === "HP-MISSING-RPC")
@@ -248,6 +305,9 @@ test("actual SDK uses Production RPC names, arguments and scalar results with th
     outgoing: [invite],
   });
   assert.deepEqual(await serviceA.listFriends(), []);
+  assert.deepEqual(await serviceA.listFriendDisplayNames(), [
+    { userId: b, nickname: "Fixture B" },
+  ]);
   const rpcCount = () =>
     calls.filter(({ path }) => path.includes("/rpc/")).length;
   const before = rpcCount();
@@ -270,6 +330,19 @@ test("actual SDK uses Production RPC names, arguments and scalar results with th
     code: "DUPLICATE_REQUEST",
   });
   const inbox = await serviceB.listFriendRequests();
+  const namesB = new Map(
+    (await serviceB.listFriendDisplayNames()).map(({ userId, nickname }) => [
+      userId,
+      nickname,
+    ]),
+  );
+  assert.deepEqual(
+    namesB,
+    new Map([
+      [c, null],
+      [a, "Fixture A"],
+    ]),
+  );
   assert.equal(inbox.incoming[0].counterpartId, a);
   assert.deepEqual(inbox.outgoing, []);
   rpcDenied = true;
@@ -298,6 +371,10 @@ test("actual SDK uses Production RPC names, arguments and scalar results with th
     (await serviceB.listFriends()).some(({ id }) => id === invite.id),
     true,
   );
+  assert.equal(
+    (await serviceB.listFriendDisplayNames()).some((row) => row.userId === a),
+    true,
+  );
   removeResult = false;
   await assert.rejects(serviceB.removeFriend(invite.id), { code: "CONFLICT" });
   removeResult = "true";
@@ -321,6 +398,7 @@ test("actual SDK uses Production RPC names, arguments and scalar results with th
     incoming: [],
     outgoing: [],
   });
+  assert.deepEqual(await serviceA.listFriendDisplayNames(), []);
   await auth.signOut();
   assert.ok(!calls.some(({ path }) => path.includes("/profiles")));
 });
