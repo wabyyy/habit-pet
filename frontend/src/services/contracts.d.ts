@@ -33,6 +33,8 @@ export interface HabitService {
   accountNickname?: string;
   activityReady?: boolean;
   activityNotesMaxLength?: number;
+  journals?: JournalService;
+  listHabitStats?(): Promise<HabitStats>;
   /** Account workspace disposes in-flight requests on logout/account switch. */
   dispose?(): void;
   /** 僅本機測試服務提供，不得接到雲端資料刪除。 */
@@ -46,6 +48,7 @@ export interface HabitService {
   listHabits(options?: {
     date?: string;
     scheduledOnly?: boolean;
+    includeProgress?: boolean;
   }): Promise<Habit[]>;
   createHabit(
     input: HabitInput,
@@ -67,13 +70,31 @@ export interface Journal extends JournalInput {
 }
 export interface JournalService {
   mode: "supabase";
-  listJournals(options?: { from?: string; to?: string }): Promise<Journal[]>;
+  listJournals(options?: {
+    from?: string;
+    to?: string;
+    offset?: number;
+    limit?: number;
+  }): Promise<Journal[]>;
   createJournal(input: JournalInput): Promise<Journal>;
   updateJournal(id: string, input: JournalInput): Promise<Journal>;
 }
 export interface MountOptions {
   service?: HabitService;
   timezone?: string;
+}
+export interface HabitStats {
+  today: string;
+  completedDays: number;
+  habits: Array<{
+    habitId: string;
+    currentStreak: number;
+    longestStreak: number;
+    completedDays: number;
+    totalQuantity: number;
+    unitId: string;
+    unitLabel: string;
+  }>;
 }
 
 /** ISO 8601 timestamp 必須含 Z 或 offset；畫面 datetime-local 先依帳號時區轉換。 */

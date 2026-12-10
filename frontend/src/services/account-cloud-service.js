@@ -2,6 +2,8 @@ import { HabitError } from "../domain/habits.js";
 import { getSharedSupabaseClient } from "./supabase-client.js";
 import { createSupabaseHabitService } from "./supabase-habit-service.js";
 import { createActivityApi } from "./c-activity-api.js";
+import { createHabitStatsService } from "./habit-stats-service.js";
+import { createSupabaseJournalService } from "./journal-service.js";
 
 /** One verified account, one request lifetime, using the shared Auth client. */
 export async function createAccountCloudService(
@@ -50,6 +52,14 @@ export async function createAccountCloudService(
       activityApi: createActivityApi(client, options),
     });
     service.accountNickname = profile.nickname;
+    service.listHabitStats = createHabitStatsService(client, {
+      ...options,
+      expectedUserId: user.id,
+    });
+    service.journals = createSupabaseJournalService(client, {
+      ...options,
+      expectedUserId: user.id,
+    });
     service.dispose = () => controller.abort();
     return service;
   } catch (error) {

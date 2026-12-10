@@ -5,6 +5,8 @@ import {
   updateActivityPreview,
 } from "./components/activity-editor.js";
 import { createActivitiesPage } from "./pages/activities-page.js";
+import { habitStatsView } from "./pages/habit-stats-page.js";
+import { mountJournalsPage } from "./pages/journals-page.js";
 import {
   PERIODS,
   ICONS,
@@ -36,8 +38,14 @@ export function mountHabitApp(
 ) {
   if (!root) throw Error("Habit app requires a container");
   service ||= getHabitService({ timezone });
+  const initialView = new URL(window.location.href).searchParams.get("view");
+  let journalWorkspace;
   let state = {
-    view: "today",
+    view: ["today", "settings", "activities", "stats", "journals"].includes(
+      initialView,
+    )
+      ? initialView
+      : "today",
     date: dateInZone(new Date(), timezone),
     habits: [],
     units: UNITS,
@@ -49,6 +57,9 @@ export function mountHabitApp(
     activities: [],
     activityError: null,
     allActivities: false,
+    activityHabitId: "",
+    stats: null,
+    statsError: null,
     activityReady: service.activityReady === true,
     activityNotesMaxLength: service.activityNotesMaxLength || 600,
     todayDate: dateInZone(new Date(), timezone),
@@ -96,18 +107,30 @@ export function mountHabitApp(
     today: "今日習慣",
     settings: "習慣設定",
     activities: "活動紀錄",
+    stats: "習慣統計",
+    journals: "心情日記",
   };
   const nav = () =>
-    `<button class="nav-link ${state.view === "today" ? "active" : ""}" data-view="today" ${state.view === "today" ? 'aria-current="page"' : ""}>${art("sun")}<span>今日習慣</span></button><button class="nav-link ${state.view === "settings" ? "active" : ""}" data-view="settings" ${state.view === "settings" ? 'aria-current="page"' : ""}>${art("grid")}<span>習慣設定</span></button><button class="nav-link ${state.view === "activities" ? "active" : ""}" data-view="activities" ${state.view === "activities" ? 'aria-current="page"' : ""}>${art("clock")}<span>活動紀錄</span></button><a class="nav-link" href="./pet-preview.html">${art("paw")}<span>小夥伴</span></a>`;
+    `<button class="nav-link ${state.view === "today" ? "active" : ""}" data-view="today" ${state.view === "today" ? 'aria-current="page"' : ""}>${art("sun")}<span>今日習慣</span></button><button class="nav-link ${state.view === "settings" ? "active" : ""}" data-view="settings" ${state.view === "settings" ? 'aria-current="page"' : ""}>${art("grid")}<span>習慣設定</span></button><button class="nav-link ${state.view === "activities" ? "active" : ""}" data-view="activities" ${state.view === "activities" ? 'aria-current="page"' : ""}>${art("clock")}<span>活動紀錄</span></button><button class="nav-link ${state.view === "stats" ? "active" : ""}" data-view="stats" ${state.view === "stats" ? 'aria-current="page"' : ""}>${art("stats")}<span>習慣統計</span></button><button class="nav-link ${state.view === "journals" ? "active" : ""}" data-view="journals" ${state.view === "journals" ? 'aria-current="page"' : ""}>${art("journal")}<span>心情日記</span></button><a class="nav-link" href="./pet-preview.html">${art("paw")}<span>小夥伴</span></a>`;
   const accountControls = () =>
     account
       ? `<div class="account-controls"><a class="account-profile" href="auth-preview.html#profile" aria-label="個人資料">${e(account.nickname || account.email || "我的帳號")}</a><button class="account-sign-out" data-account-action="sign-out">登出</button><span class="account-message" data-account-message role="status"></span></div>`
       : "";
   function shell() {
+    journalWorkspace?.dispose();
+    journalWorkspace = null;
     root.innerHTML = `<div class="habit-workspace"><aside class="sidebar"><a class="brand" href="#today" data-view="today"><img class="art-icon" src="assets/brand-mark.svg" alt="" /><span>慢慢日常<small>LITTLE STEPS, LOVELY DAYS</small></span></a><div class="sidebar-heading">我 的 生 活 小 本 本</div><nav aria-label="主要導覽">${nav()}</nav><div class="sidebar-bottom">${art("leaf")}<p>不用一下子變得很厲害，<br>每天一點點，就很好。</p><span class="byline">一份只屬於你的日常</span></div>${vine()}</aside><div class="workspace-main"><header class="topbar"><a href="#today" data-view="today" class="mobile-brand"><img class="art-icon" src="assets/brand-mark.svg" alt="" />慢慢日常</a><span class="breadcrumb">我的生活小本本 <span class="slash">／</span> ${viewLabels[state.view]}</span><span class="local-indicator">${art("pen")}${service.mode === "supabase" ? "雲端帳號" : "本機紀錄"}</span>${accountControls()}</header><div class="mobile-tabs"><nav aria-label="手機導覽">${nav()}</nav></div><main class="page-content" id="habit-main" aria-busy="${state.loading}">${pageBody()}</main><footer class="app-footer"><span>${service.mode === "supabase" ? "習慣與活動已儲存在你的帳號，其他裝置重新整理即可查看。" : account ? "測試版：此帳號的習慣與活動僅保存在這個瀏覽器，尚未跨裝置同步。" : "內含示範習慣；設定與活動只保存在此瀏覽器。"}</span>${canResetDemo ? `<button class="text-button reset-demo-button" data-action="reset-demo">重設本機測試資料</button>` : ""}<a href="handoff.html" target="_blank" rel="noopener">專題交付說明</a></footer></div></div><div class="toast ${state.message ? "visible" : ""}" role="status" aria-live="polite">${e(state.message)}</div><div class="modal-layer"></div>`;
     renderModal(false);
+    if (state.view === "journals")
+      journalWorkspace = mountJournalsPage(
+        root.querySelector("#journal-workspace"),
+        { service: service.journals, timezone },
+      );
   }
   function pageBody() {
+    if (state.view === "journals") return '<div id="journal-workspace"></div>';
+    if (state.view === "stats")
+      return `<div class="page-heading"><div><p class="eyebrow">LITTLE EFFORTS, LASTING CHANGE</p><h1>每一步，都算數。</h1><p class="heading-caption">把每個小約定的累積，慢慢看見。</p></div><button class="button secondary" data-action="reload">${art("stats")}更新統計</button></div>${state.loading ? loading() : state.error ? errorView() : habitStatsView(state)}`;
     if (state.view === "activities")
       return `<div class="page-heading"><div><p class="eyebrow">EVERY LITTLE STEP COUNTS</p><h1>日子裡，留下的小腳印。</h1><p class="heading-caption">把每一份努力，慢慢收進生活裡。</p></div><button class="button primary" data-action="record">${art("plus")}記錄活動</button></div>${state.loading ? loading() : state.error ? errorView() : activitiesView()}`;
     return `<div class="page-heading"><div><p class="eyebrow">${state.view === "today" ? "A LITTLE BETTER, EVERY DAY" : "MY LITTLE PROMISES"}</p><h1>${state.view === "today" ? (state.date === today() ? "今天，也慢慢來。" : "這天，也照自己的步調。") : "讓喜歡的日常，慢慢發生。"}</h1><p class="heading-caption">${state.view === "today" ? "照顧好每一件小事，也照顧好自己。" : "把想做的事，變成每天的小小約定。"}</p></div><button class="button primary" data-action="new">${art("plus")}新增習慣</button></div>${state.loading ? loading() : state.error ? errorView() : state.view === "today" ? todayView() : settingsView()}`;
@@ -121,27 +144,41 @@ export function mountHabitApp(
   async function load() {
     const seq = ++loadSequence;
     state.todayDate = today();
+    if (state.view === "journals") {
+      state.loading = false;
+      state.error = null;
+      shell();
+      return;
+    }
     state.loading = true;
     state.error = null;
     shell();
     try {
       state.activityError = null;
-      const [units, habits, activities] = await Promise.all([
+      const [units, habits, activities, stats] = await Promise.all([
         service.listUnits(),
-        service.listHabits({ date: state.date }),
-        state.activityReady
+        service.listHabits({
+          date: state.date,
+          includeProgress: state.view !== "stats",
+        }),
+        state.activityReady && state.view !== "stats"
           ? service
               .listActivities({
                 date: state.allActivities ? undefined : state.date,
               })
               .catch((error) => ({ error }))
           : [],
+        state.view === "stats" && typeof service.listHabitStats === "function"
+          ? service.listHabitStats().catch((error) => ({ error }))
+          : null,
       ]);
       if (disposed || seq !== loadSequence) return;
       state.units = units;
       state.habits = habits;
       state.activities = activities.error ? [] : activities;
       state.activityError = activities.error || null;
+      state.stats = stats?.error ? null : stats;
+      state.statsError = stats?.error || null;
       state.loading = false;
       shell();
     } catch (error) {
@@ -406,8 +443,23 @@ export function mountHabitApp(
   async function onClick(event) {
     const button = event.target.closest("button,a");
     if (!button || !root.contains(button)) return;
+    if (
+      button.tagName === "A" &&
+      button.target !== "_blank" &&
+      !button.dataset.view &&
+      journalWorkspace &&
+      !journalWorkspace.canLeave({ external: true })
+    ) {
+      event.preventDefault();
+      return;
+    }
     if (button.dataset.view) {
       event.preventDefault();
+      if (
+        (state.view === "journals" && button.dataset.view === "journals") ||
+        (journalWorkspace && !journalWorkspace.canLeave())
+      )
+        return;
       if (state.saving) return;
       closeEditor();
       state.view = button.dataset.view;
@@ -421,6 +473,13 @@ export function mountHabitApp(
       return;
     }
     const action = button.dataset.action;
+    if (action === "habit-history") {
+      state.activityHabitId = button.dataset.id;
+      state.allActivities = true;
+      state.view = "activities";
+      await load();
+      return;
+    }
     if (action === "reset-demo") {
       openDemoReset();
       return;
@@ -500,6 +559,11 @@ export function mountHabitApp(
     }
   }
   function onInput(event) {
+    if (event.target.name === "historyHabit" && event.type === "change") {
+      state.activityHabitId = event.target.value;
+      shell();
+      return;
+    }
     if (
       event.target.name === "historyDate" &&
       event.type === "change" &&
@@ -574,6 +638,7 @@ export function mountHabitApp(
   }
   function refreshDay() {
     const current = today();
+    if (state.view === "journals") return;
     if (state.modal || state.saving || document.visibilityState === "hidden")
       return;
     if (state.date === state.todayDate && current !== state.todayDate)
@@ -599,6 +664,7 @@ export function mountHabitApp(
   return () => {
     disposed = true;
     loadSequence++;
+    journalWorkspace?.dispose();
     clearTimeout(messageTimer);
     clearInterval(dayTimer);
     window.removeEventListener("focus", refreshDay);

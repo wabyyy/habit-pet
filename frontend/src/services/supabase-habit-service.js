@@ -148,6 +148,7 @@ export function createSupabaseHabitService(
     async listHabits({
       date = dateInZone(new Date(), timezone),
       scheduledOnly = false,
+      includeProgress = true,
     } = {}) {
       const user = await currentUser();
       const { data, error } = await request(
@@ -164,7 +165,7 @@ export function createSupabaseHabitService(
       const habits = (data || []).map((row) =>
         mapDatabaseHabit(row, { date, timezone }),
       );
-      if (activityReady) {
+      if (activityReady && includeProgress) {
         const rows = await callActivity("listDailyProgress", { date });
         if (!Array.isArray(rows))
           throw new HabitError("CLOUD_ERROR", "每日進度未讀取完成，請重試。");
