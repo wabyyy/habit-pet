@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#faf8f1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>完成動畫預覽｜慢慢日常</title>
+    <link rel="icon" href="assets/brand-mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="previews/daily-completion/demo.css" />
+  </head>
+  <body>
+    <header class="demo-header">
+      <div class="demo-brand">
+        <img src="assets/brand-mark.svg" width="36" height="43" alt="" /><span
+          >慢慢日常<small>習慣與小夥伴</small></span
+        >
+      </div>
+      <span class="preview-tag">完成動畫 · 設計預覽</span>
+    </header>
+    <main class="demo-main">
+      <p class="eyebrow">ONE LITTLE STEP, A LOVELY DAY</p>
+      <h1>今天的小約定，<br />一起好好完成。</h1>
+      <p class="demo-intro">這是獨立的動畫示範，不需登入。</p>
+      <section class="demo-today" aria-label="示範的今日習慣">
+        <div class="demo-today-heading">
+          <h2>今日的小約定</h2>
+          <span>4 / 4 完成</span>
+        </div>
+        <ul>
+          <li>
+            <span class="task-icon" data-task-icon="cup"></span
+            ><span>喝一杯水</span><i>✓</i>
+          </li>
+          <li>
+            <span class="task-icon" data-task-icon="book"></span
+            ><span>閱讀 60 分鐘</span><i>✓</i>
+          </li>
+          <li>
+            <span class="task-icon" data-task-icon="leaf"></span
+            ><span>讓身體動一動</span><i>✓</i>
+          </li>
+          <li>
+            <span class="task-icon" data-task-icon="moon"></span
+            ><span>睡前，留一點時間給自己</span><i>✓</i>
+          </li>
+        </ul>
+      </section>
+      <div class="preview-options">
+        <span>陪你慶祝的小夥伴</span>
+        <div class="pet-options" role="group" aria-label="選擇預覽小夥伴">
+          <button type="button" data-species="cat" aria-pressed="true">
+            貓咪</button
+          ><button type="button" data-species="dog" aria-pressed="false">
+            狗狗
+          </button>
+        </div>
+      </div>
+      <button type="button" class="main-button" id="play-demo">
+        播放完成動畫 <span aria-hidden="true">↗</span>
+      </button>
+      <p class="preview-help">
+        可重播、切換小夥伴，也能選擇開啟音效。<br />此頁只展示動畫，不會更改你的習慣資料。
+      </p>
+    </main>
+    <dialog
+      id="completion-dialog"
+      class="completion-dialog"
+      aria-labelledby="completion-title"
+      aria-describedby="completion-description"
+    >
+      <div class="completion-card">
+        <button
+          type="button"
+          class="close-button"
+          id="close-demo"
+          aria-label="關閉完成動畫"
+          autofocus
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m7 7 10 10M17 7 7 17" />
+          </svg>
+        </button>
+        <div id="spark-layer" class="spark-layer" aria-hidden="true"></div>
+        <div class="completion-topline">今天的小成就</div>
+        <div class="award-scene" aria-hidden="true">
+          <div class="award-aura"></div>
+          <div class="award-orbit orbit-one"></div>
+          <div class="award-orbit orbit-two"></div>
+          <svg class="award-badge" viewBox="0 0 220 220" fill="none">
+            <ellipse
+              cx="110"
+              cy="202"
+              rx="49"
+              ry="6"
+              fill="#d6dfc3"
+              opacity=".55"
+            />
+            <circle
+              class="badge-disc"
+              cx="110"
+              cy="108"
+              r="82"
+              fill="#eef3e1"
+            />
+            <circle
+              class="badge-track"
+              cx="110"
+              cy="108"
+              r="79"
+              stroke="#dbe5c7"
+              stroke-width="2"
+            />
+            <circle
+              class="badge-ring"
+              cx="110"
+              cy="108"
+              r="79"
+              stroke="#9db780"
+              stroke-width="5"
+              pathLength="1"
+              transform="rotate(-90 110 108)"
+            />
+            <circle
+              class="badge-inner"
+              cx="110"
+              cy="108"
+              r="60"
+              fill="#e2eccf"
+            />
+            <path
+              class="badge-check"
+              d="m79 108 22 23 43-48"
+              stroke="#718c51"
+              stroke-width="10"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              pathLength="1"
+            />
+            <g
+              class="badge-sprout"
+              stroke="#7c925e"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M110 34V19" />
+              <path
+                d="M110 25C97 27 90 18 91 11c11 0 19 4 19 14Z"
+                fill="#ccd9ac"
+              />
+              <path
+                d="M110 21c0-13 9-19 19-17-1 12-8 17-19 17Z"
+                fill="#b9cc96"
+              />
+            </g>
+            <g
+              class="badge-glints"
+              stroke="#d2ad63"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            >
+              <path d="m25 52 2-9 3 9 9 3-9 3-3 9-2-9-9-3Z" fill="#f7e6b7" />
+              <path d="m191 134 2-7 2 7 7 2-7 2-2 7-2-7-7-2Z" fill="#f7e6b7" />
+              <path d="m173 41 6-7m7 18 8-1M28 153l-7 5" />
+            </g>
+          </svg>
+          <span class="award-label">今日全數達標</span>
+        </div>
+        <h2 id="completion-title">
+          今天的小約定，<br /><strong>都完成了！</strong>
+        </h2>
+        <p id="completion-description" class="completion-description">
+          每一點努力，都有好好算數。<br />今天的你，又往前走了一點。
+        </p>
+        <div class="completion-progress">
+          <div class="progress-caption">
+            <span>今天的完成度</span
+            ><span class="completion-count" aria-label="4 個習慣，全部完成"
+              ><span class="count-slot" aria-hidden="true"
+                ><span class="count-digits"><b>3</b><b>4</b></span></span
+              ><span class="count-total" aria-hidden="true"> / 4</span></span
+            >
+          </div>
+          <div class="meter-track" aria-hidden="true">
+            <span class="meter-fill"></span><span class="meter-shine"></span>
+          </div>
+        </div>
+        <div class="companion-cheer">
+          <span id="cheer-pet" class="cheer-pet" aria-hidden="true"></span>
+          <p>太好了，<br /><strong>今天也一起做到了。</strong></p>
+          <span class="cheer-heart" aria-hidden="true">♡</span>
+        </div>
+        <button
+          type="button"
+          class="main-button receive-button"
+          id="receive-achievement"
+        >
+          收下今天的成就 <span aria-hidden="true">✓</span>
+        </button>
+        <div class="completion-actions">
+          <button type="button" id="replay-demo">再看一次</button><span>·</span
+          ><button type="button" id="sound-toggle" aria-pressed="false">
+            音效：關</button
+          ><span>·</span
+          ><button type="button" id="motion-toggle" aria-pressed="false">
+            暫停動態
+          </button>
+        </div>
+        <span class="demo-caption">慢慢日常 · 動畫設計預覽</span>
+      </div>
+    </dialog>
+    <script type="module" src="previews/daily-completion/demo.js"></script>
+  </body>
+</html>
