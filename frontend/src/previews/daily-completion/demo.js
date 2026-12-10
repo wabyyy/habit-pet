@@ -15,15 +15,13 @@ let paused = false,
   audio,
   nodes = [],
   replayFrame;
-const sparkle =
-  '<svg viewBox="0 0 20 24" fill="currentColor"><path d="m10 0 2.3 8.1L20 12l-7.7 3.9L10 24l-2.3-8.1L0 12l7.7-3.9Z"/></svg>';
-const colors = ["#b6c992", "#dec17e", "#d9b7a1", "#96ae7c", "#e7d8a4"];
+const colors = ["#bac6a2", "#d2c09b", "#d4bbb0", "#a8b399", "#ded3ba"];
 document.getElementById("spark-layer").innerHTML = Array.from(
-  { length: 36 },
+  { length: 26 },
   (_, i) => {
     const x = ((i * 73) % 380) - 190;
-    const type = i % 3 === 0 ? "star" : i % 3 === 1 ? "leaf" : "dot";
-    return `<span class="spark ${type}" style="--x:${x}px;--y:${150 + ((i * 31) % 290)}px;--rise:${-35 - ((i * 11) % 85)}px;--spin:${(i % 2 ? 1 : -1) * (95 + i * 29)}deg;--duration:${1.55 + (i % 5) * 0.18}s;--delay:${1.7 + (i % 7) * 0.065}s;--color:${colors[i % colors.length]}">${type === "star" ? sparkle : ""}</span>`;
+    const type = i % 3 === 0 ? "paper" : i % 3 === 1 ? "leaf" : "dot";
+    return `<span class="spark ${type}" style="--x:${x}px;--y:${150 + ((i * 31) % 290)}px;--rise:${-35 - ((i * 11) % 85)}px;--spin:${(i % 2 ? 1 : -1) * (95 + i * 29)}deg;--duration:${1.55 + (i % 5) * 0.18}s;--delay:${1.7 + (i % 7) * 0.065}s;--color:${colors[i % colors.length]}"></span>`;
   },
 ).join("");
 for (const item of document.querySelectorAll("[data-task-icon]"))

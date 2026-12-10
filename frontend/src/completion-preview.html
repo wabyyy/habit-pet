@@ -10,6 +10,13 @@
     <meta name="referrer" content="no-referrer" />
     <title>完成動畫預覽｜慢慢日常</title>
     <link rel="icon" href="assets/brand-mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="previews/daily-completion/fonts/PatrickHand-Regular.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
     <link rel="stylesheet" href="previews/daily-completion/demo.css" />
   </head>
   <body>
@@ -89,141 +96,132 @@
         <div id="spark-layer" class="spark-layer" aria-hidden="true"></div>
         <div class="completion-topline" role="group" aria-label="選擇動畫樣式">
           <button type="button" data-design="sphere" aria-pressed="true">
-            柔光圓球
+            手繪圓球
           </button>
           <button type="button" data-design="flame" aria-pressed="false">
-            暖金火苗
+            手繪火苗
           </button>
         </div>
         <div class="award-scene" aria-hidden="true">
-          <div class="award-aura"></div>
           <svg class="award-art sphere-art" viewBox="0 0 240 232" fill="none">
             <defs>
-              <radialGradient id="sphere-fill" cx=".32" cy=".22" r=".9">
-                <stop stop-color="#fffef0" />
-                <stop offset=".5" stop-color="#e9eed6" />
-                <stop offset="1" stop-color="#becf9b" />
-              </radialGradient>
-              <linearGradient
-                id="sphere-edge"
-                x1="51"
-                y1="40"
-                x2="193"
-                y2="184"
-                gradientUnits="userSpaceOnUse"
+              <clipPath id="sphere-paper-clip">
+                <path
+                  d="M120 28c46-2 83 34 85 80 2 49-33 85-80 89-49 3-88-32-90-80-3-48 34-87 85-89Z"
+                />
+              </clipPath>
+              <pattern
+                id="sphere-pencil"
+                width="17"
+                height="15"
+                patternUnits="userSpaceOnUse"
               >
-                <stop stop-color="#e4d5a2" />
-                <stop offset=".46" stop-color="#c2cfac" />
-                <stop offset="1" stop-color="#8fa56f" />
-              </linearGradient>
+                <path
+                  d="m2 4 4-1m6 8 3-1"
+                  stroke="#9ba987"
+                  stroke-width=".7"
+                  opacity=".17"
+                  stroke-linecap="round"
+                />
+                <circle cx="8" cy="13" r=".6" fill="#9ba987" opacity=".2" />
+              </pattern>
             </defs>
-            <ellipse
-              cx="120"
-              cy="213"
-              rx="58"
-              ry="7"
-              fill="#a9b88c"
-              opacity=".15"
-            />
-            <circle
-              cx="120"
-              cy="112"
-              r="86"
-              fill="url(#sphere-fill)"
-              stroke="url(#sphere-edge)"
-              stroke-width="2"
+            <path
+              d="M77 214c28 3 58 3 86-1m-72 6 56 1"
+              stroke="#c9cdbb"
+              stroke-width="1.5"
+              stroke-linecap="round"
             />
             <path
-              d="M57 100C61 65 86 43 121 43"
-              stroke="#fffef8"
-              stroke-width="5"
-              stroke-linecap="round"
-              opacity=".85"
+              d="M120 28c46-2 83 34 85 80 2 49-33 85-80 89-49 3-88-32-90-80-3-48 34-87 85-89Z"
+              fill="#e4e8d4"
+              stroke="#929e7e"
+              stroke-width="2.5"
+              stroke-linejoin="round"
             />
+            <g clip-path="url(#sphere-paper-clip)">
+              <path
+                d="M23 164c40 14 76 16 109 6 31-9 58-6 83 10v28H23Z"
+                fill="#d8dfc6"
+                opacity=".6"
+              />
+              <path d="M26 24h187v180H26Z" fill="url(#sphere-pencil)" />
+              <path
+                d="m47 139-4 9m7-3-5 12m7-3-4 9m133-99 4 8m-1-1 4 8"
+                stroke="#a8b394"
+                stroke-width="1"
+                stroke-linecap="round"
+                opacity=".4"
+              />
+            </g>
             <path
-              class="sphere-orbit"
-              d="M30 139C5 106 33 55 82 31M161 27C203 35 230 72 223 106M214 151C191 191 149 213 98 207"
-              stroke="#dcc797"
-              stroke-width="1.3"
+              d="M39 93c6-31 29-54 56-61m57 1c29 11 47 35 50 62m-36 91c-23 14-53 16-77 7"
+              stroke="#7f8c6d"
+              stroke-width=".85"
               stroke-linecap="round"
-              stroke-dasharray="3 7"
-            />
-            <path
-              d="M58 161C73 183 98 192 122 192"
-              stroke="#9fb780"
-              stroke-width="2"
-              stroke-linecap="round"
-              opacity=".35"
+              opacity=".45"
             />
             <g
               class="sphere-sprout"
-              stroke="#829765"
-              stroke-width="2.2"
+              stroke="#85916d"
+              stroke-width="2.1"
               stroke-linecap="round"
               stroke-linejoin="round"
             >
               <path d="M116 39c1-8 5-15 11-20" />
               <path
                 d="M120 29c-12 0-19-8-18-17 11 0 19 6 18 17Z"
-                fill="#d1ddb5"
+                fill="#d6dfbf"
               />
               <path
                 d="M123 25c0-13 9-20 21-18-1 13-10 20-21 18Z"
-                fill="#afc68c"
+                fill="#bdcca5"
               />
+              <path d="m109 18 9 9m10-5 9-9" stroke-width=".85" opacity=".55" />
             </g>
             <g
-              class="award-glints"
-              stroke="#c9a158"
-              stroke-width="1.8"
+              class="award-doodles"
+              stroke="#b8a783"
+              stroke-width="2"
+              stroke-linecap="round"
               stroke-linejoin="round"
             >
+              <path d="m27 73-7-4m11-6-2-7m174 94 7 1m-10 8 4 5" />
               <path
-                d="m28 79 3-10 3 10 10 3-10 3-3 10-3-10-10-3Z"
-                fill="#fae8b8"
-              />
-              <path d="m208 156 2-7 2 7 7 2-7 2-2 7-2-7-7-2Z" fill="#fae8b8" />
-              <path
-                d="m188 46 4-5m8 14 6-1M39 174l-5 3"
-                stroke-linecap="round"
+                d="M41 175c-8-4-13-9-9-12 3-2 6 1 7 4 1-3 5-5 7-2 3 4-1 7-5 10Z"
+                fill="#e8dcc3"
+                stroke-width="1.5"
               />
             </g>
-            <circle cx="54" cy="47" r="2.5" fill="#d3b779" />
-            <circle cx="203" cy="119" r="2" fill="#b7c49c" />
           </svg>
           <svg class="award-art flame-art" viewBox="0 0 240 232" fill="none">
             <defs>
-              <linearGradient
-                id="flame-fill"
-                x1="102"
-                y1="21"
-                x2="147"
-                y2="217"
-                gradientUnits="userSpaceOnUse"
+              <clipPath id="flame-paper-clip">
+                <path
+                  d="M124 12c5 34 46 43 43 77 11-5 19-18 20-32 28 29 37 69 24 101-14 37-47 55-88 55-39 1-73-16-86-46-15-34 0-62 22-81-1 20 8 33 21 38-16-40 11-63 21-82 7-14 12-24 23-30Z"
+                />
+              </clipPath>
+              <pattern
+                id="flame-pencil"
+                width="16"
+                height="14"
+                patternUnits="userSpaceOnUse"
               >
-                <stop stop-color="#fae3a6" />
-                <stop offset=".58" stop-color="#f2d18a" />
-                <stop offset="1" stop-color="#dfb567" />
-              </linearGradient>
-              <linearGradient
-                id="flame-core"
-                x1="120"
-                y1="84"
-                x2="120"
-                y2="203"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stop-color="#fff4ce" />
-                <stop offset="1" stop-color="#fffbed" />
-              </linearGradient>
+                <path
+                  d="m2 5 3-1m6 7 4-2"
+                  stroke="#b5a080"
+                  stroke-width=".75"
+                  opacity=".18"
+                  stroke-linecap="round"
+                />
+                <circle cx="8" cy="3" r=".55" fill="#ad9575" opacity=".25" />
+              </pattern>
             </defs>
-            <ellipse
-              cx="121"
-              cy="216"
-              rx="59"
-              ry="7"
-              fill="#bca36a"
-              opacity=".17"
+            <path
+              d="M78 217c25 2 59 3 86-1m-68 6 47-1"
+              stroke="#d3c9b7"
+              stroke-width="1.5"
+              stroke-linecap="round"
             />
             <g
               class="flame-body"
@@ -232,41 +230,49 @@
             >
               <path
                 d="M124 12c5 34 46 43 43 77 11-5 19-18 20-32 28 29 37 69 24 101-14 37-47 55-88 55-39 1-73-16-86-46-15-34 0-62 22-81-1 20 8 33 21 38-16-40 11-63 21-82 7-14 12-24 23-30Z"
-                fill="url(#flame-fill)"
-                stroke="#c5a16b"
-                stroke-width="2"
+                fill="#e6cda0"
+                stroke="#ac9676"
+                stroke-width="2.5"
               />
               <path
                 d="M124 75c3 26 33 30 30 55 8-4 12-12 13-21 20 21 24 47 10 67-12 19-30 28-54 28-32 0-55-19-58-42-2-20 7-36 21-48-3 17 2 27 13 31-9-29 16-42 25-70Z"
-                fill="url(#flame-core)"
+                fill="#f5ecd7"
               />
               <path
-                d="M47 140c-3 17 4 34 15 44M148 66c7 9 11 19 10 27"
-                stroke="#fff3cb"
-                stroke-width="4"
-                opacity=".75"
+                d="M20 5h208v212H20Z"
+                fill="url(#flame-pencil)"
+                clip-path="url(#flame-paper-clip)"
+              />
+              <path
+                d="M40 145c0 19 9 36 22 46m90-144c9 10 14 19 14 32m22 102c-14 17-34 27-57 29"
+                stroke="#9c886b"
+                stroke-width=".9"
+                opacity=".45"
+              />
+              <path
+                d="m44 153 4-5m-1 13 4-5m-1 12 4-5m139-18 4-4m-7 13 5-5m-8 14 5-5"
+                stroke="#aa9271"
+                stroke-width="1"
+                opacity=".35"
               />
             </g>
             <g
-              class="award-glints"
-              stroke="#cda65d"
-              stroke-width="1.8"
-              stroke-linejoin="round"
+              class="award-doodles"
+              stroke="#bcaa89"
+              stroke-width="2"
+              stroke-linecap="round"
             >
-              <path d="m31 66 3-9 2 9 9 3-9 2-2 9-3-9-9-2Z" fill="#fbeac0" />
-              <path d="m205 38 2-6 2 6 6 2-6 2-2 6-2-6-6-2Z" fill="#fbeac0" />
-              <path
-                d="m36 105-5 3m166-21 6-2M89 34l-4-5"
-                stroke-linecap="round"
-              />
+              <path d="m35 66-6-3m11-7-2-7m158-12 2-6m7 12 6-2" />
+              <path d="M27 111c-5 0-7 4-5 7 2 4 6 3 7 0" stroke-width="1.4" />
             </g>
             <path
               class="flame-leaf"
               d="M181 192c7-14 20-17 32-12-5 15-17 20-32 12Zm-4 8 23-14"
-              fill="#c9d5ad"
-              stroke="#99ac7c"
-              stroke-width="1.5"
+              fill="#d0d9bc"
+              stroke="#96a381"
+              stroke-width="1.6"
               stroke-linecap="round"
+              stroke-linejoin="round"
             />
           </svg>
           <div class="streak-total">
@@ -303,7 +309,7 @@
             aria-valuenow="4"
             aria-valuetext="4 個習慣，全部完成"
           >
-            <span class="meter-fill"></span><span class="meter-shine"></span>
+            <span class="meter-fill"></span>
           </div>
         </div>
         <div class="companion-cheer">
