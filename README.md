@@ -4,6 +4,10 @@
 
 > 登入後可使用 C API 的雲端習慣、打卡及活動時間軸，既有本機草稿仍保留。D 的個人資料同步與日記 API 共用登入 session。本分支也接入已確認的登入與貓狗小夥伴設計，保留 B 的領養流程與寵物互動設計。操作與驗收方式見 [雲端習慣測試說明](docs/integration/CLOUD_HABITS.md)、[D 日記 API](docs/d/JOURNALS.md)及 [登入與寵物介面整合](docs/integration/COZY_UI.md)。
 
+本週 A 已串接每個習慣的連續／累積達標與活動量，加入活動習慣篩選，並完成心情日記新增、查看及修改。操作與分類見 [A 本週串接說明](docs/a/WEEK4_STATS_JOURNALS.md)。
+
+今天全部排程習慣達標後，會播放手繪圓球與淡光暈的成就動畫，顯示真實連續天數及完成度。規則、程式分類與驗收見 [每日全數達標動畫](docs/a/DAILY_COMPLETION.md)。
+
 ## 技術與目標
 
 - 前端：原生 HTML、CSS、JavaScript。

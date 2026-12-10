@@ -48,6 +48,10 @@ function fake({ user = { id: "owner-a" }, rows = [row], writeRow = row } = {}) {
         calls.push({ operation: "order", table, column, options });
         return chain;
       },
+      range(from, to) {
+        calls.push({ operation: "range", from, to });
+        return chain;
+      },
       async single() {
         return { data: writeRow, error: null };
       },
@@ -191,4 +195,61 @@ test("an invisible row is reported as not found", async () => {
       }),
     (error) => error.code === "NOT_FOUND",
   );
+});
+
+test("journal pages are owner filtered and bounded without changing legacy callers", async () => {
+  const client = fake();
+  const service = createSupabaseJournalService(client, {
+    expectedUserId: "owner-a",
+  });
+  await service.listJournals({ offset: 50, limit: 51 });
+  assert.ok(
+    client.calls.some(
+      (c) => c.operation === "range" && c.from === 50 && c.to === 100,
+    ),
+  );
+  assert.ok(
+    client.calls.some(
+      (c) =>
+        c.operation === "eq" && c.column === "user_id" && c.value === "owner-a",
+    ),
+  );
+  await assert.rejects(
+    service.listJournals({ limit: 101 }),
+    (e) => e.code === "VALIDATION_ERROR",
+  );
+});
+test("a stale journal form cannot write through a different account's current session", async () => {
+  const client = fake({ user: { id: "owner-b" } });
+  const service = createSupabaseJournalService(client, {
+    expectedUserId: "owner-a",
+  });
+  await assert.rejects(
+    service.createJournal({
+      entryDate: "2026-12-10",
+      mood: "happy",
+      content: "不應寫入",
+    }),
+    (e) => e.code === "UNAUTHENTICATED",
+  );
+  assert.equal(client.calls.length, 0);
+});
+test("logout while the journal Auth check is pending prevents a delayed insert", async () => {
+  const client = fake();
+  let resolve;
+  client.auth.getUser = () => new Promise((r) => (resolve = r));
+  const controller = new AbortController();
+  const service = createSupabaseJournalService(client, {
+    expectedUserId: "owner-a",
+    signal: controller.signal,
+  });
+  const pending = service.createJournal({
+    entryDate: "2026-12-10",
+    mood: "happy",
+    content: "不應寫入",
+  });
+  controller.abort();
+  resolve({ data: { user: { id: "owner-a" } }, error: null });
+  await assert.rejects(pending, (e) => e.code === "UNAUTHENTICATED");
+  assert.equal(client.calls.length, 0);
 });
