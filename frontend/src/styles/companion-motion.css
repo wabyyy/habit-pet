@@ -47,6 +47,10 @@
   bottom: calc(var(--floor) - var(--actor-size) * 0.0472222);
   transform-origin: 50% 95.2778%;
 }
+/* The pet is artwork as well as a button; locking interaction must not fade it. */
+.pet-touch:disabled {
+  opacity: 1;
+}
 .breathing {
   transform-origin: 50% 95.2778%;
   animation: grounded-breathe 4.6s ease-in-out infinite;

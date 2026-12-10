@@ -118,6 +118,14 @@ try {
   );
   await page.clock.install();
   await page.locator("#pet-touch").click();
+  assert.equal(await page.locator("#pet-touch").isDisabled(), true);
+  assert.equal(
+    await page
+      .locator("#pet-touch")
+      .evaluate((e) => getComputedStyle(e).opacity),
+    "1",
+    "the dog remains opaque while petting disables repeated clicks",
+  );
   assert.equal(
     await page
       .locator(".pet-motion-body")
@@ -131,6 +139,13 @@ try {
   await page.locator("#feed-pet").click();
   await page.waitForFunction(
     () => document.querySelector("#feed-pet")?.disabled,
+  );
+  assert.equal(
+    await page
+      .locator("#feed-pet")
+      .evaluate((e) => getComputedStyle(e).opacity),
+    "0.65",
+    "ordinary disabled controls retain their busy appearance",
   );
   await page.evaluate(() =>
     document
@@ -146,6 +161,13 @@ try {
   backend.feedGate = null;
   await page.waitForFunction(
     () => document.querySelector(".pet-scene")?.dataset.phase === "approach",
+  );
+  assert.equal(
+    await page
+      .locator("#pet-touch")
+      .evaluate((e) => getComputedStyle(e).opacity),
+    "1",
+    "feeding also keeps the pet opaque while interaction is locked",
   );
   assert.equal(
     await page.locator(".pet-pose .cat-sprite").getAttribute("data-pose"),
@@ -283,6 +305,14 @@ try {
   );
   assert.equal(await page.locator("#pet-choice option").count(), 2);
   await page.locator("#pet-touch").click();
+  assert.equal(await page.locator("#pet-touch").isDisabled(), true);
+  assert.equal(
+    await page
+      .locator("#pet-touch")
+      .evaluate((e) => getComputedStyle(e).opacity),
+    "1",
+    "the cat remains opaque throughout its petting animation",
+  );
   assert.equal(
     await page
       .locator(".pet-motion-body")
