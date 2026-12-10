@@ -22,7 +22,7 @@ document.getElementById("spark-layer").innerHTML = Array.from(
   (_, i) => {
     const x = ((i * 73) % 380) - 190;
     const type = i % 3 === 0 ? "star" : i % 3 === 1 ? "leaf" : "dot";
-    return `<span class="spark ${type}" style="--x:${x}px;--y:${150 + ((i * 31) % 290)}px;--rise:${-35 - ((i * 11) % 85)}px;--spin:${(i % 2 ? 1 : -1) * (95 + i * 29)}deg;--duration:${1.55 + (i % 5) * 0.18}s;--delay:${0.68 + (i % 7) * 0.065}s;--color:${colors[i % colors.length]}">${type === "star" ? sparkle : ""}</span>`;
+    return `<span class="spark ${type}" style="--x:${x}px;--y:${150 + ((i * 31) % 290)}px;--rise:${-35 - ((i * 11) % 85)}px;--spin:${(i % 2 ? 1 : -1) * (95 + i * 29)}deg;--duration:${1.55 + (i % 5) * 0.18}s;--delay:${1.7 + (i % 7) * 0.065}s;--color:${colors[i % colors.length]}">${type === "star" ? sparkle : ""}</span>`;
   },
 ).join("");
 for (const item of document.querySelectorAll("[data-task-icon]"))
