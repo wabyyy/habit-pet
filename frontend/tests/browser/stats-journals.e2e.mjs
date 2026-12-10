@@ -73,7 +73,9 @@ try {
       await p.locator("[name=unitId]").selectOption("min");
     }
     await p.locator("#habit-form button[type=submit]").click();
-    await p.getByRole("dialog").waitFor({ state: "hidden" });
+    await p
+      .locator('.modal-layer [role="dialog"]')
+      .waitFor({ state: "hidden" });
   }
   await createHabit("每天讀一點書", true);
   await createHabit("喝一杯水", false);
@@ -111,11 +113,15 @@ try {
     if (amount) await p.locator("[name=quantity]").fill(String(amount));
     await p.locator("[name=occurredAt]").fill(at);
     await p.locator("#activity-form [type=submit]").click();
-    await p.getByRole("dialog").waitFor({ state: "hidden" });
+    await p
+      .locator('.modal-layer [role="dialog"]')
+      .waitFor({ state: "hidden" });
   }
   await record(book.id, 25, "2026-12-10T09:00");
   await record(book.id, 35, "2026-12-10T09:35");
   await record(water.id, null, "2026-12-10T10:00");
+  await p.locator(".daily-completion-dialog[open]").waitFor();
+  await p.getByRole("button", { name: "收下今天的成就" }).click();
   await nav(p, "習慣統計");
   await p.locator(".habit-stat-card").first().waitFor();
   const bookCard = p.locator(`[data-habit-stat-id="${book.id}"]`);

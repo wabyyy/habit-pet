@@ -4,6 +4,7 @@ import { createSupabaseHabitService } from "./supabase-habit-service.js";
 import { createActivityApi } from "./c-activity-api.js";
 import { createHabitStatsService } from "./habit-stats-service.js";
 import { createSupabaseJournalService } from "./journal-service.js";
+import { createDailyCompletionService } from "./daily-completion-service.js";
 
 /** One verified account, one request lifetime, using the shared Auth client. */
 export async function createAccountCloudService(
@@ -52,6 +53,12 @@ export async function createAccountCloudService(
       activityApi: createActivityApi(client, options),
     });
     service.accountNickname = profile.nickname;
+    service.getDailyCompletion = createDailyCompletionService(client, {
+      ...options,
+      expectedUserId: user.id,
+      timezone: profile.timezone,
+      listHabits: service.listHabits,
+    });
     service.listHabitStats = createHabitStatsService(client, {
       ...options,
       expectedUserId: user.id,

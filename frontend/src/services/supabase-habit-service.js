@@ -1,4 +1,5 @@
 import { normalizeActivity, sortActivities } from "../domain/activities.js";
+import { completionStatus } from "../domain/daily-completion.js";
 import {
   HabitError,
   normalizeHabit,
@@ -27,6 +28,7 @@ export function mapDatabaseHabit(row, { date, timezone = "Asia/Taipei" } = {}) {
       .sort((a, b) => a - b),
     goal,
     revision: row.revision,
+    progressUnitId: units?.code,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     createdOn: dateInZone(new Date(row.created_at), timezone),
@@ -213,9 +215,8 @@ export function createSupabaseHabitService(
     async recordActivity(input, options = {}) {
       requireActivities();
       await currentUser();
-      const h = (await cloud.listHabits()).find(
-        (h) => h.id === String(input.habitId),
-      );
+      const habits = await cloud.listHabits();
+      const h = habits.find((h) => h.id === String(input.habitId));
       const safe = normalizeActivity(input, h, { timezone });
       const result = await callActivity(
         "recordActivity",
@@ -235,7 +236,12 @@ export function createSupabaseHabitService(
           "CLOUD_ERROR",
           "尚未確認記錄結果，請用原表單再試一次。",
         );
-      return result;
+      return options.includeCompletionSnapshot
+        ? {
+            ...result,
+            completionBefore: completionStatus(habits, safe.habitDate),
+          }
+        : result;
     },
     createHabit(input, options) {
       return save(null, input, options);

@@ -31,6 +31,8 @@ import { createHabitRowRenderer } from "./components/habit-row.js";
 import { createTodayPage } from "./pages/today-page.js";
 import { createSettingsPage } from "./pages/settings-page.js";
 import { createHabitEditor } from "./components/habit-editor.js";
+import { createDailyCompletion } from "./components/daily-completion.js";
+import { completionStatus } from "./domain/daily-completion.js";
 /** 可掛載至共用前端容器；呼叫回傳的函式解除事件與還原捲動設定。 */
 export function mountHabitApp(
   root,
@@ -70,6 +72,14 @@ export function mountHabitApp(
     lastFocus = null,
     previousOverflow = "";
   const today = () => dateInZone(new Date(), timezone);
+  const dailyCompletion = createDailyCompletion({
+    service,
+    owner: account?.id || `local:${service.storageKey || "demo"}`,
+    timezone,
+    returnFocus: () =>
+      root.querySelector('[data-action="celebrate"]') ||
+      root.querySelector('[data-action="record"]'),
+  });
   const dateLabel = (d) =>
     new Intl.DateTimeFormat("zh-TW", {
       month: "long",
@@ -286,6 +296,7 @@ export function mountHabitApp(
     if (state.saving || state.modal?.kind !== "activity") return;
     syncActivityDraft();
     const m = state.modal;
+    const originalView = state.view;
     try {
       const input = {
         habitId: m.draft.habitId,
@@ -296,9 +307,10 @@ export function mountHabitApp(
       state.saving = true;
       m.error = null;
       renderModal(false);
-      await service.recordActivity(input, {
+      const saved = await service.recordActivity(input, {
         requestId: m.requestId,
         expectedRevision: m.revision,
+        includeCompletionSnapshot: true,
       });
       if (disposed) return;
       state.saving = false;
@@ -306,6 +318,7 @@ export function mountHabitApp(
       document.body.style.overflow = previousOverflow;
       state.date = m.draft.occurredAt.slice(0, 10);
       await load();
+      if (disposed) return;
       const h = state.habits.find((h) => h.id === m.draft.habitId);
       notify(
         h?.todayProgress?.isCompleted
@@ -313,6 +326,24 @@ export function mountHabitApp(
           : "這份努力，已經好好記下來了。",
       );
       root.querySelector('[data-action="record"]')?.focus();
+      const before = saved.completionBefore;
+      if (
+        state.date === today() &&
+        before?.date === state.date &&
+        before.known &&
+        !before.allCompleted &&
+        !state.loading &&
+        !state.error &&
+        !state.modal &&
+        state.view === originalView
+      ) {
+        const after = completionStatus(state.habits, state.date);
+        if (after.allCompleted)
+          void dailyCompletion.show({
+            ...after,
+            beforeCompleted: before.completed,
+          });
+      }
     } catch (error) {
       if (disposed) return;
       state.saving = false;
@@ -344,6 +375,7 @@ export function mountHabitApp(
     renderModal(false);
     try {
       await service.resetDemoData();
+      dailyCompletion.clearReceipt();
       if (disposed) return;
       state.saving = false;
       state.modal = null;
@@ -473,6 +505,12 @@ export function mountHabitApp(
       return;
     }
     const action = button.dataset.action;
+    if (action === "celebrate") {
+      const status = completionStatus(state.habits, state.date);
+      if (state.date === today() && status.allCompleted)
+        void dailyCompletion.show({ ...status, manual: true });
+      return;
+    }
     if (action === "habit-history") {
       state.activityHabitId = button.dataset.id;
       state.allActivities = true;
@@ -665,6 +703,7 @@ export function mountHabitApp(
     disposed = true;
     loadSequence++;
     journalWorkspace?.dispose();
+    dailyCompletion.dispose();
     clearTimeout(messageTimer);
     clearInterval(dayTimer);
     window.removeEventListener("focus", refreshDay);

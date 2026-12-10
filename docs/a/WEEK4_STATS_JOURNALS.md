@@ -57,6 +57,8 @@ D 目前沒有日記 request ID 或編輯版本欄位，因此不宣稱跨裝置
 
 ## 驗證
 
+每日全數達標動畫、合併天數規則及新增驗收，另見 [每日全數達標動畫](DAILY_COMPLETION.md)。加入動畫後，整體更新為 102 項 Node 測試與六組瀏覽器檢查通過。
+
 ```sh
 cd frontend
 npm run check
@@ -67,8 +69,9 @@ npm run test:cloud
 npm run test:browser
 npm run test:pets
 npm run test:stats-journals
+npm run test:celebration
 ```
 
-87 項 Node 測試及五組瀏覽器檢查通過。新檢查包含 C 伺服器統計與小數單位、活動時間排序及篩選、日記新增／查看／修改、重新整理及另一瀏覽器讀回、兩帳號、失敗保留草稿、回應遺失查核、舊心情保留、5000 字限制、55 篇分頁、登出取消、XSS 轉義及 320–1440px。
+102 項 Node 測試及六組瀏覽器檢查通過。檢查包含 C 伺服器統計與小數單位、活動時間排序及篩選、日記新增／查看／修改、重新整理及另一瀏覽器讀回、兩帳號、失敗保留草稿、回應遺失查核、舊心情保留、5000 字限制、55 篇分頁、登出取消、XSS 轉義及 320–1440px。
 
 瀏覽器使用實際 Supabase SDK 與 HTTP Auth／REST fixtures，沒有建立真實帳號、寄送郵件或寫入正式日記。正式 Supabase 僅唯讀確認統計 RPC 存在、journals RLS 啟用及登入者 SELECT／INSERT／UPDATE 權限；不代替 C／D 真實資料庫交易和 RLS 測試。實機 iOS／Android 由組員使用 Preview 確認。本次未執行 migration、seed 或資料清除。
