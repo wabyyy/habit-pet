@@ -20,7 +20,7 @@ http
         new URL(req.url, "http://localhost").pathname,
       );
       // Bundle the two browser entry points with the pinned local SDK.
-      if (["/main.js", "/auth.js", "/pet.js"].includes(pathname)) {
+      if (["/main.js", "/auth.js", "/pet.js", "/friend.js"].includes(pathname)) {
         const output = await build({
           entryPoints: ["src" + pathname],
           bundle: true,

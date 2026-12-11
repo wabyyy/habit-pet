@@ -27,6 +27,11 @@ const strokes = {
   clock:
     '<circle cx="20" cy="20" r="15" fill="none"/><path d="M20 10v12l8 4"/>',
   list: '<path d="m5 9 3 3 5-6M18 10h17M5 22h7m6 0h17M5 33h7m6 0h17" fill="none"/>',
+  friends:
+    '<circle cx="14" cy="13" r="6" fill="none"/>' +
+    '<path d="M3 35v-5a11 11 0 0 1 22 0v5Z" fill="none"/>' +
+    '<path d="M27 8a6 6 0 0 1 0 12" fill="none"/>' +
+    '<path d="M29 24c5 0 8 4 8 9v2h-8" fill="none"/>',
 };
 export function illustration(id, className = "") {
   return `<svg class="art-icon ${className}" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${strokes[id] || strokes.leaf}</svg>`;

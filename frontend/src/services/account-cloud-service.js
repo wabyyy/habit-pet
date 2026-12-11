@@ -50,6 +50,59 @@ export async function createAccountCloudService(
       activityApi: createActivityApi(client, options),
     });
     service.accountNickname = profile.nickname;
+        // 查詢指定習慣日是否已有飼料獎勵
+    service.getHabitReward = async (habitId, habitDate) => {
+      if (controller.signal.aborted) {
+        throw new HabitError(
+          "UNAUTHENTICATED",
+          "登入狀態已改變。"
+        );
+      }
+
+      const { data: authData, error: authError } =
+        await client.auth.getUser();
+
+      if (
+        authError ||
+        authData?.user?.id !== user.id ||
+        controller.signal.aborted
+      ) {
+        throw new HabitError(
+          "UNAUTHENTICATED",
+          "登入狀態已改變。"
+        );
+      }
+
+      const { data, error } = await client
+        .from("food_transactions")
+        .select("amount_delta")
+        .eq("user_id", user.id)
+        .eq("habit_id", String(habitId))
+        .eq("habit_date", habitDate)
+        .eq("reason", "habit_reward")
+        .maybeSingle()
+        .abortSignal(controller.signal);
+
+      if (error) {
+        throw new HabitError(
+          "CLOUD_ERROR",
+          "暫時無法確認飼料獎勵。"
+        );
+      }
+
+      if (!data) return null;
+
+      const amount = Number(data.amount_delta);
+
+      if (!Number.isSafeInteger(amount) || amount <= 0) {
+        throw new HabitError(
+          "CLOUD_ERROR",
+          "飼料獎勵資料格式不正確。"
+        );
+      }
+
+      return amount;
+    };
     service.dispose = () => controller.abort();
     return service;
   } catch (error) {
