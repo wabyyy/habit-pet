@@ -42,7 +42,8 @@ const dispose = () => controller.abort(); // 登出、切換帳號或離開畫�
 - `search_user_by_friend_code` 傳 `p_friend_code`，回傳的資料列會映射為 `{ userId, nickname }`。空結果回報 `FRIEND_CODE_NOT_FOUND`。
 - `respond_friend_request` 傳 `p_friendship_id` 和 `p_response`，UI 的 `accept`／`reject` 轉成 `accepted`／`declined`。`remove_friend` 傳 `p_friendship_id`，成功回傳 `true`。兩個操作都會讀回關係狀態驗證。
 - `FriendshipServiceOptions` 與選用的 `FriendshipRpcContract` 定義在 `src/services/contracts.d.ts`。B 組使用預設契約即可；替代環境可按操作覆寫。
-- 送邀請只寫 `requester_id`、`recipient_id`。待處理與好友清單依登入者篩選，支援 `{ offset, limit }`，預設每頁 50 筆。關係 ID 用字串保留 bigint 精度。
+- `sendFriendRequest(recipientId)` 呼叫 `send_friend_request(p_recipient_id)`，邀請者由登入 session 決定。若成對紀錄已拒絕，RPC 依本次發送方向重設為 `pending`、清空回覆時間並配發新 ID。待處理或已接受的關係會回報 `DUPLICATE_REQUEST`。部署前端前先套用 `supabase/migrations/202612120001_d_send_friend_request.sql`；缺少 RPC 的環境會回報 `RPC_CONTRACT_REQUIRED`。
+- 待處理與好友清單依登入者篩選，支援 `{ offset, limit }`，預設每頁 50 筆。關係 ID 用字串保留 bigint 精度。回覆時傳入使用者在目前清單中選取的邀請 `row.id`。收到 `FORBIDDEN` 或 `CONFLICT` 時重新讀取清單，由使用者重新選擇邀請。
 - 清單維持 `counterpartId`，可用 `listFriendDisplayNames()` 批次取得顯示名稱。它呼叫無參數的 `get_friend_display_names()`，只回傳本人收到／送出的 pending 邀請及 accepted 好友對方的 `user_id`、`nickname`。Service 映射成 `{ userId, nickname }`，NULL 或空白暱稱會映射成 `null`。
 - 新 RPC 需要另外審核並套用 `supabase/migrations/202612100001_d_friend_display_names.sql`。在未部署的環境可先用 UUID 顯示；原有清單與 Profiles RLS 維持原樣。
 - 登出、換帳號或卸載畫面時中止舊的 controller，丟棄舊結果並為新帳號建立 service。收到 `FriendshipError` 可依 `code` 顯示錯誤；衝突、操作結果不明或成功後先重讀清單。

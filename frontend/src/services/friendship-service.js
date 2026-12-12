@@ -47,9 +47,13 @@ export class FriendshipError extends Error {
 
 const fail = (code) => new FriendshipError(code);
 
-function databaseError(error, status) {
+function databaseError(error, status, rpcName) {
   if (status === 401 || ["PGRST301", "PGRST303", "28000"].includes(error?.code))
     return fail("UNAUTHENTICATED");
+  if (
+    rpcName === "respond_friend_request" && error?.code === "P0001" &&
+    error.message === "Request not found, unauthorized, or already handled"
+  ) return fail("CONFLICT");
   switch (error?.code) {
     case "23505":
       return fail("DUPLICATE_REQUEST");
@@ -144,7 +148,7 @@ export function createFriendshipService(
     return actor;
   }
 
-  async function execute(query) {
+  async function execute(query, rpcName) {
     checkActive();
     let result;
     try {
@@ -154,7 +158,7 @@ export function createFriendshipService(
       throw fail("CLOUD_ERROR");
     }
     checkActive();
-    if (result.error) throw databaseError(result.error, result.status);
+    if (result.error) throw databaseError(result.error, result.status, rpcName);
     return result.data;
   }
 
@@ -215,7 +219,7 @@ export function createFriendshipService(
 
   async function writeRpc(actor, name, args) {
     await currentUser(actor);
-    const data = await execute(client.rpc(name, args));
+    const data = await execute(client.rpc(name, args), name);
     await currentUser(actor);
     return data;
   }
@@ -256,14 +260,12 @@ export function createFriendshipService(
       if (!isUuid(recipient)) throw fail("INVALID_RECIPIENT");
       const target = recipient.toLowerCase();
       if (actor === target) throw fail("SELF_REQUEST");
-      const data = await execute(
-        client
-          .from("friendships")
-          .insert({ requester_id: actor, recipient_id: target })
-          .select(COLUMNS)
-          .single(),
-      );
-      const row = formatRow(data, actor);
+      const data = await writeRpc(actor, "send_friend_request", {
+        p_recipient_id: target,
+      });
+      if (!Array.isArray(data) || data.length !== 1)
+        throw fail("INVALID_RESPONSE");
+      const row = formatRow(data[0], actor);
       if (
         row.requesterId !== actor ||
         row.recipientId !== target ||

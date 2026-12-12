@@ -135,6 +135,7 @@ test("actual SDK uses Production RPC names, arguments and scalar results with th
   let nextId = 9007199254740993n;
   let rpcNoop = false;
   let rpcDenied = false;
+  let replacedDuringResponse = false;
   let invalidResponse = false;
   let removeResult = true;
   const calls = [];
@@ -174,27 +175,6 @@ test("actual SDK uses Production RPC names, arguments and scalar results with th
 
     if (url.pathname === "/rest/v1/friendships") {
       assert.match(url.searchParams.get("select"), /^id::text,/);
-      if (req.method === "POST") {
-        assert.deepEqual(Object.keys(body).sort(), [
-          "recipient_id",
-          "requester_id",
-        ]);
-        assert.equal(body.requester_id, actor);
-        if (
-          [...rows.values()].some(
-            (row) =>
-              participates(row, actor) && participates(row, body.recipient_id),
-          )
-        ) {
-          return send(
-            { code: "23505", message: "private constraint name" },
-            409,
-          );
-        }
-        const row = makeRow(actor, body.recipient_id);
-        rows.set(row.id, row);
-        return send(row, 201);
-      }
       assert.equal(req.method, "GET");
       assert.equal(
         url.searchParams.get("or"),
@@ -210,6 +190,21 @@ test("actual SDK uses Production RPC names, arguments and scalar results with th
               url.searchParams.get("status") === `eq.${row.status}`),
         ),
       );
+    }
+    if (url.pathname.endsWith("/send_friend_request")) {
+      assert.equal(req.method, "POST");
+      assert.deepEqual(Object.keys(body), ["p_recipient_id"]);
+      const target = body.p_recipient_id;
+      const existing = [...rows.values()].find(
+        (row) => participates(row, actor) && participates(row, target),
+      );
+      if (existing && existing.status !== "declined") {
+        return send({ code: "23505", message: "private diagnostic" }, 409);
+      }
+      const row = makeRow(actor, target);
+      if (existing) rows.delete(existing.id);
+      rows.set(row.id, row);
+      return send([row]);
     }
     if (url.pathname.endsWith("/get_friend_display_names")) {
       assert.equal(req.method, "POST");
@@ -259,6 +254,14 @@ test("actual SDK uses Production RPC names, arguments and scalar results with th
       const row = rows.get(body.p_friendship_id);
       if (rpcDenied || row?.recipient_id !== actor || row.status !== "pending")
         return deny();
+      if (replacedDuringResponse) {
+        rows.delete(row.id);
+        const renewed = makeRow(row.requester_id, row.recipient_id);
+        rows.set(renewed.id, renewed);
+        return send({
+          code: "P0001", message: "Request not found, unauthorized, or already handled",
+        }, 400);
+      }
       if (invalidResponse) return send({ status: body.p_response });
       if (!rpcNoop)
         Object.assign(row, {
@@ -399,6 +402,36 @@ test("actual SDK uses Production RPC names, arguments and scalar results with th
     outgoing: [],
   });
   assert.deepEqual(await serviceA.listFriendDisplayNames(), []);
+  const reopened = await serviceA.sendFriendRequest(b);
+  assert.notEqual(reopened.id, reverse.id);
+  assert.equal(reopened.requesterId, a);
+  assert.equal(reopened.recipientId, b);
+  assert.equal(reopened.status, "pending");
+  assert.equal(reopened.respondedAt, null);
+  assert.deepEqual(await serviceA.listFriendDisplayNames(), [
+    { userId: b, nickname: "Fixture B" },
+  ]);
+  await auth.signOut();
+  await login(1);
+  assert.equal((await serviceB.respondFriendRequest(reopened.id, "reject")).status, "declined");
+  await auth.signOut();
+  await login(0);
+  const nextRound = await serviceA.sendFriendRequest(b);
+  assert.notEqual(nextRound.id, reopened.id);
+  await auth.signOut();
+  await login(1);
+  const beforeStale = rpcCount();
+  for (const action of ["accept", "reject"]) {
+    await assert.rejects(serviceB.respondFriendRequest(reopened.id, action), { code: "FORBIDDEN" });
+  }
+  assert.equal(rpcCount(), beforeStale);
+  assert.ok((await serviceB.listFriendRequests()).incoming.some(({ id }) => id === nextRound.id));
+  replacedDuringResponse = true;
+  await assert.rejects(serviceB.respondFriendRequest(nextRound.id, "reject"), { code: "CONFLICT" });
+  replacedDuringResponse = false;
+  const [current] = (await serviceB.listFriendRequests()).incoming;
+  assert.notEqual(current.id, nextRound.id);
+  assert.equal((await serviceB.respondFriendRequest(current.id, "accept")).status, "accepted");
   await auth.signOut();
   assert.ok(!calls.some(({ path }) => path.includes("/profiles")));
 });
