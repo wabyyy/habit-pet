@@ -63,9 +63,10 @@ begin
   if (r ->> 'today')::date <> d1 then
     raise exception 'FAIL: 好友的「今天」應以主人時區計算為 %，得到 %', d1, r ->> 'today';
   end if;
-  if jsonb_array_length(r -> 'pets') <> 2
-     or exists (select 1 from jsonb_array_elements(r -> 'pets') p where (p.value ->> 'fedToday')::boolean) then
-    raise exception 'FAIL: 應看到主人的兩隻寵物且今天都還沒餵，得到 %', r -> 'pets';
+  -- 主人可能原本就有寵物（真實帳號），只檢查剛領養的兩隻
+  if (select count(*) from jsonb_array_elements(r -> 'pets') p
+      where (p.value ->> 'id')::bigint in (p1, p2) and not (p.value ->> 'fedToday')::boolean) <> 2 then
+    raise exception 'FAIL: 應看到主人新領養的兩隻寵物且今天都還沒餵，得到 %', r -> 'pets';
   end if;
   if exists (select 1 from jsonb_array_elements(fl -> 'friends') f where f.value ->> 'userId' = s::text) then
     raise exception 'FAIL: 沒有好友關係的人不應出現在清單';
