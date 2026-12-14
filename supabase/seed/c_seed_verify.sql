@@ -67,9 +67,9 @@ where coalesce(c.n, 0) <> coalesce(r.n, 0)
 union all
 select '飼料餘額曾小於 0', count(*) from running where bal < 0
 union all
-select '餵食者不是寵物主人', count(*)
+select '好友餵食日期與餵食者身分不一致', count(*)   -- 主人自己餵沒有日期；好友來餵一定有（12/14 起）
 from public.pet_interactions pi join public.pets p on p.id = pi.pet_id
-where p.owner_id in (select id from su) and pi.actor_id <> p.owner_id
+where p.owner_id in (select id from su) and (pi.actor_id <> p.owner_id) <> (pi.friend_feed_date is not null)
 union all
 select '餵食早於領養', count(*)
 from public.pet_interactions pi join public.pets p on p.id = pi.pet_id
