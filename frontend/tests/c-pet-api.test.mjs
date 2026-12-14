@@ -165,3 +165,88 @@ test("invalid server payloads become CLOUD_ERROR", async () => {
   const client = fakeClient({ get_pet_overview: { data: { foodBalance: 1, pets: [{ id: 1, stage: "giant" }], petTypes: [] }, error: null } });
   await assert.rejects(createPetApi(client).getOverview(), (e) => e.code === "CLOUD_ERROR");
 });
+
+test("listFriendPets maps friends, pets and fedToday", async () => {
+  const client = fakeClient({
+    list_friend_pets: {
+      data: {
+        foodBalance: 25,
+        feedCost: 20,
+        feedExperience: 15,
+        friends: [
+          {
+            userId: "00000000-0000-0000-0000-000000000002",
+            nickname: "小明",
+            today: "2026-12-14",
+            pets: [{ ...petRow, fedToday: true }, { ...petRow, id: 6, fedToday: false }],
+          },
+          { userId: "00000000-0000-0000-0000-000000000003", nickname: "阿華", today: "2026-12-13", pets: [] },
+        ],
+      },
+      error: null,
+    },
+  });
+  const result = await createPetApi(client).listFriendPets();
+  assert.equal(client.calls[0].name, "list_friend_pets");
+  assert.equal(result.foodBalance, 25);
+  assert.equal(result.feedCost, 20);
+  assert.equal(result.friends.length, 2);
+  assert.equal(result.friends[0].nickname, "小明");
+  assert.equal(result.friends[0].today, "2026-12-14");
+  assert.deepEqual(result.friends[0].pets.map((p) => [p.id, p.fedToday]), [["5", true], ["6", false]]);
+  assert.deepEqual(result.friends[1].pets, []);
+});
+
+test("feedPet on a friend's pet returns friendFeed and the owner's date", async () => {
+  const client = fakeClient({
+    feed_pet: {
+      data: {
+        pet: petRow,
+        foodBalance: 5,
+        experienceGained: 15,
+        levelBefore: 3,
+        levelAfter: 3,
+        levelsGained: 0,
+        stageBefore: "young",
+        stageAfter: "young",
+        stageChanged: false,
+        friendFeed: true,
+        feedDate: "2026-12-14",
+      },
+      error: null,
+    },
+  });
+  const result = await createPetApi(client).feedPet("5", { requestId: "req-1" });
+  assert.equal(result.friendFeed, true);
+  assert.equal(result.feedDate, "2026-12-14");
+});
+
+test("feedPet maps ALREADY_FED_TODAY to a HabitError on petId", async () => {
+  const client = fakeClient({
+    feed_pet: {
+      data: null,
+      error: {
+        code: "22023",
+        hint: "ALREADY_FED_TODAY",
+        details: "petId",
+        message: "今天已經餵過這隻寵物了，明天再來吧。",
+      },
+    },
+  });
+  await assert.rejects(
+    createPetApi(client).feedPet("5", { requestId: "req-2" }),
+    (error) =>
+      error instanceof HabitError &&
+      error.code === "ALREADY_FED_TODAY" &&
+      error.field === "petId" &&
+      error.message.includes("今天已經餵過"),
+  );
+});
+
+test("listFriendPets rejects a payload without friends", async () => {
+  const client = fakeClient({ list_friend_pets: { data: { foodBalance: 1 }, error: null } });
+  await assert.rejects(
+    createPetApi(client).listFriendPets(),
+    (error) => error instanceof HabitError && error.code === "CLOUD_ERROR",
+  );
+});

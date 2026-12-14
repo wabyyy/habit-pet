@@ -71,3 +71,24 @@
 - 先在同一交易內完整演練（清除、migration、兩份驗收測試、重產測試資料、驗證）後回滾，確認無誤再正式套用。
 - 正式套用後：`c_activity_checkins_test.sql` 與 `c_pet_feeding_test.sql` 皆通過（交易回滾）；`c_seed_verify.sql` 14 項規則皆 0 違規；`pet_rules` 為預設值，沒有留下測試寵物。
 - 測試資料：20 個測試帳號，活動 3,514、打卡 3,549、達標獎勵 2,295、餵食 753、寵物 21。
+
+---
+
+# 已套用：C 好友餵食 Supabase 變更
+
+狀態：2026-12-14 由 C 在 SQL Editor 套用。這份 migration 已執行，請勿再次貼入。
+
+完整 SQL：migrations/202612140001_c_friend_feeding.sql。規格與範例：docs/c/PET_API.md。
+
+## 具體改動
+
+1. `feed_pet` 改為也能餵已接受好友的寵物（`friendships.status = 'accepted'`，雙向皆可），扣餵食者自己的飼料、沿用 `pet_rules` 與升級規則。每位好友每天對同一隻寵物一次，日期以寵物主人的 `profiles.timezone` 計，寫入既有的 `pet_interactions.friend_feed_date`（沿用既有唯一索引）。第二次回 `ALREADY_FED_TODAY`；非好友回 `NOT_FOUND`。回傳多了 `friendFeed`、`feedDate`，原欄位不變。
+2. 新增 `list_friend_pets()`：已接受好友的暱稱、主人時區的今天、寵物與 `fedToday`。SECURITY DEFINER、空 search_path、只有 authenticated 可執行。
+3. 新增 `pet_interactions` BEFORE INSERT 觸發器 `pet_interactions_validate`：主人的互動不能有 `friend_feed_date`；非主人的互動必須是餵食、有已接受好友關係、日期為主人時區當天。
+4. 內部函式 `c_are_friends`、`c_local_date`（不開放呼叫）。不修改 D 的 `friendships` 表、政策與函式；只用雙方 user id 判斷，不依賴 `friendships.id`。
+
+## 驗證
+
+- 先在同一交易內演練（migration、`c_pet_feeding_test.sql`、`c_friend_feeding_test.sql`）後回滾，確認無誤再正式套用。
+- 正式套用後：`c_activity_checkins_test.sql`、`c_pet_feeding_test.sql`、`c_friend_feeding_test.sql` 皆通過（交易回滾）；`c_seed_verify.sql` 14 項規則皆 0 違規。
+- `c_pet_feeding_test.sql` 第 8 節改為先移除兩個測試帳號間的好友關係（回滾後還原），避免兩人剛好是好友時誤判。
