@@ -147,3 +147,62 @@ export interface ActivityApi {
     options: { requestId: string; expectedRevision: number },
   ): Promise<Activity>;
 }
+
+/** Optional operation overrides for compatibility tests or alternate deployments. */
+export interface FriendshipRpcContract {
+  search?: {
+    codeParam: string;
+    userIdField: string;
+    nicknameField?: string;
+  };
+  respond?: {
+    idParam: string;
+    decisionParam: string;
+    accept: string;
+    reject: string;
+    rejectedStatus?: string;
+  };
+  remove?: { idParam: string };
+}
+
+export interface FriendshipServiceOptions {
+  expectedUserId?: string;
+  signal?: AbortSignal;
+  /** Omitted operations use the established Production parameter names and values. */
+  rpcContract?: FriendshipRpcContract;
+}
+
+export interface Friendship {
+  id: string;
+  requesterId: string;
+  recipientId: string;
+  counterpartId: string;
+  status: string;
+  requestedAt: string;
+  respondedAt: string | null;
+}
+
+export interface FriendshipPage {
+  offset?: number;
+  limit?: number;
+}
+
+export interface FriendshipService {
+  searchUserByFriendCode(
+    code: string,
+  ): Promise<{ userId: string; nickname: string | null }>;
+  sendFriendRequest(recipientId: string): Promise<Friendship>;
+  listFriendRequests(page?: FriendshipPage): Promise<{
+    incoming: Friendship[];
+    outgoing: Friendship[];
+  }>;
+  listFriends(page?: FriendshipPage): Promise<Friendship[]>;
+  listFriendDisplayNames(): Promise<
+    Array<{ userId: string; nickname: string | null }>
+  >;
+  respondFriendRequest(
+    id: string,
+    decision: "accept" | "reject",
+  ): Promise<Friendship | null>;
+  removeFriend(id: string): Promise<true>;
+}
