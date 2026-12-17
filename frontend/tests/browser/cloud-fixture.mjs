@@ -21,6 +21,8 @@ export function createCloudBackend({
     nextId: 1000,
     checkinIds: new Map(),
     fail: null,
+    rewardAmount: null,
+    rewards: new Map(),
   };
 }
 async function serviceFor(backend, id) {
@@ -145,6 +147,17 @@ export async function installCloudApi(context, backend, state) {
           throw Error(`Unexpected profiles request: ${req.method()}`);
         }
         const service = await serviceFor(backend, id);
+        if (path.endsWith("/food_transactions")) {
+          if (
+            url.searchParams.get("user_id") !== `eq.${id}` ||
+            url.searchParams.get("reason") !== "eq.habit_reward"
+          )
+            return send({ code: "42501" }, 403);
+          const habit = url.searchParams.get("habit_id")?.slice(3);
+          const date = url.searchParams.get("habit_date")?.slice(3);
+          const amount = backend.rewards.get(`${id}:${habit}:${date}`);
+          return send(amount == null ? [] : [{ amount_delta: amount }]);
+        }
         if (path.endsWith("/habit_checkins")) {
           if (
             url.searchParams.get("habits.user_id") !== `eq.${id}` ||
@@ -271,22 +284,28 @@ export async function installCloudApi(context, backend, state) {
               },
               400,
             );
-          return send(
-            activity(
-              await service.recordActivity(
-                {
-                  habitId: String(payload.p_habit_id),
-                  quantity: payload.p_quantity,
-                  occurredAt: payload.p_occurred_at,
-                  notes: payload.p_notes || "",
-                },
-                {
-                  requestId: payload.p_request_id,
-                  expectedRevision: payload.p_expected_revision,
-                },
-              ),
-            ),
+          const saved = await service.recordActivity(
+            {
+              habitId: String(payload.p_habit_id),
+              quantity: payload.p_quantity,
+              occurredAt: payload.p_occurred_at,
+              notes: payload.p_notes || "",
+            },
+            {
+              requestId: payload.p_request_id,
+              expectedRevision: payload.p_expected_revision,
+            },
           );
+          // Optional award fixture for the reward dialog contract, not a SQL test.
+          if (backend.rewardAmount != null) {
+            const h = (
+              await service.listHabits({ date: saved.habitDate })
+            ).find((h) => h.id === saved.habitId);
+            const key = `${id}:${saved.habitId}:${saved.habitDate}`;
+            if (h?.todayProgress.isCompleted && !backend.rewards.has(key))
+              backend.rewards.set(key, backend.rewardAmount);
+          }
+          return send(activity(saved));
         }
         throw Error("Unexpected REST path " + path);
       } catch (error) {

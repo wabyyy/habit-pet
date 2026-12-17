@@ -39,6 +39,8 @@ export interface HabitService {
   listHabitStats?(): Promise<HabitStats>;
   /** Read-only all-scheduled-habits summary; separate from per-habit C stats. */
   getDailyCompletion?(): Promise<DailyCompletionSummary>;
+  /** Existing server-issued award only; null means none, errors mean unknown. */
+  getHabitReward?(habitId: string, habitDate: string): Promise<number | null>;
   /** Account workspace disposes in-flight requests on logout/account switch. */
   dispose?(): void;
   /** 僅本機測試服務提供，不得接到雲端資料刪除。 */
