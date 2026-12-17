@@ -1,4 +1,5 @@
--- 唯讀檢查：執行 c_seed_demo.sql 後，確認測試資料符合需求規格。每一列的 violations 都應為 0（共 14 項）。
+-- 唯讀檢查：執行 c_seed_demo.sql 後，確認測試資料符合需求規格。每一列的 violations 都應為 0（共 17 項）。
+-- 12/28：執行 c_seed_friends.sql 後，最後三項檢查好友餵食；沒有好友資料時這三項自然為 0。
 with su as (select id from auth.users where email like '%@seed.habitpet.test'),
 tz as (select id, timezone from public.profiles where id in (select id from su)),
 reward_days as (
@@ -67,9 +68,9 @@ where coalesce(c.n, 0) <> coalesce(r.n, 0)
 union all
 select '飼料餘額曾小於 0', count(*) from running where bal < 0
 union all
-select '餵食者不是寵物主人', count(*)
+select '好友餵食日期與餵食者身分不一致', count(*)   -- 主人自己餵沒有日期；好友來餵一定有（12/14 起）
 from public.pet_interactions pi join public.pets p on p.id = pi.pet_id
-where p.owner_id in (select id from su) and pi.actor_id <> p.owner_id
+where p.owner_id in (select id from su) and (pi.actor_id <> p.owner_id) <> (pi.friend_feed_date is not null)
 union all
 select '餵食早於領養', count(*)
 from public.pet_interactions pi join public.pets p on p.id = pi.pet_id
@@ -97,4 +98,25 @@ join public.habits h on h.id = f.habit_id
 where f.user_id in (select id from su) and f.reason = 'habit_reward'
   and coalesce((select sum(a.quantity) from public.habit_checkins ci
                 join public.activity_logs a on a.id = ci.activity_id
-                where ci.habit_id = f.habit_id and ci.habit_date = f.habit_date), 0) < h.target_amount;
+                where ci.habit_id = f.habit_id and ci.habit_date = f.habit_date), 0) < h.target_amount
+union all
+select '好友餵食時不是已接受的好友', count(*)
+from public.pet_interactions pi join public.pets p on p.id = pi.pet_id
+where p.owner_id in (select id from su) and pi.actor_id <> p.owner_id
+  and not exists (select 1 from public.friendships f
+                  where f.status = 'accepted'
+                    and least(f.requester_id, f.recipient_id) = least(pi.actor_id, p.owner_id)
+                    and greatest(f.requester_id, f.recipient_id) = greatest(pi.actor_id, p.owner_id)
+                    and f.responded_at <= pi.occurred_at)
+union all
+select '好友餵食日期不是寵物主人當地的日期', count(*)
+from public.pet_interactions pi
+join public.pets p on p.id = pi.pet_id
+join tz on tz.id = p.owner_id
+where pi.friend_feed_date is not null and pi.friend_feed_date <> (pi.occurred_at at time zone tz.timezone)::date
+union all
+select '好友同一天餵同一隻超過一次', count(*)
+from (select pi.actor_id, pi.pet_id, pi.friend_feed_date
+      from public.pet_interactions pi join public.pets p on p.id = pi.pet_id
+      where p.owner_id in (select id from su) and pi.friend_feed_date is not null
+      group by 1, 2, 3 having count(*) > 1) x;

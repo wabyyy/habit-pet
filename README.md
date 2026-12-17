@@ -59,6 +59,7 @@ git switch -c feat/your-name-habits
 | `docs/a/`                                          | A 的串接、同步、部署與安全檢查狀態                  |
 | `supabase/migrations/`                             | 已確認的資料庫變更紀錄，由 C／D 接續維護            |
 | `docs/d/JOURNALS.md`                               | D 組日記 API、RLS 盤點與整合測試說明                |
+| `docs/c/`                                         | C 的 API、[ERD 與關聯綱目](docs/c/ERD.md)、[資料庫啟動說明](docs/c/SETUP.md)、[測試清單](docs/c/TESTS.md) |
 
 使用 Node.js 22 或以上的支援版本：
 
