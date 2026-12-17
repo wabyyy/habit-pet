@@ -1,6 +1,6 @@
 # Habit Pet 資料庫 ERD 與關聯綱目
 
-依 2026-12-16 線上 Supabase（`public` schema）實際欄位、主鍵、外鍵與唯一限制整理，包含 12/21 的 migration。
+依 2026-12-16 線上 Supabase（`public` schema）實際欄位、主鍵、外鍵與唯一限制整理，包含 `202612210001` migration（12/16 套用）。
 共 14 張表，加上 Supabase 內建的 `auth.users`。負責人：A＝習慣設定，C＝活動、打卡、飼料、寵物，D＝帳號、個資、日記、好友。
 **D 負責的表（`profiles`、`friendships`、`journals`、`user_consents`）由 C 依線上狀態代為整理，請 D 核對。**
 
@@ -25,10 +25,10 @@ erDiagram
   HABITS ||--|{ HABIT_SCHEDULES : "每週排程"
   HABITS ||--o{ HABIT_CHECKINS : "打卡"
   ACTIVITY_LOGS ||--o{ HABIT_CHECKINS : "計入"
-  HABITS ||--o{ FOOD_TRANSACTIONS : "達標獎勵來源"
+  HABITS |o--o{ FOOD_TRANSACTIONS : "達標獎勵來源"
   PET_TYPES ||--o{ PETS : "種類"
   PETS ||--o{ PET_INTERACTIONS : "被餵"
-  PET_INTERACTIONS ||--o| FOOD_TRANSACTIONS : "餵食扣款"
+  PET_INTERACTIONS |o--o| FOOD_TRANSACTIONS : "餵食扣款"
 
   AUTH_USERS {
     uuid id PK
@@ -158,6 +158,8 @@ erDiagram
 
 `PET_RULES` 不連其他表：它是一列全域數值，由函式讀取。
 
+`food_transactions` 的 `habit_id`、`pet_interaction_id` 可為空值（獎勵沒有餵食、扣款沒有習慣），所以這兩條線靠 `food_transactions` 那一端是「0 或 1」（`|o`）。
+
 ## 關聯綱目
 
 <u>底線</u>為主鍵，`→` 為外鍵，`?` 表示可為空值。
@@ -180,6 +182,77 @@ erDiagram
 | C | food_transactions(<u>id</u>, user_id → profiles, amount_delta, reason, habit_id? → habits, habit_date?, pet_interaction_id? → pet_interactions UK, created_at)，達標獎勵 UK(habit_id, habit_date) |
 
 部分唯一索引（`where request_id is not null`、`where goal_type = 'check'`、`where reason = 'habit_reward'`）只對符合條件的列生效。
+
+## 概念 ERD（給老師看的版本）
+
+上面的圖是實體資料表。畫給老師的概念 ERD（Chen 表示法）時，14 張表不是 14 個實體，而是：**11 個實體（其中 3 個弱實體）＋ 2 個多對多關係 ＋ 1 張參數表**。`auth.users` 是 Supabase 內建的登入表，概念上和 `profiles` 合併成「使用者」。
+
+**強實體（8 個）**
+
+| 實體 | 資料表 | 主鍵 |
+| --- | --- | --- |
+| 使用者 | profiles | 使用者 ID |
+| 習慣 | habits | 習慣 ID |
+| 計量單位 | units | 單位 ID |
+| 活動紀錄 | activity_logs | 活動 ID |
+| 寵物種類 | pet_types | 種類 ID |
+| 寵物 | pets | 寵物 ID |
+| 寵物互動紀錄 | pet_interactions | 互動 ID |
+| 飼料交易紀錄 | food_transactions | 交易 ID |
+
+**弱實體（3 個，雙框；識別關係用雙菱形，部分鍵畫虛線底線）**
+
+| 弱實體 | 擁有者 | 識別關係 | 部分鍵 | 說明 |
+| --- | --- | --- | --- | --- |
+| 習慣排程 | 習慣 | 安排於 | 星期 | 沒有自己的 ID，主鍵就是 (habit_id, weekday)；習慣刪掉排程就沒意義。也可以畫成習慣的多值屬性 {執行星期}，轉成表格結果一樣。 |
+| 日記 | 使用者 | 撰寫 | 日期 | 一人一天一篇，UK(user_id, entry_date)。資料表另外加了流水號 id 當代理鍵。 |
+| 同意紀錄 | 使用者 | 簽署 | 條款版本＋隱私版本 | UK(user_id, terms_version, privacy_version)。同樣有代理鍵 id。 |
+
+日記和同意紀錄在資料表上有自己的 id，畫成強實體也說得通；判斷依據是「不靠使用者就無法識別」，所以概念圖建議畫成弱實體。若老師只認「沒有自己主鍵」才算弱實體，就只有習慣排程一個。
+
+**有屬性的多對多關係（菱形，屬性掛在菱形上）**
+
+| 關係 | 連接 | 基數 | 關係屬性 | 資料表 |
+| --- | --- | --- | --- | --- |
+| 打卡（計入） | 習慣 — 活動紀錄 | M : N | 歸屬日期、習慣名稱／圖示／目標型別快照 | habit_checkins |
+| 好友 | 使用者 — 使用者（遞迴，角色：邀請者／受邀者） | M : N | 狀態、邀請時間、回覆時間 | friendships |
+
+**一對多／一對一關係**（左邊是 1）
+
+| 關係 | 基數 | 參與 |
+| --- | --- | --- |
+| 使用者 建立 習慣 | 1 : N | 習慣全部參與 |
+| 使用者 記錄 活動紀錄 | 1 : N | 活動全部參與 |
+| 使用者 領養 寵物 | 1 : N | 寵物全部參與 |
+| 使用者 執行 寵物互動 | 1 : N | 互動全部參與（主人或好友） |
+| 使用者 擁有 飼料交易 | 1 : N | 交易全部參與 |
+| 計量單位 衡量 習慣／活動紀錄 | 1 : N | 習慣、活動全部參與 |
+| 寵物種類 分類 寵物 | 1 : N | 寵物全部參與 |
+| 寵物 接受 寵物互動 | 1 : N | 互動全部參與 |
+| 習慣 產生 獎勵交易 | 1 : N | 兩邊都部分參與（扣款交易沒有習慣） |
+| 寵物互動 產生 扣款交易 | 1 : 1 | 兩邊都部分參與（摸摸沒有扣款、獎勵沒有互動） |
+
+**不畫進 ERD：** `pet_rules` 是只有一列的系統參數（每次發幾份飼料、升一級要多少經驗），不是實體。報告裡可以在 ERD 旁邊註明。
+
+**衍生屬性（畫虛線橢圓）：** 寵物的等級、成長階段，使用者的飼料餘額，習慣的連續天數、累積達標天數。這些都不存，由函式計算。
+
+## 正規化
+
+**1NF。** 每個欄位都是單一值。習慣的執行星期沒有存成陣列，而是拆到 `habit_schedules` 一天一列。
+
+**2NF。** 有組合主鍵的只有 `habit_schedules`（沒有非鍵屬性）和 `habit_checkins`。`habit_checkins.habit_date` 其實只由活動決定（活動時間換算成當時時區的日期），是刻意保留的部分相依，原因見下方。
+
+**3NF／BCNF。** 其他表都用代理鍵，非鍵屬性只依賴主鍵；`units.code`、`pet_types.code`、`profiles.friend_code` 是候選鍵。可以算出來的值（等級、階段、飼料餘額、連續天數）都不存，避免更新異常。
+
+**刻意保留的重複資料**（都有約束、觸發器或驗證腳本保證一致）：
+
+| 欄位 | 為什麼不去掉 | 如何保持一致 |
+| --- | --- | --- |
+| `habit_checkins.habit_date` | 使用者之後改時區，舊紀錄的日期不能跟著變；而且「勾選型一天一次」的唯一索引需要這個欄位 | 只在打卡時寫入一次 |
+| `habit_checkins.habit_name／habit_icon／goal_type` | 歷史要顯示打卡當時的名稱和型別 | 打卡時的快照，不更新 |
+| `pet_interactions.friend_feed_date` | 「好友每天只能餵一次」需要唯一索引；主人改時區後舊紀錄不能變 | `pet_interactions_validate` 觸發器檢查是主人時區的當天 |
+| `pets.experience` | 寵物頁每次都要讀，不想每次加總全部互動 | 和互動在同一交易更新；驗證腳本檢查等於 `experience_delta` 總和 |
+| 扣款交易的 `food_transactions.user_id` | 餘額直接用 `user_id` 加總 | `food_transactions_validate` 檢查等於餵食者 |
 
 ## 設計重點
 
