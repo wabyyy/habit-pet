@@ -84,3 +84,45 @@ test("malformed statistics do not become zero or silently merge different habits
     (e) => e.code === "CLOUD_ERROR",
   );
 });
+
+test("missing numbers, impossible totals and invalid dates require a retry instead of showing zero", async () => {
+  for (const patch of [
+    { currentStreak: null },
+    { totalQuantity: "" },
+    { completedDays: false },
+    { currentStreak: 7 },
+    { longestStreak: 9 },
+  ]) {
+    const f = fixture();
+    f.client.rpc = () =>
+      Promise.resolve({
+        data: { ...response, habits: [{ ...response.habits[0], ...patch }] },
+        error: null,
+      });
+    await assert.rejects(
+      createHabitStatsService(f.client, { expectedUserId: owner })(),
+      (e) => e.code === "CLOUD_ERROR",
+    );
+  }
+  const f = fixture();
+  f.client.rpc = () =>
+    Promise.resolve({
+      data: { ...response, today: "2026-02-30" },
+      error: null,
+    });
+  await assert.rejects(
+    createHabitStatsService(f.client, { expectedUserId: owner })(),
+    (e) => e.code === "CLOUD_ERROR",
+  );
+});
+
+test("statistics from the previous account day cannot be displayed as today's totals", async () => {
+  const f = fixture();
+  const list = createHabitStatsService(f.client, {
+    expectedUserId: owner,
+    timezone: "Asia/Taipei",
+    now: () => new Date("2026-12-10T16:00:00Z"),
+    signal: new AbortController().signal,
+  });
+  await assert.rejects(list(), (e) => e.code === "CLOUD_ERROR");
+});

@@ -62,6 +62,7 @@ export async function createAccountCloudService(
     service.listHabitStats = createHabitStatsService(client, {
       ...options,
       expectedUserId: user.id,
+      timezone: profile.timezone,
     });
     service.journals = createSupabaseJournalService(client, {
       ...options,

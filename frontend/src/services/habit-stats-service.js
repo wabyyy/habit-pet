@@ -1,10 +1,10 @@
-import { HabitError } from "../domain/habits.js";
+import { HabitError, dateInZone } from "../domain/habits.js";
 import { createPetApi } from "./c-pet-api.js";
 
 /** C's scheduled-day statistics, bound to the workspace's verified owner. */
 export function createHabitStatsService(
   client,
-  { expectedUserId, signal } = {},
+  { expectedUserId, signal, timezone, now = () => new Date() } = {},
 ) {
   const api = createPetApi(client, { signal });
   const changed = () =>
@@ -25,6 +25,10 @@ export function createHabitStatsService(
     const ids = new Set();
     if (
       !/^\d{4}-\d{2}-\d{2}$/.test(result.today) ||
+      !Number.isFinite(Date.parse(result.today + "T00:00:00Z")) ||
+      new Date(result.today + "T00:00:00Z").toISOString().slice(0, 10) !==
+        result.today ||
+      (timezone && result.today !== dateInZone(now(), timezone)) ||
       !integer(result.completedDays) ||
       result.habits.some((h) => {
         const invalid =
@@ -33,6 +37,9 @@ export function createHabitStatsService(
           !integer(h.currentStreak) ||
           !integer(h.longestStreak) ||
           !integer(h.completedDays) ||
+          h.currentStreak > h.longestStreak ||
+          h.longestStreak > h.completedDays ||
+          !Number.isSafeInteger(Math.round(h.totalQuantity * 100)) ||
           !h.unitId ||
           !h.unitLabel;
         ids.add(h.habitId);

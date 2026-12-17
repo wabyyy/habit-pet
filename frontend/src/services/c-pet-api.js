@@ -54,7 +54,8 @@ function toCount(value) {
 }
 
 export function mapPet(row) {
-  if (!row || typeof row !== "object" || row.id == null) throw invalidResponse();
+  if (!row || typeof row !== "object" || row.id == null)
+    throw invalidResponse();
   if (!STAGES.has(row.stage)) throw invalidResponse();
   return {
     id: String(row.id),
@@ -119,17 +120,25 @@ export function mapFeedResult(data) {
 export function mapHabitStats(data) {
   if (!data || typeof data !== "object" || !Array.isArray(data.habits))
     throw invalidResponse();
+  const statCount = (value) => {
+    if (
+      !["number", "string"].includes(typeof value) ||
+      (typeof value === "string" && !value.trim())
+    )
+      throw invalidResponse();
+    return toCount(value);
+  };
   return {
     today: String(data.today ?? ""),
-    completedDays: toCount(data.completedDays),
+    completedDays: statCount(data.completedDays),
     habits: data.habits.map((h) => {
       if (h?.habitId == null) throw invalidResponse();
       return {
         habitId: String(h.habitId),
-        currentStreak: toCount(h.currentStreak),
-        longestStreak: toCount(h.longestStreak),
-        completedDays: toCount(h.completedDays),
-        totalQuantity: toCount(h.totalQuantity),
+        currentStreak: statCount(h.currentStreak),
+        longestStreak: statCount(h.longestStreak),
+        completedDays: statCount(h.completedDays),
+        totalQuantity: statCount(h.totalQuantity),
         unitId: String(h.unitId ?? ""),
         unitLabel: String(h.unitLabel ?? ""),
       };

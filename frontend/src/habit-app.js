@@ -49,6 +49,7 @@ export function mountHabitApp(
       ? initialView
       : "today",
     date: dateInZone(new Date(), timezone),
+    followToday: true,
     habits: [],
     units: UNITS,
     loading: true,
@@ -60,6 +61,7 @@ export function mountHabitApp(
     activityError: null,
     allActivities: false,
     activityHabitId: "",
+    activityHabitName: "",
     stats: null,
     statsError: null,
     activityReady: service.activityReady === true,
@@ -153,7 +155,10 @@ export function mountHabitApp(
   }
   async function load() {
     const seq = ++loadSequence;
-    state.todayDate = today();
+    const requestedToday = today();
+    if (requestedToday !== state.todayDate && state.followToday)
+      state.date = requestedToday;
+    state.todayDate = requestedToday;
     if (state.view === "journals") {
       state.loading = false;
       state.error = null;
@@ -183,6 +188,8 @@ export function mountHabitApp(
           : null,
       ]);
       if (disposed || seq !== loadSequence) return;
+      // A response started yesterday must not paint yesterday's progress as today.
+      if (today() !== requestedToday) return load();
       state.units = units;
       state.habits = habits;
       state.activities = activities.error ? [] : activities;
@@ -193,6 +200,7 @@ export function mountHabitApp(
       shell();
     } catch (error) {
       if (disposed || seq !== loadSequence) return;
+      if (today() !== requestedToday) return load();
       state.error = error;
       state.loading = false;
       shell();
@@ -257,9 +265,18 @@ export function mountHabitApp(
     }
     const h =
       state.habits.find((h) => h.id === id) ||
+      state.habits.find(
+        (h) => h.id === state.activityHabitId && scheduledOn(h, state.date),
+      ) ||
       state.habits.find((h) => scheduledOn(h, state.date));
     if (!h) {
-      notify("先新增一個習慣，再把努力記下來吧。");
+      notify(
+        !state.habits.length
+          ? "先新增一個習慣，再把努力記下來吧。"
+          : state.habits.every((h) => state.date < h.createdOn)
+            ? "這天還沒建立習慣，請選擇建立後的排程日。"
+            : "這天沒有排程，是休息日；請選擇有排程的日期補登。",
+      );
       return;
     }
     lastFocus = document.activeElement;
@@ -316,14 +333,17 @@ export function mountHabitApp(
       state.saving = false;
       state.modal = null;
       document.body.style.overflow = previousOverflow;
-      state.date = m.draft.occurredAt.slice(0, 10);
+      state.date = saved.habitDate;
+      state.followToday = state.date === today();
       await load();
       if (disposed) return;
       const h = state.habits.find((h) => h.id === m.draft.habitId);
       notify(
-        h?.todayProgress?.isCompleted
-          ? "記下來了，這天的小約定達標了！"
-          : "這份努力，已經好好記下來了。",
+        state.date !== today()
+          ? `${state.date} 的活動已補記下來，達標與累積數字會依這一天更新。`
+          : h?.todayProgress?.isCompleted
+            ? "記下來了，這天的小約定達標了！"
+            : "這份努力，已經好好記下來了。",
       );
       root.querySelector('[data-action="record"]')?.focus();
       const before = saved.completionBefore;
@@ -381,6 +401,7 @@ export function mountHabitApp(
       state.modal = null;
       document.body.style.overflow = previousOverflow;
       state.date = today();
+      state.followToday = true;
       state.view = "today";
       state.allActivities = false;
       await load();
@@ -395,12 +416,13 @@ export function mountHabitApp(
       }
     }
   }
-  function closeEditor() {
+  function closeEditor({ refresh = true } = {}) {
     if (state.saving) return;
     state.modal = null;
     document.body.style.overflow = previousOverflow;
     root.querySelector(".modal-layer").innerHTML = "";
     if (lastFocus?.isConnected) lastFocus.focus();
+    if (refresh) refreshDay();
   }
   function draftSummary() {
     const d = state.modal.draft;
@@ -493,7 +515,7 @@ export function mountHabitApp(
       )
         return;
       if (state.saving) return;
-      closeEditor();
+      closeEditor({ refresh: false });
       state.view = button.dataset.view;
       state.message = "";
       await load();
@@ -501,6 +523,7 @@ export function mountHabitApp(
     }
     if (button.dataset.date) {
       state.date = button.dataset.date;
+      state.followToday = false;
       await load();
       return;
     }
@@ -513,6 +536,8 @@ export function mountHabitApp(
     }
     if (action === "habit-history") {
       state.activityHabitId = button.dataset.id;
+      state.activityHabitName =
+        state.habits.find((h) => h.id === button.dataset.id)?.name || "";
       state.allActivities = true;
       state.view = "activities";
       await load();
@@ -549,11 +574,13 @@ export function mountHabitApp(
     }
     if (action === "today") {
       state.date = today();
+      state.followToday = true;
       await load();
       return;
     }
     if (action === "previous-week" || action === "next-week") {
       state.date = shiftDate(state.date, action === "previous-week" ? -7 : 7);
+      state.followToday = false;
       await load();
       return;
     }
@@ -599,6 +626,8 @@ export function mountHabitApp(
   function onInput(event) {
     if (event.target.name === "historyHabit" && event.type === "change") {
       state.activityHabitId = event.target.value;
+      state.activityHabitName =
+        event.target.selectedOptions[0]?.textContent || "";
       shell();
       return;
     }
@@ -608,6 +637,7 @@ export function mountHabitApp(
       /^\d{4}-\d{2}-\d{2}$/.test(event.target.value)
     ) {
       state.date = event.target.value;
+      state.followToday = false;
       load();
       return;
     }
@@ -675,13 +705,11 @@ export function mountHabitApp(
     }
   }
   function refreshDay() {
-    const current = today();
+    if (disposed || document.visibilityState === "hidden") return;
+    dailyCompletion.refreshDate();
     if (state.view === "journals") return;
-    if (state.modal || state.saving || document.visibilityState === "hidden")
-      return;
-    if (state.date === state.todayDate && current !== state.todayDate)
-      state.date = current;
-    if (current !== state.todayDate) load();
+    if (state.modal || state.saving) return;
+    if (today() !== state.todayDate) void load();
   }
   const dayTimer = setInterval(refreshDay, 30000);
   window.addEventListener("focus", refreshDay);
