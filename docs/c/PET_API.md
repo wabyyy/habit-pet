@@ -1,4 +1,4 @@
-# C｜寵物、飼料與連續達標 API（12/07–12/13）
+# C｜寵物、飼料、好友餵食與連續達標 API（12/07–12/20）
 
 SQL：`supabase/migrations/202612090001_c_pet_feeding.sql`（2026-12-09 已套用）。
 前端包裝：`frontend/src/services/c-pet-api.js`。錯誤格式與 [API.md](API.md) 相同：`message` 可直接顯示，`hint` 是 `HabitError.code`，`details` 是欄位。
@@ -21,6 +21,7 @@ B 的 `pet-select-page.js` 目前把寵物存在 localStorage，經驗也在前�
 | `getLevel()`、`getStage()` | 直接用回傳的 `level`、`stage` |
 | `EXP_PER_LEVEL`、經驗條 | `experienceInLevel` / `experiencePerLevel` |
 | 「＋25 EXP」測試按鈕 | `feedPet(pet.id, { requestId })` |
+| 好友頁看好友的寵物（12/14 新增） | `listFriendPets()`，餵食一樣用 `feedPet(pet.id, { requestId })` |
 
 `typeCode` 就是 B 的 `speciesId`（`cat`、`dog`），`stage` 就是 B 的 `baby`、`young`、`adult`，圖片可沿用 `PET_IMAGES[typeCode][stage][mood]`。心情（mood）目前只在前端，沒有存資料庫。
 
@@ -88,18 +89,46 @@ update public.pet_rules set reward_food = 10, feed_cost = 20, feed_experience = 
 // 回傳
 { "pet": { …同上… }, "foodBalance": 9, "experienceGained": 250,
   "levelBefore": 1, "levelAfter": 3, "levelsGained": 2,
-  "stageBefore": "baby", "stageAfter": "young", "stageChanged": true }
+  "stageBefore": "baby", "stageAfter": "young", "stageChanged": true,
+  "friendFeed": false, "feedDate": null }
 ```
 
-同一筆交易內：鎖住本人的帳號列（同帳號的扣款依序處理）→ 檢查餘額 → 新增餵食互動 → 新增一筆負數扣款 → 寵物經驗增加。可一次跨多級，`levelsGained`、`stageChanged` 可用來顯示升級或長大的動畫。
+自己的寵物與已接受好友的寵物都用這個函式，飼料一律從**餵食者自己**扣，經驗加在寵物上，升級規則相同。
+
+同一筆交易內：鎖住本人的帳號列（同帳號的扣款依序處理）→ 鎖住寵物 →（好友）檢查好友關係與今天是否餵過 → 檢查餘額 → 新增餵食互動 → 新增一筆負數扣款 → 寵物經驗增加。可一次跨多級，`levelsGained`、`stageChanged` 可用來顯示升級或長大的動畫。
 
 | 錯誤 | 情況 |
 | --- | --- |
 | `INSUFFICIENT_FOOD` | 餘額少於 `feed_cost`，訊息含需要量與目前餘額；不會留下任何紀錄 |
-| `NOT_FOUND`（欄位 `petId`） | 寵物不存在或不是自己的（好友餵食 12/14 週加入） |
+| `NOT_FOUND`（欄位 `petId`） | 寵物不存在，或主人不是自己也不是已接受的好友（不透露寵物是否存在） |
+| `ALREADY_FED_TODAY`（欄位 `petId`） | 今天（寵物主人的時區）已經餵過這隻好友的寵物；不會扣款 |
 | `REQUEST_CONFLICT` | 同一 `requestId` 換了寵物 |
 
-同一 `requestId` 重送不會重複扣款，回傳目前狀態。
+同一 `requestId` 重送不會重複扣款，回傳目前狀態；之後即使解除好友，重送也拿得回原結果。
+
+好友餵食的規則（12/14 新增）：
+
+- 只有 `friendships.status = 'accepted'` 的好友可以餵，誰先邀請都可以；等待中、已拒絕、解除後都不行。
+- 每位好友每天對同一隻寵物只能餵一次，「每天」以**寵物主人**的 `profiles.timezone` 計算；不同寵物各算一次。
+- 回傳的 `friendFeed: true` 與 `feedDate`（主人時區的日期）可用來顯示「今天已幫小明餵過」。主人自己餵沒有每日次數限制，`feedDate` 為 `null`。
+- 主人與好友同時餵同一隻時會依序處理，經驗不會少算。
+
+## `listFriendPets` → `list_friend_pets`
+
+```json
+{
+  "foodBalance": 25, "feedCost": 20, "feedExperience": 15,
+  "friends": [{
+    "userId": "…uuid…", "nickname": "小明", "today": "2026-12-14",
+    "pets": [{ …同 getOverview 的寵物…, "fedToday": true }]
+  }]
+}
+```
+
+- 只列出已接受的好友（含沒有寵物的好友，`pets` 為空陣列），依暱稱排序。
+- `today` 是好友（寵物主人）時區的今天；`fedToday` 表示我今天是否已餵過這隻。
+- 可餵的條件：`!pet.fedToday && foodBalance >= feedCost`；按鈕仍要處理 `ALREADY_FED_TODAY`、`INSUFFICIENT_FOOD`、`NOT_FOUND`（例如對方剛解除好友）後重新讀取清單。
+- 好友名單本身（邀請、接受、移除）由 D 的 `friendship-service.js` 負責；這裡只負責寵物與餵食。
 
 ## `listHabitStats` → `list_habit_stats`
 
@@ -120,10 +149,13 @@ update public.pet_rules set reward_food = 10, feed_cost = 20, feed_experience = 
 
 ## 權限
 
-- `pets`、`pet_interactions`、`food_transactions`：本人可讀；`pet_types`、`pet_rules`：登入者可讀。
+- `pets`、`pet_interactions`、`food_transactions`：本人可讀（主人也看得到好友來餵的互動紀錄，但看不到好友的飼料）；`pet_types`、`pet_rules`：登入者可讀。好友的寵物只能透過 `list_friend_pets` 讀。
 - 這五張表前端都不能直接新增、修改、刪除，只能透過上面的函式。
 - 飼料交易一定有來源：獎勵必須有 `habit_id`＋`habit_date` 且屬於習慣主人；扣款必須連到一筆餵食互動且屬於餵食者。
+- 互動紀錄的資料庫檢查（12/14）：主人自己的互動沒有 `friend_feed_date`；非主人的互動必須是餵食、有已接受的好友關係，且 `friend_feed_date` 等於主人時區的當天。
 
 ## 驗收
 
 `supabase/tests/c_pet_feeding_test.sql`（交易回滾，不留資料），最後顯示「C 寵物與飼料測試全部通過」。涵蓋：種類與名字檢查、領養重送、25＋35 分鐘達標發一次飼料、勾選型同日重送不重複發、飼料不足拒絕且不留紀錄、餵食扣款與加經驗、餵食重送不重複扣款、一次跨兩級並進入成長期、經驗＝互動總和、每次餵食恰一筆扣款、連續天數（補登、今天未達標不中斷）、累積天數與累積量、跨帳號看不到也不能餵、前端不能直接寫表、未登入拒絕、資料庫層的來源檢查與每習慣日一筆獎勵。
+
+`supabase/tests/c_friend_feeding_test.sql`（交易回滾），最後顯示「C 好友餵食測試全部通過」。涵蓋：反方向邀請的已接受好友看得到並可餵、等待中的邀請看不到也不能餵、好友餵食扣訪客飼料並加主人寵物經驗、重送不重複扣款、同一天第二次 `ALREADY_FED_TODAY` 且不留紀錄、另一隻仍可餵、訪客飼料不足、主人改時區後依主人日期換日、好友餵食一次跨兩級、主人看得到好友的互動但看不到好友的飼料、解除好友後不能餵但重送拿回原結果、前端不能直接寫表、未登入拒絕、資料庫層檢查（非好友、主人帶日期、好友缺日期、同日兩筆）。

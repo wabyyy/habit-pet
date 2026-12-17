@@ -1,16 +1,27 @@
 import { escapeHTML } from "../utils/html.js";
 
-export function createHabitRewardDialog() {
+export function createHabitRewardDialog({ returnFocus } = {}) {
   const dialog = document.createElement("dialog");
   dialog.className = "habit-reward-dialog";
+  dialog.setAttribute("aria-labelledby", "habit-reward-title");
+  let disposed = false,
+    resolveClosed,
+    stay = true;
 
   document.body.appendChild(dialog);
 
-  function close() {
+  function close(continueHere = true) {
+    stay = continueHere;
     if (dialog.open) dialog.close();
   }
 
-  dialog.addEventListener("click", (event) => {
+  function onClose() {
+    const resolve = resolveClosed;
+    resolveClosed = null;
+    if (!disposed) returnFocus?.()?.focus({ preventScroll: true });
+    resolve?.(!disposed && stay);
+  }
+  function onClick(event) {
     if (event.target === dialog) close();
 
     if (event.target.closest('[data-reward-action="close"]')) {
@@ -18,18 +29,24 @@ export function createHabitRewardDialog() {
     }
 
     if (event.target.closest('[data-reward-action="pet"]')) {
-      close();
+      close(false);
       window.location.href = "./pet-preview.html";
     }
-  });
+  }
+  dialog.addEventListener("click", onClick);
+  dialog.addEventListener("close", onClose);
 
   return {
-    show({ habitName, amount }) {
-      if (!Number.isSafeInteger(amount) || amount <= 0) {
-        return;
+    show({ habitName, amount, date }) {
+      if (
+        disposed ||
+        dialog.open ||
+        !Number.isSafeInteger(amount) ||
+        amount <= 0
+      ) {
+        return Promise.resolve(false);
       }
-
-      if (dialog.open) dialog.close();
+      stay = true;
 
       dialog.innerHTML = `
         <div class="reward-content">
@@ -43,12 +60,12 @@ export function createHabitRewardDialog() {
 
           <p class="reward-eyebrow">LITTLE STEPS, BIG JOY</p>
 
-          <h2 class="reward-title">
+          <h2 class="reward-title" id="habit-reward-title">
             習慣達成！
           </h2>
 
           <p class="reward-description">
-            今天的你，又完成了一個小小約定。
+            ${escapeHTML(date || "這一天")} 的努力，已經好好記下來。
           </p>
 
           <div class="reward-habit">
@@ -92,12 +109,18 @@ export function createHabitRewardDialog() {
 
       dialog.showModal();
 
-      dialog
-        .querySelector('[data-reward-action="close"]')
-        ?.focus();
+      dialog.querySelector('[data-reward-action="close"]')?.focus();
+      return new Promise((resolve) => {
+        resolveClosed = resolve;
+      });
     },
 
     dispose() {
+      disposed = true;
+      resolveClosed?.(false);
+      resolveClosed = null;
+      dialog.removeEventListener("click", onClick);
+      dialog.removeEventListener("close", onClose);
       if (dialog.open) dialog.close();
       dialog.remove();
     },

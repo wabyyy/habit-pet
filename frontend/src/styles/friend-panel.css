@@ -1,9 +1,20 @@
-
 .friend-workspace {
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
   color: #405337;
+}
+
+@media (max-width: 700px) {
+  .mobile-tabs nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .mobile-tabs .nav-link {
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 4px;
+    font-size: 0.72rem;
+  }
 }
 
 .friend-page-heading {

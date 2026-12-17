@@ -24,6 +24,8 @@ export interface Habit extends HabitInput {
   createdOn: string;
   createdAt: string;
   updatedAt: string;
+  /** A uses the current database unit to read completion history. */
+  progressUnitId?: string;
   todayProgress?: { date: string; value: number; isCompleted: boolean } | null;
 }
 export interface HabitService {
@@ -33,6 +35,12 @@ export interface HabitService {
   accountNickname?: string;
   activityReady?: boolean;
   activityNotesMaxLength?: number;
+  journals?: JournalService;
+  listHabitStats?(): Promise<HabitStats>;
+  /** Read-only all-scheduled-habits summary; separate from per-habit C stats. */
+  getDailyCompletion?(): Promise<DailyCompletionSummary>;
+  /** Existing server-issued award only; null means none, errors mean unknown. */
+  getHabitReward?(habitId: string, habitDate: string): Promise<number | null>;
   /** Account workspace disposes in-flight requests on logout/account switch. */
   dispose?(): void;
   /** 僅本機測試服務提供，不得接到雲端資料刪除。 */
@@ -40,12 +48,17 @@ export interface HabitService {
   listActivities(options?: { date?: string }): Promise<Activity[]>;
   recordActivity(
     input: ActivityInput,
-    options?: { requestId?: string; expectedRevision?: number },
+    options?: {
+      requestId?: string;
+      expectedRevision?: number;
+      includeCompletionSnapshot?: boolean;
+    },
   ): Promise<Activity>;
   listUnits(): Promise<Array<{ id: string; label: string }>>;
   listHabits(options?: {
     date?: string;
     scheduledOnly?: boolean;
+    includeProgress?: boolean;
   }): Promise<Habit[]>;
   createHabit(
     input: HabitInput,
@@ -67,13 +80,31 @@ export interface Journal extends JournalInput {
 }
 export interface JournalService {
   mode: "supabase";
-  listJournals(options?: { from?: string; to?: string }): Promise<Journal[]>;
+  listJournals(options?: {
+    from?: string;
+    to?: string;
+    offset?: number;
+    limit?: number;
+  }): Promise<Journal[]>;
   createJournal(input: JournalInput): Promise<Journal>;
   updateJournal(id: string, input: JournalInput): Promise<Journal>;
 }
 export interface MountOptions {
   service?: HabitService;
   timezone?: string;
+}
+export interface HabitStats {
+  today: string;
+  completedDays: number;
+  habits: Array<{
+    habitId: string;
+    currentStreak: number;
+    longestStreak: number;
+    completedDays: number;
+    totalQuantity: number;
+    unitId: string;
+    unitLabel: string;
+  }>;
 }
 
 /** ISO 8601 timestamp 必須含 Z 或 offset；畫面 datetime-local 先依帳號時區轉換。 */
@@ -93,6 +124,19 @@ export interface Activity extends ActivityInput {
   unitLabel: string;
   habitDate: string;
   submittedAt: string;
+  /** Optional A-side metadata; never sent to record_activity. */
+  completionBefore?: CompletionStatus;
+}
+export interface CompletionStatus {
+  date: string;
+  total: number;
+  completed: number;
+  known: boolean;
+  allCompleted: boolean;
+}
+export interface DailyCompletionSummary extends CompletionStatus {
+  previousStreak: number;
+  streak: number;
 }
 /** C 提供登入帳號範圍內的 API；完整契約見 docs/a/WEEK3_INTEGRATION.md。 */
 export interface ActivityApi {
@@ -104,4 +148,63 @@ export interface ActivityApi {
     input: ActivityInput,
     options: { requestId: string; expectedRevision: number },
   ): Promise<Activity>;
+}
+
+/** Optional operation overrides for compatibility tests or alternate deployments. */
+export interface FriendshipRpcContract {
+  search?: {
+    codeParam: string;
+    userIdField: string;
+    nicknameField?: string;
+  };
+  respond?: {
+    idParam: string;
+    decisionParam: string;
+    accept: string;
+    reject: string;
+    rejectedStatus?: string;
+  };
+  remove?: { idParam: string };
+}
+
+export interface FriendshipServiceOptions {
+  expectedUserId?: string;
+  signal?: AbortSignal;
+  /** Omitted operations use the established Production parameter names and values. */
+  rpcContract?: FriendshipRpcContract;
+}
+
+export interface Friendship {
+  id: string;
+  requesterId: string;
+  recipientId: string;
+  counterpartId: string;
+  status: string;
+  requestedAt: string;
+  respondedAt: string | null;
+}
+
+export interface FriendshipPage {
+  offset?: number;
+  limit?: number;
+}
+
+export interface FriendshipService {
+  searchUserByFriendCode(
+    code: string,
+  ): Promise<{ userId: string; nickname: string | null }>;
+  sendFriendRequest(recipientId: string): Promise<Friendship>;
+  listFriendRequests(page?: FriendshipPage): Promise<{
+    incoming: Friendship[];
+    outgoing: Friendship[];
+  }>;
+  listFriends(page?: FriendshipPage): Promise<Friendship[]>;
+  listFriendDisplayNames(): Promise<
+    Array<{ userId: string; nickname: string | null }>
+  >;
+  respondFriendRequest(
+    id: string,
+    decision: "accept" | "reject",
+  ): Promise<Friendship | null>;
+  removeFriend(id: string): Promise<true>;
 }

@@ -114,7 +114,9 @@ try {
     "second independent browser reads the shared cloud response",
   );
   await record(35, "2026-12-03T10:35");
-  await p.getByRole("dialog").waitFor({ state: "hidden" });
+  await p.locator('.modal-layer [role="dialog"]').waitFor({ state: "hidden" });
+  await p.locator(".daily-completion-dialog[open]").waitFor();
+  await p.getByRole("button", { name: "收下今天的成就" }).click();
   await q.reload();
   await row(q, "雲端讀書").waitFor();
   assert.equal(

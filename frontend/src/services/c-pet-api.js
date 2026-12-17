@@ -2,12 +2,15 @@ import { HabitError } from "../domain/habits.js";
 import { toHabitError } from "./c-activity-api.js";
 
 /**
- * C 的雲端寵物 API：包裝 supabase/migrations/202612090001_c_pet_feeding.sql 的 RPC。
+ * C 的雲端寵物 API：包裝 supabase/migrations/202612090001_c_pet_feeding.sql
+ * 與 202612140001_c_friend_feeding.sql 的 RPC。
  *
  *   const petApi = createPetApi(sharedClient);
  *   const { foodBalance, pets, petTypes, rules } = await petApi.getOverview();
  *   const pet = await petApi.adoptPet({ typeCode: "cat", name: "麻糬" }, { requestId: crypto.randomUUID() });
  *   const result = await petApi.feedPet(pet.id, { requestId: crypto.randomUUID() });
+ *   const { friends } = await petApi.listFriendPets();            // 已接受好友的寵物
+ *   await petApi.feedPet(friends[0].pets[0].id, { requestId });    // 好友餵食：每天每隻一次
  *
  * 等級與成長階段由伺服器依 pet_rules 計算；typeCode 對應 B 的素材資料夾（cat、dog），
  * stage 為 baby／young／adult，與 pet-select-page.js 的 STAGES 相同。
@@ -16,6 +19,7 @@ import { toHabitError } from "./c-activity-api.js";
 
 const PET_CODES = new Set([
   "INSUFFICIENT_FOOD",
+  "ALREADY_FED_TODAY",
   "INVALID_PET_TYPE",
   "INVALID_PET_NAME",
 ]);
@@ -54,7 +58,8 @@ function toCount(value) {
 }
 
 export function mapPet(row) {
-  if (!row || typeof row !== "object" || row.id == null) throw invalidResponse();
+  if (!row || typeof row !== "object" || row.id == null)
+    throw invalidResponse();
   if (!STAGES.has(row.stage)) throw invalidResponse();
   return {
     id: String(row.id),
@@ -113,23 +118,52 @@ export function mapFeedResult(data) {
     stageBefore: data.stageBefore,
     stageAfter: data.stageAfter,
     stageChanged: data.stageChanged === true,
+    friendFeed: data.friendFeed === true,
+    feedDate: typeof data.feedDate === "string" ? data.feedDate : null,
+  };
+}
+
+export function mapFriendPets(data) {
+  if (!data || typeof data !== "object" || !Array.isArray(data.friends))
+    throw invalidResponse();
+  return {
+    foodBalance: toCount(data.foodBalance),
+    feedCost: toCount(data.feedCost),
+    feedExperience: toCount(data.feedExperience),
+    friends: data.friends.map((f) => {
+      if (!f?.userId || !Array.isArray(f.pets)) throw invalidResponse();
+      return {
+        userId: String(f.userId),
+        nickname: typeof f.nickname === "string" ? f.nickname : "",
+        today: String(f.today ?? ""),
+        pets: f.pets.map((p) => ({ ...mapPet(p), fedToday: p.fedToday === true })),
+      };
+    }),
   };
 }
 
 export function mapHabitStats(data) {
   if (!data || typeof data !== "object" || !Array.isArray(data.habits))
     throw invalidResponse();
+  const statCount = (value) => {
+    if (
+      !["number", "string"].includes(typeof value) ||
+      (typeof value === "string" && !value.trim())
+    )
+      throw invalidResponse();
+    return toCount(value);
+  };
   return {
     today: String(data.today ?? ""),
-    completedDays: toCount(data.completedDays),
+    completedDays: statCount(data.completedDays),
     habits: data.habits.map((h) => {
       if (h?.habitId == null) throw invalidResponse();
       return {
         habitId: String(h.habitId),
-        currentStreak: toCount(h.currentStreak),
-        longestStreak: toCount(h.longestStreak),
-        completedDays: toCount(h.completedDays),
-        totalQuantity: toCount(h.totalQuantity),
+        currentStreak: statCount(h.currentStreak),
+        longestStreak: statCount(h.longestStreak),
+        completedDays: statCount(h.completedDays),
+        totalQuantity: statCount(h.totalQuantity),
         unitId: String(h.unitId ?? ""),
         unitLabel: String(h.unitLabel ?? ""),
       };
@@ -196,7 +230,11 @@ export function createPetApi(client, { signal } = {}) {
       return mapPet(data);
     },
 
-    /** 餵自己的寵物；同一 requestId 重送不會重複扣飼料。 */
+    /**
+     * 餵自己或已接受好友的寵物，都用自己的飼料；同一 requestId 重送不會重複扣飼料。
+     * 好友的寵物每天（主人時區）只能餵一次，第二次為 ALREADY_FED_TODAY；
+     * 回傳的 friendFeed／feedDate 表示是否為好友餵食與主人時區的日期。
+     */
     async feedPet(petId, { requestId } = {}) {
       if (!/^\d+$/.test(String(petId ?? "")))
         throw new HabitError(
@@ -210,6 +248,11 @@ export function createPetApi(client, { signal } = {}) {
         p_request_id: requestId,
       });
       return mapFeedResult(data);
+    },
+
+    /** 已接受的好友、他們的寵物，以及我今天是否已餵過（fedToday）。 */
+    async listFriendPets() {
+      return mapFriendPets(await call("list_friend_pets", {}));
     },
 
     /** 每個啟用習慣的連續達標、最長連續、累積達標天數與累積量。 */

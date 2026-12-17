@@ -1,24 +1,21 @@
-
 import { getFriendshipService } from "../services/friendship-service.js";
 import { getAuthService } from "../services/auth-service.js";
 import { escapeHTML } from "../utils/html.js";
 
 const escape = (value) => escapeHTML(String(value ?? ""));
 
-const shortId = (id) =>
-  `帳號 ${String(id || "").slice(0, 8)}…`;
+const shortId = (id) => `帳號 ${String(id || "").slice(0, 8)}…`;
 
-const nickname = (value) =>
-  typeof value === "string" ? value.trim() : "";
+const nickname = (value) => (typeof value === "string" ? value.trim() : "");
 
-function formatTime(value) {
+function formatTime(value, timezone) {
   if (!value) return "";
 
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
 
   return new Intl.DateTimeFormat("zh-TW", {
-    timeZone: "Asia/Taipei",
+    timeZone: timezone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -31,7 +28,10 @@ function formatTime(value) {
  * 在主網站右側掛載好友管理功能。
  * 不建立另一個網站，也不更動 Supabase 資料庫。
  */
-export function mountFriendPanel(root, { account } = {}) {
+export function mountFriendPanel(
+  root,
+  { account, timezone = "Asia/Taipei" } = {},
+) {
   if (!root) throw Error("Missing friend panel container");
 
   let disposed = false;
@@ -52,12 +52,16 @@ export function mountFriendPanel(root, { account } = {}) {
   let searchError = "";
   let searching = false;
   let sending = false;
+  let searchSequence = 0;
+  let refreshSequence = 0;
 
   // D 組 API 回傳的好友暱稱對照表
   let friendDisplayNames = new Map();
 
+  const controller = new AbortController();
   const service = getFriendshipService({
     expectedUserId: account?.id,
+    signal: controller.signal,
   });
 
   const auth = getAuthService();
@@ -143,7 +147,7 @@ export function mountFriendPanel(root, { account } = {}) {
 
         <div class="friend-person-info">
           <strong>${escape(displayName(row))}</strong>
-          <small>${escape(formatTime(row.requestedAt))}</small>
+          <small>${escape(formatTime(row.requestedAt, timezone))}</small>
         </div>
 
         ${actions}
@@ -207,7 +211,7 @@ export function mountFriendPanel(root, { account } = {}) {
         <section class="friend-own-code">
           <div>
             <p class="friend-small-label">MY FRIEND CODE · 我的好友碼</p>
-            <strong>${escape(friendCode || "讀取中…")}</strong>
+            <strong>${escape(friendCode || (loading ? "讀取中…" : "暫時未讀到"))}</strong>
             <p>分享給朋友，對方就能找到你。</p>
           </div>
 
@@ -284,8 +288,7 @@ export function mountFriendPanel(root, { account } = {}) {
   function renderDialog() {
     if (disposed || !dialog.open) return;
 
-    const isExisting =
-      foundUser && relationExists(foundUser.userId);
+    const isExisting = foundUser && relationExists(foundUser.userId);
 
     dialog.innerHTML = `
       <div class="friend-dialog-content">
@@ -347,12 +350,9 @@ export function mountFriendPanel(root, { account } = {}) {
               <div class="friend-search-result">
                 <span class="friend-small-label">找到這位朋友</span>
                 <strong>
-                  ${
-                    escape(
-                      nickname(foundUser.nickname) ||
-                        shortId(foundUser.userId),
-                    )
-                  }
+                  ${escape(
+                    nickname(foundUser.nickname) || shortId(foundUser.userId),
+                  )}
                 </strong>
 
                 <p>${escape(searchCode)}</p>
@@ -380,6 +380,7 @@ export function mountFriendPanel(root, { account } = {}) {
   }
 
   function openDialog() {
+    searchSequence++;
     searchCode = "";
     foundUser = null;
     searchError = "";
@@ -396,19 +397,22 @@ export function mountFriendPanel(root, { account } = {}) {
   // 讀取好友、邀請及 D 組新增的暱稱 API
   async function refresh() {
     if (disposed) return;
+    const sequence = ++refreshSequence;
 
     loading = true;
     errorMessage = "";
     render();
 
     try {
-      const [requests, accepted, names] = await Promise.all([
+      const [requests, accepted, names, profile] = await Promise.all([
         service.listFriendRequests(),
         service.listFriends(),
         service.listFriendDisplayNames(),
+        auth.getProfile(account.id),
       ]);
 
-      if (disposed) return;
+      if (disposed || sequence !== refreshSequence) return;
+      friendCode = profile.friend_code || "";
 
       incoming = requests.incoming;
       outgoing = requests.outgoing;
@@ -416,22 +420,18 @@ export function mountFriendPanel(root, { account } = {}) {
 
       // 透過 counterpartId 對應好友暱稱
       friendDisplayNames = new Map(
-        names.map(({ userId, nickname }) => [
-          userId.toLowerCase(),
-          nickname,
-        ]),
+        names.map(({ userId, nickname }) => [userId.toLowerCase(), nickname]),
       );
 
       errorMessage = "";
     } catch (error) {
-      if (disposed) return;
+      if (disposed || sequence !== refreshSequence) return;
 
       console.error("好友資料讀取失敗：", error);
 
-      errorMessage =
-        error.message || "暫時無法讀取好友清單。";
+      errorMessage = error.message || "暫時無法讀取好友清單。";
     } finally {
-      if (!disposed) {
+      if (!disposed && sequence === refreshSequence) {
         loading = false;
         render();
       }
@@ -444,9 +444,7 @@ export function mountFriendPanel(root, { account } = {}) {
     if (searching || sending) return;
 
     const form = event.target;
-    const code = form.elements.friendCode.value
-      .trim()
-      .toUpperCase();
+    const code = form.elements.friendCode.value.trim().toUpperCase();
 
     searchCode = code;
     foundUser = null;
@@ -459,33 +457,30 @@ export function mountFriendPanel(root, { account } = {}) {
     }
 
     searching = true;
+    const sequence = ++searchSequence;
     renderDialog();
 
     try {
       const user = await service.searchUserByFriendCode(code);
 
-      if (disposed || !dialog.open) return;
+      if (disposed || !dialog.open || sequence !== searchSequence) return;
 
       foundUser = user;
 
       if (nickname(user.nickname)) {
-        knownNicknames.set(
-          user.userId,
-          nickname(user.nickname),
-        );
+        knownNicknames.set(user.userId, nickname(user.nickname));
       }
 
       if (relationExists(user.userId)) {
         searchError = "你們已經有好友關係或待處理的邀請。";
       }
     } catch (error) {
-      if (disposed || !dialog.open) return;
+      if (disposed || !dialog.open || sequence !== searchSequence) return;
 
       searchError = error.message || "好友搜尋失敗。";
     } finally {
-      searching = false;
-
-      if (!disposed) {
+      if (!disposed && sequence === searchSequence) {
+        searching = false;
         renderDialog();
         render();
       }
@@ -518,8 +513,7 @@ export function mountFriendPanel(root, { account } = {}) {
     } catch (error) {
       if (disposed) return;
 
-      searchError =
-        error.message || "送出好友邀請失敗。";
+      searchError = error.message || "送出好友邀請失敗。";
       renderDialog();
     } finally {
       sending = false;
@@ -540,9 +534,7 @@ export function mountFriendPanel(root, { account } = {}) {
 
     if (
       action === "remove" &&
-      !window.confirm(
-        `確定要將「${displayName(row)}」從好友清單移除嗎？`,
-      )
+      !window.confirm(`確定要將「${displayName(row)}」從好友清單移除嗎？`)
     ) {
       return;
     }
@@ -570,8 +562,7 @@ export function mountFriendPanel(root, { account } = {}) {
     } catch (error) {
       if (disposed) return;
 
-      errorMessage =
-        error.message || "好友操作未完成。";
+      errorMessage = error.message || "好友操作未完成。";
     } finally {
       if (!disposed) {
         busy = false;
@@ -581,9 +572,7 @@ export function mountFriendPanel(root, { account } = {}) {
   }
 
   function onPanelClick(event) {
-    const button = event.target.closest(
-      "[data-friend-action]",
-    );
+    const button = event.target.closest("[data-friend-action]");
 
     if (!button || disposed || button.disabled) return;
 
@@ -594,7 +583,8 @@ export function mountFriendPanel(root, { account } = {}) {
     } else if (action === "copy") {
       if (!friendCode) return;
 
-      void navigator.clipboard.writeText(friendCode)
+      void navigator.clipboard
+        .writeText(friendCode)
         .then(() => {
           if (!disposed) {
             notice = "好友碼已複製。";
@@ -609,9 +599,7 @@ export function mountFriendPanel(root, { account } = {}) {
         });
     } else if (action === "refresh") {
       void refresh();
-    } else if (
-      ["accept", "reject", "remove"].includes(action)
-    ) {
+    } else if (["accept", "reject", "remove"].includes(action)) {
       void handleRelation(action, button.dataset.id);
     }
   }
@@ -622,9 +610,7 @@ export function mountFriendPanel(root, { account } = {}) {
       return;
     }
 
-    const button = event.target.closest(
-      "[data-dialog-action]",
-    );
+    const button = event.target.closest("[data-dialog-action]");
 
     if (!button) return;
 
@@ -637,38 +623,26 @@ export function mountFriendPanel(root, { account } = {}) {
     }
   }
 
-  async function initialize() {
-    render();
-
-    try {
-      const profile = await auth.getProfile(account.id);
-
-      if (!disposed) {
-        friendCode = profile.friend_code || "";
-      }
-    } catch {
-      if (!disposed) {
-        errorMessage = "暫時無法取得自己的好友碼。";
-      }
-    }
-
-    if (!disposed) {
-      await refresh();
-    }
+  function onDialogClose() {
+    searchSequence++;
+    searching = false;
   }
 
   root.addEventListener("click", onPanelClick);
   dialog.addEventListener("click", onDialogClick);
   dialog.addEventListener("submit", searchFriend);
+  dialog.addEventListener("close", onDialogClose);
 
-  void initialize();
+  void refresh();
 
   return () => {
     disposed = true;
+    controller.abort();
 
     root.removeEventListener("click", onPanelClick);
     dialog.removeEventListener("click", onDialogClick);
     dialog.removeEventListener("submit", searchFriend);
+    dialog.removeEventListener("close", onDialogClose);
 
     if (dialog.open) {
       dialog.close();

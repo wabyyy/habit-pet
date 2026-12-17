@@ -12,6 +12,12 @@ import {
   dailyProgress,
   sortActivities,
 } from "../domain/activities.js";
+import {
+  completionStatus,
+  indexCompletionActivities,
+  historyCompletionStatus,
+  summarizeDailyCompletion,
+} from "../domain/daily-completion.js";
 const KEY = "slow-days:a-week2:v1";
 const copy = (v) => structuredClone(v);
 function initial(today, at = new Date()) {
@@ -167,7 +173,22 @@ export function createLocalHabitService({
         ),
       );
     },
-    async recordActivity(input, { requestId, expectedRevision } = {}) {
+    async getDailyCompletion() {
+      const s = read(),
+        date = dateInZone(now(), zone);
+      const habits = s.habits.map((h) => ({
+        ...h,
+        todayProgress: dailyProgress(h, s.activities, date),
+      }));
+      const index = indexCompletionActivities(habits, s.activities);
+      return summarizeDailyCompletion(habits, date, async (day) =>
+        historyCompletionStatus(habits, index, day),
+      );
+    },
+    async recordActivity(
+      input,
+      { requestId, expectedRevision, includeCompletionSnapshot = false } = {},
+    ) {
       const s = read();
       const prior =
         requestId && s.activities.find((a) => a.requestId === requestId);
@@ -197,6 +218,13 @@ export function createLocalHabitService({
         );
       const at = now();
       const safe = normalizeActivity(input, h, { now: at, timezone: zone });
+      const before = completionStatus(
+        s.habits.map((habit) => ({
+          ...habit,
+          todayProgress: dailyProgress(habit, s.activities, safe.habitDate),
+        })),
+        safe.habitDate,
+      );
       const duplicate =
         h.goal.type === "check" &&
         s.activities.find(
@@ -224,7 +252,11 @@ export function createLocalHabitService({
       s.activities.push(activity);
       s.revision++;
       write(s);
-      return copy(activity);
+      return copy(
+        includeCompletionSnapshot
+          ? { ...activity, completionBefore: before }
+          : activity,
+      );
     },
     async createHabit(input, { requestId } = {}) {
       const normalized = normalizeHabit(input);

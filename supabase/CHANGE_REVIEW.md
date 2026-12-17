@@ -71,3 +71,57 @@
 - 先在同一交易內完整演練（清除、migration、兩份驗收測試、重產測試資料、驗證）後回滾，確認無誤再正式套用。
 - 正式套用後：`c_activity_checkins_test.sql` 與 `c_pet_feeding_test.sql` 皆通過（交易回滾）；`c_seed_verify.sql` 14 項規則皆 0 違規；`pet_rules` 為預設值，沒有留下測試寵物。
 - 測試資料：20 個測試帳號，活動 3,514、打卡 3,549、達標獎勵 2,295、餵食 753、寵物 21。
+
+---
+
+# 已套用：C 好友餵食 Supabase 變更
+
+狀態：2026-12-14 由 C 在 SQL Editor 套用。這份 migration 已執行，請勿再次貼入。
+
+完整 SQL：migrations/202612140001_c_friend_feeding.sql。規格與範例：docs/c/PET_API.md。
+
+## 具體改動
+
+1. `feed_pet` 改為也能餵已接受好友的寵物（`friendships.status = 'accepted'`，雙向皆可），扣餵食者自己的飼料、沿用 `pet_rules` 與升級規則。每位好友每天對同一隻寵物一次，日期以寵物主人的 `profiles.timezone` 計，寫入既有的 `pet_interactions.friend_feed_date`（沿用既有唯一索引）。第二次回 `ALREADY_FED_TODAY`；非好友回 `NOT_FOUND`。回傳多了 `friendFeed`、`feedDate`，原欄位不變。
+2. 新增 `list_friend_pets()`：已接受好友的暱稱、主人時區的今天、寵物與 `fedToday`。SECURITY DEFINER、空 search_path、只有 authenticated 可執行。
+3. 新增 `pet_interactions` BEFORE INSERT 觸發器 `pet_interactions_validate`：主人的互動不能有 `friend_feed_date`；非主人的互動必須是餵食、有已接受好友關係、日期為主人時區當天。
+4. 內部函式 `c_are_friends`、`c_local_date`（不開放呼叫）。不修改 D 的 `friendships` 表、政策與函式；只用雙方 user id 判斷，不依賴 `friendships.id`。
+
+## 驗證
+
+- 先在同一交易內演練（migration、`c_pet_feeding_test.sql`、`c_friend_feeding_test.sql`）後回滾，確認無誤再正式套用。
+- 正式套用後：`c_activity_checkins_test.sql`、`c_pet_feeding_test.sql`、`c_friend_feeding_test.sql` 皆通過（交易回滾）；`c_seed_verify.sql` 14 項規則皆 0 違規。
+- `c_pet_feeding_test.sql` 第 8 節改為先移除兩個測試帳號間的好友關係（回滾後還原），避免兩人剛好是好友時誤判。
+
+---
+
+# 已套用：C 邊界修正與好友測試資料
+
+狀態：2026-12-16 由 C 在 SQL Editor 套用。這份 migration 已執行，請勿再次貼入。
+
+完整 SQL：`migrations/202612210001_c_edge_fixes.sql`；測試：`tests/c_edge_cases_test.sql`；規則與找到的問題：`docs/c/TESTS.md`。
+
+## 具體改動
+
+1. 新增內部函式 `c_user_timezone(uuid)`：回傳 `profiles.timezone`；空值或無法辨識的時區改用 Asia/Taipei。不開放前端呼叫。
+2. `c_local_date` 改用它，所以 `feed_pet`、`list_friend_pets`、`pet_interactions_validate` 不會因為某位好友存了無效時區而失敗。
+3. `record_activity`、`list_habit_stats` 重新建立，內容與原版相同，只改兩處：
+   - 時區改用 `c_user_timezone`；
+   - 勾選型「當天是否已打卡」只看勾選型紀錄，計量改成勾選後當天可以打勾。
+   原有授權與說明保留；回傳格式與錯誤碼不變。
+4. 不修改資料表、資料與 D 的物件。
+
+## 測試資料
+
+執行 `seed/c_seed_friends.sql`，只在 20 個 `@seed.habitpet.test` 帳號之間新增：
+- 好友關係 47 組（已接受 40、等待中 4、已拒絕 3）；
+- 好友餵食 260 次。
+
+`c_seed_verify.sql` 新增三項好友檢查，共 17 項。
+
+## 驗證
+
+- **修正前：** 在同一交易內，對未修正的線上函式執行 `c_edge_cases_test.sql`。A–E3 都通過，E4「改成勾選後當天應能打勾」失敗，問題重現。
+- **套用前演練：** migration ＋ 四份 C 測試放在同一交易內，全部通過後回滾，再正式套用。
+- **套用後：** 四份 C 測試各自通過（交易回滾）。
+- **測試資料：** 先演練並回滾（17 項 0 違規），再正式執行，執行後 `c_seed_verify.sql` 仍是 17 項皆 0 違規。

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
+import { build } from "esbuild";
 import { fixtureUsers } from "./auth-fixture.mjs";
 import { createLocalHabitService } from "../../src/services/local-habit-service.js";
 const base = process.env.QA_BASE_URL || "http://127.0.0.1:5173";
@@ -31,10 +32,24 @@ try {
     locale: "zh-TW",
   });
   // Isolated component harness only: production always mounts the cloud workspace.
+  // Bundle like the production entry: the friend panel now shares the pinned
+  // Supabase SDK, which a browser cannot resolve from a bare npm import.
+  const harness = await build({
+    stdin: {
+      contents: `import { mountHabitApp } from './src/habit-app.js'; import { createAccountLocalService } from './src/services/account-local-service.js'; const account=${JSON.stringify({ id: "11111111-1111-4111-8111-111111111111", email: "a@example.test" })}; mountHabitApp(document.getElementById('habit-app'), {service:createAccountLocalService(account), account});`,
+      resolveDir: process.cwd(),
+      sourcefile: "qa-local.js",
+    },
+    bundle: true,
+    format: "esm",
+    platform: "browser",
+    target: "es2022",
+    write: false,
+  });
   await context.route(base + "/qa-local.js", (route) =>
     route.fulfill({
       contentType: "text/javascript",
-      body: `import { mountHabitApp } from '/habit-app.js'; import { createAccountLocalService } from '/services/account-local-service.js'; const account=${JSON.stringify({ id: "11111111-1111-4111-8111-111111111111", email: "a@example.test" })}; mountHabitApp(document.getElementById('habit-app'), {service:createAccountLocalService(account), account});`,
+      body: harness.outputFiles[0].text,
     }),
   );
   await context.route(

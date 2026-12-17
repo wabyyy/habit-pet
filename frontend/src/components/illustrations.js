@@ -1,4 +1,14 @@
 const strokes = {
+  stats:
+    '<path d="M6 34h29M10 29V18h5v11m7 0V10h5v19m6 0V5h4v24" fill="none"/>',
+  journal:
+    '<path d="M10 6h22v30H10a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="#f7edd4"/><path d="M11 6v30m6-22h9m-9 7h9m-9 7h6"/>',
+  "mood-happy":
+    '<circle cx="20" cy="20" r="15" fill="#f9ebc7"/><path d="M11 17q3-5 6 0m6 0q3-5 6 0M13 24q7 9 14 0"/><circle cx="10" cy="23" r="2" fill="#eac1a6" stroke="none"/><circle cx="30" cy="23" r="2" fill="#eac1a6" stroke="none"/>',
+  "mood-calm":
+    '<circle cx="20" cy="20" r="15" fill="#e8edd9"/><path d="M11 17q3 4 6 0m6 0q3 4 6 0m-15 8q6 4 12 0"/>',
+  "mood-tired":
+    '<circle cx="20" cy="20" r="15" fill="#efe6dc"/><path d="m11 17 6 2m6 0 6-2m-13 9q4-3 8 0M31 4h5l-5 5h5"/>',
   paw: '<ellipse cx="10" cy="15" rx="3" ry="4" fill="#d5dfbe"/><ellipse cx="18" cy="10" rx="3" ry="4" fill="#d5dfbe"/><ellipse cx="26" cy="12" rx="3" ry="4" fill="#d5dfbe"/><ellipse cx="32" cy="19" rx="3" ry="4" fill="#d5dfbe"/><path d="M12 28c0-9 13-14 19-4s-5 10-9 8-10 3-10-4Z" fill="#d5dfbe"/>',
   cup: '<path d="M8 8h20l-2 25H10Z" fill="#d9e9ec"/><path d="M9 16q10 4 18 0M8 8q10-4 20 0"/>',
   book: '<path d="M20 11C14 7 6 7 3 10v25c6-3 12-3 17 0 5-3 11-3 17 0V10c-6-3-12-3-17 1Z" fill="#fcf0d3"/><path d="M20 11v24M7 14q5-2 9 0m-9 5q5-2 9 0m8-5q5-2 9 0m-9 5q5-2 9 0"/>',

@@ -2,6 +2,9 @@ import { HabitError } from "../domain/habits.js";
 import { getSharedSupabaseClient } from "./supabase-client.js";
 import { createSupabaseHabitService } from "./supabase-habit-service.js";
 import { createActivityApi } from "./c-activity-api.js";
+import { createHabitStatsService } from "./habit-stats-service.js";
+import { createSupabaseJournalService } from "./journal-service.js";
+import { createDailyCompletionService } from "./daily-completion-service.js";
 
 /** One verified account, one request lifetime, using the shared Auth client. */
 export async function createAccountCloudService(
@@ -50,29 +53,18 @@ export async function createAccountCloudService(
       activityApi: createActivityApi(client, options),
     });
     service.accountNickname = profile.nickname;
-        // 查詢指定習慣日是否已有飼料獎勵
+    // Read the existing award transaction; the server remains the only issuer.
     service.getHabitReward = async (habitId, habitDate) => {
-      if (controller.signal.aborted) {
-        throw new HabitError(
-          "UNAUTHENTICATED",
-          "登入狀態已改變。"
-        );
-      }
-
-      const { data: authData, error: authError } =
-        await client.auth.getUser();
-
+      const changed = () =>
+        new HabitError("UNAUTHENTICATED", "登入狀態已改變。");
+      if (controller.signal.aborted) throw changed();
+      const { data: authData, error: authError } = await client.auth.getUser();
       if (
         authError ||
         authData?.user?.id !== user.id ||
         controller.signal.aborted
-      ) {
-        throw new HabitError(
-          "UNAUTHENTICATED",
-          "登入狀態已改變。"
-        );
-      }
-
+      )
+        throw changed();
       const { data, error } = await client
         .from("food_transactions")
         .select("amount_delta")
@@ -82,27 +74,29 @@ export async function createAccountCloudService(
         .eq("reason", "habit_reward")
         .maybeSingle()
         .abortSignal(controller.signal);
-
-      if (error) {
-        throw new HabitError(
-          "CLOUD_ERROR",
-          "暫時無法確認飼料獎勵。"
-        );
-      }
-
+      if (controller.signal.aborted) throw changed();
+      if (error) throw new HabitError("CLOUD_ERROR", "暫時無法確認飼料獎勵。");
       if (!data) return null;
-
       const amount = Number(data.amount_delta);
-
-      if (!Number.isSafeInteger(amount) || amount <= 0) {
-        throw new HabitError(
-          "CLOUD_ERROR",
-          "飼料獎勵資料格式不正確。"
-        );
-      }
-
+      if (!Number.isSafeInteger(amount) || amount <= 0)
+        throw new HabitError("CLOUD_ERROR", "飼料獎勵資料格式不正確。");
       return amount;
     };
+    service.getDailyCompletion = createDailyCompletionService(client, {
+      ...options,
+      expectedUserId: user.id,
+      timezone: profile.timezone,
+      listHabits: service.listHabits,
+    });
+    service.listHabitStats = createHabitStatsService(client, {
+      ...options,
+      expectedUserId: user.id,
+      timezone: profile.timezone,
+    });
+    service.journals = createSupabaseJournalService(client, {
+      ...options,
+      expectedUserId: user.id,
+    });
     service.dispose = () => controller.abort();
     return service;
   } catch (error) {

@@ -1,42 +1,13 @@
 import { getSharedSupabaseClient } from "./supabase-client.js";
-
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+import {
+  JournalError,
+  normalizeJournal,
+  validJournalDate as validDate,
+} from "../domain/journals.js";
+export { JournalError, normalizeJournal } from "../domain/journals.js";
 
 export function getJournalService() {
   return createSupabaseJournalService(getSharedSupabaseClient());
-}
-
-export class JournalError extends Error {
-  constructor(code, message) {
-    super(message);
-    this.name = "JournalError";
-    this.code = code;
-  }
-}
-
-function validDate(value) {
-  if (!DATE_PATTERN.test(value)) return false;
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
-}
-
-export function normalizeJournal(input) {
-  const entryDate = String(input?.entryDate || "");
-  const mood = typeof input?.mood === "string" ? input.mood.trim() : "";
-  const content =
-    typeof input?.content === "string" ? input.content.trim() : "";
-  if (!validDate(entryDate))
-    throw new JournalError("VALIDATION_ERROR", "請選擇有效的日記日期。");
-  if (!mood || [...mood].length > 32)
-    throw new JournalError("VALIDATION_ERROR", "心情需要 1～32 個字元。");
-  if (!content || [...content].length > 5000)
-    throw new JournalError("VALIDATION_ERROR", "日記內容需要 1～5000 個字元。");
-  return { entryDate, mood, content };
 }
 
 export function mapDatabaseJournal(row) {
@@ -64,13 +35,30 @@ function failure(error) {
   return new JournalError("CLOUD_ERROR", "雲端操作未完成，請確認網路後再試。");
 }
 
-export function createSupabaseJournalService(client) {
+export function createSupabaseJournalService(
+  client,
+  { expectedUserId, signal } = {},
+) {
   if (!client?.auth || !client?.from)
     throw new TypeError("A shared Supabase client is required");
 
+  function assertLive() {
+    if (signal?.aborted)
+      throw new JournalError("UNAUTHENTICATED", "登入狀態已改變，請重新登入。");
+  }
+  function request(query) {
+    assertLive();
+    return signal ? query.abortSignal(signal) : query;
+  }
   async function currentUser() {
+    assertLive();
     const { data, error } = await client.auth.getUser();
-    if (error || !data?.user)
+    assertLive();
+    if (
+      error ||
+      !data?.user ||
+      (expectedUserId && data.user.id !== expectedUserId)
+    )
       throw new JournalError("UNAUTHENTICATED", "請先登入，才能使用雲端日記。");
     return data.user;
   }
@@ -78,7 +66,7 @@ export function createSupabaseJournalService(client) {
   return {
     mode: "supabase",
 
-    async listJournals({ from, to } = {}) {
+    async listJournals({ from, to, offset = 0, limit } = {}) {
       const user = await currentUser();
       if (from !== undefined && !validDate(String(from)))
         throw new JournalError("VALIDATION_ERROR", "開始日期無效。");
@@ -89,6 +77,13 @@ export function createSupabaseJournalService(client) {
           "VALIDATION_ERROR",
           "開始日期不可晚於結束日期。",
         );
+      if (
+        !Number.isSafeInteger(offset) ||
+        offset < 0 ||
+        (limit !== undefined &&
+          (!Number.isSafeInteger(limit) || limit < 1 || limit > 100))
+      )
+        throw new JournalError("VALIDATION_ERROR", "日記分頁範圍無效。");
 
       let query = client
         .from("journals")
@@ -96,9 +91,12 @@ export function createSupabaseJournalService(client) {
         .eq("user_id", user.id);
       if (from) query = query.gte("entry_date", from);
       if (to) query = query.lte("entry_date", to);
-      const { data, error } = await query
+      query = query
         .order("entry_date", { ascending: false })
         .order("id", { ascending: false });
+      if (limit !== undefined) query = query.range(offset, offset + limit - 1);
+      const { data, error } = await request(query);
+      assertLive();
       if (error) throw failure(error);
       return (data || []).map(mapDatabaseJournal);
     },
@@ -106,16 +104,19 @@ export function createSupabaseJournalService(client) {
     async createJournal(input) {
       const user = await currentUser();
       const safe = normalizeJournal(input);
-      const { data, error } = await client
-        .from("journals")
-        .insert({
-          user_id: user.id,
-          entry_date: safe.entryDate,
-          mood: safe.mood,
-          content: safe.content,
-        })
-        .select("id,entry_date,mood,content")
-        .single();
+      const { data, error } = await request(
+        client
+          .from("journals")
+          .insert({
+            user_id: user.id,
+            entry_date: safe.entryDate,
+            mood: safe.mood,
+            content: safe.content,
+          })
+          .select("id,entry_date,mood,content")
+          .single(),
+      );
+      assertLive();
       if (error) throw failure(error);
       return mapDatabaseJournal(data);
     },
@@ -125,17 +126,20 @@ export function createSupabaseJournalService(client) {
         throw new JournalError("NOT_FOUND", "日記編號無效。");
       const user = await currentUser();
       const safe = normalizeJournal(input);
-      const { data, error } = await client
-        .from("journals")
-        .update({
-          entry_date: safe.entryDate,
-          mood: safe.mood,
-          content: safe.content,
-        })
-        .eq("id", String(id))
-        .eq("user_id", user.id)
-        .select("id,entry_date,mood,content")
-        .maybeSingle();
+      const { data, error } = await request(
+        client
+          .from("journals")
+          .update({
+            entry_date: safe.entryDate,
+            mood: safe.mood,
+            content: safe.content,
+          })
+          .eq("id", String(id))
+          .eq("user_id", user.id)
+          .select("id,entry_date,mood,content")
+          .maybeSingle(),
+      );
+      assertLive();
       if (error) throw failure(error);
       if (!data)
         throw new JournalError("NOT_FOUND", "日記不存在或沒有操作權限。");

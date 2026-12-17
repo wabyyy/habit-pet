@@ -87,9 +87,9 @@ await client.from("units").select("id,code,name").order("id");
 2. 同一 `requestId` 重試：內容相同回傳原活動；內容不同回 `REQUEST_CONFLICT`。
 3. 版本不符回 `CONFLICT`；已停用回 `NOT_FOUND`。
 4. 未來時間回 `FUTURE_ACTIVITY`。
-5. `habitDate` = `profiles.timezone` 下的實際活動日期；習慣建立前或非排程日回 `NOT_SCHEDULED`。
+5. `habitDate` = `profiles.timezone` 下的實際活動日期（時區空白或無法辨識時用 Asia/Taipei，12/21 起）；習慣建立前或非排程日回 `NOT_SCHEDULED`。
 6. 數量：勾選型固定 1；數量型需大於 0、最多兩位小數、上限 100,000。小記最多 300 字。
-7. 勾選型同一天已有紀錄 → 回傳原本那筆，不新增。
+7. 勾選型同一天已有勾選紀錄 → 回傳原本那筆，不新增（12/21 起只看勾選型的紀錄：計量改成勾選後，當天仍可打勾）。
 8. 分鐘型：同一習慣的 `[occurredAt − 分鐘, occurredAt)` 與既有紀錄重疊回 `ACTIVITY_OVERLAP`；首尾相接允許，跨日也檢查。
 9. 寫入 `activity_logs`（`submitted_at` 由伺服器產生）與 `habit_checkins`（保存當時的習慣名稱、圖示、目標型別）。
 

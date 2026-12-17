@@ -1,0 +1,769 @@
+@font-face {
+  font-family: "Patrick Hand";
+  src: url("../assets/fonts/PatrickHand-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+.daily-completion-dialog .main-button {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 20px;
+  background: #85996d;
+  border-radius: 15px;
+  color: #fffef8;
+  box-shadow: 0 5px 0 #6b8050;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.daily-completion-dialog .main-button:hover {
+  filter: brightness(1.035);
+}
+.daily-completion-dialog .main-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #6b8050;
+}
+.daily-completion-dialog .main-button > span {
+  font-size: 20px;
+}
+.daily-completion-dialog {
+  width: min(470px, calc(100vw - 28px));
+  max-height: calc(100vh - 28px);
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  border: 1px solid #e9ebdf;
+  border-radius: 31px;
+  color: var(--ink);
+  background: #fffef8;
+  box-shadow: 0 25px 110px #48513e24;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.daily-completion-dialog::backdrop {
+  background: #dfe6d28f;
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+.daily-completion-dialog .completion-card {
+  position: relative;
+  isolation: isolate;
+  padding: 32px 36px 20px;
+  overflow: hidden;
+  background: #fffdf6;
+}
+.daily-completion-dialog .close-button {
+  position: absolute;
+  z-index: 5;
+  top: 15px;
+  right: 15px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: #9ba38e;
+  background: #f3f5eac7;
+  border-radius: 50%;
+}
+.daily-completion-dialog .close-button svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.daily-completion-dialog .completion-topline {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  width: fit-content;
+  margin: 7px auto 0;
+  padding: 3px;
+  border: 1px solid #e9ebdf;
+  border-radius: 30px;
+  background: #f0f2e8;
+}
+.daily-completion-dialog .award-scene {
+  --badge-size: 240px;
+  position: relative;
+  width: var(--badge-size);
+  height: calc(var(--badge-size) * 0.96667);
+  margin: 10px auto 10px;
+  z-index: 1;
+}
+.daily-completion-dialog .award-art {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.daily-completion-dialog .award-halo {
+  position: absolute;
+  inset: -13%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #f1edc879 0,
+    #f3f0d257 38%,
+    #f5f2db24 55%,
+    transparent 71%
+  );
+}
+.daily-completion-dialog .award-halo::after {
+  content: "";
+  position: absolute;
+  inset: 13%;
+  border: 1px solid #e2e6d35c;
+  border-radius: 50%;
+}
+.daily-completion-dialog .streak-total {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 6px;
+  color: var(--sage-dark);
+  pointer-events: none;
+}
+.daily-completion-dialog .streak-number-window {
+  font-family: "Patrick Hand", cursive;
+  display: block;
+  overflow: hidden;
+  height: 1em;
+  font-size: calc(var(--badge-size) * 0.36);
+  line-height: 1;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  padding-inline: 0.06em;
+}
+.daily-completion-dialog .streak-number-reel {
+  display: block;
+  transform: translateY(-1em);
+}
+.daily-completion-dialog .streak-number-reel b {
+  display: block;
+  height: 1em;
+  line-height: 1;
+  font-weight: inherit;
+  text-align: center;
+}
+.daily-completion-dialog .streak-unit {
+  font-size: calc(var(--badge-size) * 0.05);
+  line-height: 1.4;
+  margin-top: 5px;
+  letter-spacing: 0.07em;
+  white-space: nowrap;
+}
+.daily-completion-dialog .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.daily-completion-dialog .sphere-sprout {
+  transform-origin: 120px 35px;
+}
+.daily-completion-dialog .award-label {
+  position: absolute;
+  right: 5%;
+  top: 15%;
+  transform: rotate(9deg);
+  white-space: nowrap;
+  border-radius: 10px 12px 11px 5px;
+  background: #f9efd3;
+  border: 1px solid #ead8a8;
+  color: #9b8967;
+  padding: 6px 10px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.daily-completion-dialog #daily-completion-title {
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  text-align: center;
+  margin: 14px -8px 9px;
+}
+.daily-completion-dialog #daily-completion-title strong {
+  color: var(--sage-dark);
+  font-weight: 650;
+}
+.daily-completion-dialog .completion-description {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.9;
+  margin: 0 0 20px;
+  letter-spacing: 0.03em;
+}
+.daily-completion-dialog .completion-progress {
+  border: 1px solid #e7eadb;
+  border-radius: 17px;
+  background: #f8f9f0;
+  padding: 14px 18px;
+  margin-top: 17px;
+}
+.daily-completion-dialog .progress-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.daily-completion-dialog .progress-caption > span:first-child {
+  font-size: 12px;
+  color: #8f9b7e;
+}
+.daily-completion-dialog .completion-count {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  color: #7a9360;
+  line-height: 1.1;
+}
+.daily-completion-dialog .count-slot {
+  font-size: 29px;
+  font-weight: 650;
+  display: inline-block;
+  height: 1.1em;
+  overflow: hidden;
+  line-height: 1.1;
+}
+.daily-completion-dialog .count-digits {
+  display: block;
+  transform: translateY(-1.1em);
+}
+.daily-completion-dialog .count-digits b {
+  display: block;
+  line-height: 1.1;
+  font-weight: 650;
+}
+.daily-completion-dialog .count-total {
+  font-size: 16px;
+  color: #9aa98a;
+}
+.daily-completion-dialog .meter-track {
+  position: relative;
+  overflow: hidden;
+  height: 8px;
+  border-radius: 20px;
+  background: #e7ebdc;
+  margin-top: 12px;
+}
+.daily-completion-dialog .meter-fill {
+  display: block;
+  height: 100%;
+  background: #aabd8e;
+  border-radius: inherit;
+  transform-origin: left;
+  transform: scaleX(1);
+}
+.daily-completion-dialog .companion-cheer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 9px 0 15px;
+  min-height: 83px;
+}
+.daily-completion-dialog .cheer-pet {
+  width: 105px;
+  height: 83px;
+  display: block;
+  flex-shrink: 0;
+}
+.daily-completion-dialog .cat-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.daily-completion-dialog .cat-sprite > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.daily-completion-dialog .companion-cheer p {
+  color: #a0a68d;
+  font-size: 11px;
+  line-height: 1.8;
+  margin: 0;
+}
+.daily-completion-dialog .companion-cheer strong {
+  font-weight: 400;
+  color: #7b8c66;
+}
+.daily-completion-dialog .cheer-heart {
+  font-size: 25px;
+  color: #c2a67f;
+  margin-left: 8px;
+  align-self: center;
+}
+.daily-completion-dialog .receive-button {
+  font-size: 14px;
+  padding: 14px 12px;
+  position: relative;
+  z-index: 3;
+}
+.daily-completion-dialog .completion-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 19px;
+  color: #d4d8c9;
+  z-index: 3;
+}
+.daily-completion-dialog .completion-actions button {
+  font-size: 10px;
+  color: #99a18b;
+  line-height: 1.8;
+  padding: 3px 0;
+}
+.daily-completion-dialog .spark-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+.daily-completion-dialog .spark {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  width: 11px;
+  height: 16px;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  color: var(--color);
+}
+.daily-completion-dialog .spark.paper {
+  width: 7px;
+  height: 11px;
+  border-radius: 1px 2px 1px 2px;
+  background: var(--color);
+}
+.daily-completion-dialog .spark.leaf {
+  border-radius: 0 70% 0 70%;
+  background: var(--color);
+  width: 8px;
+  height: 14px;
+}
+.daily-completion-dialog .spark.dot {
+  background: var(--color);
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .completion-card {
+  animation: daily-card-arrive 0.46s cubic-bezier(0.16, 0.8, 0.25, 1) both;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .award-scene {
+  animation: daily-badge-arrive 1s cubic-bezier(0.16, 1.25, 0.3, 1) 0.08s both;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .streak-number-reel {
+  animation: daily-streak-roll 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) 1.05s both;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .streak-total {
+  animation: daily-streak-celebrate 0.6s ease-out 1.7s both;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .sphere-sprout {
+  animation: daily-sprout-unfold 0.7s cubic-bezier(0.16, 1.3, 0.35, 1) 0.8s both;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .award-doodles {
+  animation: daily-copy-arrive 0.7s ease-out 0.75s both;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .award-label {
+  animation: daily-label-pop 0.55s cubic-bezier(0.2, 1.25, 0.3, 1) 1.7s both;
+}
+.daily-completion-dialog.is-playing:not(.is-still) #daily-completion-title {
+  animation: daily-copy-arrive 0.6s ease-out 0.72s both;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .completion-description {
+  animation: daily-copy-arrive 0.7s ease-out 0.95s both;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .count-digits {
+  animation: daily-count-roll 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 1.14s both;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .meter-fill {
+  animation: daily-meter-complete 0.7s cubic-bezier(0.22, 0.8, 0.2, 1) 1.14s
+    both;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .companion-cheer {
+  animation: daily-copy-arrive 0.7s ease-out 1.3s both;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .cheer-pet {
+  animation: daily-buddy-cheer 1.05s ease-in-out 1.7s 2;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .cheer-heart {
+  animation: daily-heart-float 1.5s ease-out 1.8s both;
+}
+.daily-completion-dialog.is-playing:not(.is-still) .spark {
+  animation: daily-paper-fall var(--duration) cubic-bezier(0.18, 0.5, 0.4, 1)
+    var(--delay) both;
+}
+@keyframes daily-card-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes daily-badge-arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.48) rotate(-9deg);
+  }
+  52% {
+    opacity: 1;
+    transform: translateY(-7px) scale(1.055) rotate(3deg);
+  }
+  76% {
+    transform: translateY(3px) scale(0.985) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes daily-sprout-unfold {
+  from {
+    opacity: 0;
+    transform: scale(0.1) rotate(-18deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes daily-label-pop {
+  from {
+    opacity: 0;
+    transform: translateY(7px) rotate(-8deg) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(9deg) scale(1);
+  }
+}
+@keyframes daily-copy-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes daily-count-roll {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1.1em);
+  }
+}
+@keyframes daily-meter-complete {
+  from {
+    transform: scaleX(var(--progress-before, 1));
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes daily-streak-roll {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-1em);
+  }
+}
+@keyframes daily-streak-celebrate {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.13);
+  }
+}
+@keyframes daily-buddy-cheer {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  35% {
+    transform: translateY(-7px) rotate(-3deg);
+  }
+  68% {
+    transform: translateY(-2px) rotate(2deg);
+  }
+}
+@keyframes daily-heart-float {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.6);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.12);
+  }
+  to {
+    opacity: 0.65;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes daily-paper-fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 5px) rotate(0) scale(0.1);
+  }
+  14% {
+    opacity: 0.9;
+    transform: translate(calc(var(--x) * 0.28), var(--rise))
+      rotate(calc(var(--spin) * 0.25)) scale(1);
+  }
+  65% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--spin)) scale(0.7);
+  }
+}
+@media (max-width: 520px) {
+  .daily-completion-dialog .completion-card {
+    padding: 27px 24px 18px;
+  }
+  .daily-completion-dialog {
+    border-radius: 27px;
+  }
+  .daily-completion-dialog .award-scene {
+    --badge-size: 220px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+  }
+  .daily-completion-dialog .award-label {
+    font-size: 10px;
+  }
+  .daily-completion-dialog #daily-completion-title {
+    font-size: 26px;
+    margin-top: 12px;
+  }
+  .daily-completion-dialog .completion-description {
+    font-size: 11px;
+  }
+  .daily-completion-dialog .completion-progress {
+    padding: 13px 16px;
+  }
+  .daily-completion-dialog .completion-actions {
+    gap: 8px;
+  }
+}
+@media (max-height: 800px) {
+  .daily-completion-dialog .completion-card {
+    padding: 22px 27px 15px;
+  }
+  .daily-completion-dialog .completion-topline {
+    margin-top: 3px;
+  }
+  .daily-completion-dialog .award-scene {
+    --badge-size: 170px;
+    margin: 6px auto;
+  }
+  .daily-completion-dialog .award-label {
+    font-size: 9px;
+    padding: 5px 8px;
+  }
+  .daily-completion-dialog #daily-completion-title {
+    font-size: 24px;
+    line-height: 1.5;
+    margin: 8px -5px 5px;
+  }
+  .daily-completion-dialog .completion-description {
+    font-size: 10px;
+    line-height: 1.8;
+    margin-bottom: 10px;
+  }
+  .daily-completion-dialog .completion-progress {
+    margin-top: 10px;
+    padding: 10px 14px;
+  }
+  .daily-completion-dialog .count-slot {
+    font-size: 24px;
+  }
+  .daily-completion-dialog .count-total {
+    font-size: 14px;
+  }
+  .daily-completion-dialog .meter-track {
+    height: 7px;
+    margin-top: 8px;
+  }
+  .daily-completion-dialog .companion-cheer {
+    min-height: 65px;
+    margin: 4px 0 10px;
+  }
+  .daily-completion-dialog .cheer-pet {
+    width: 88px;
+    height: 65px;
+  }
+  .daily-completion-dialog .companion-cheer p {
+    font-size: 10px;
+  }
+  .daily-completion-dialog .receive-button {
+    padding: 12px;
+    font-size: 13px;
+  }
+  .daily-completion-dialog .completion-actions {
+    margin-top: 13px;
+  }
+}
+@media (max-height: 600px) {
+  .daily-completion-dialog .award-scene {
+    --badge-size: 140px;
+    margin: 2px auto;
+  }
+  .daily-completion-dialog .award-label {
+    font-size: 8px;
+  }
+  .daily-completion-dialog .completion-card {
+    padding-top: 17px;
+    padding-bottom: 11px;
+  }
+  .daily-completion-dialog .companion-cheer {
+    min-height: 52px;
+    margin: 1px 0 8px;
+  }
+  .daily-completion-dialog .cheer-pet {
+    width: 76px;
+    height: 53px;
+  }
+  .daily-completion-dialog #daily-completion-title {
+    font-size: 22px;
+  }
+  .daily-completion-dialog .completion-description {
+    font-size: 10px;
+  }
+  .daily-completion-dialog .completion-actions {
+    margin-top: 11px;
+  }
+}
+.daily-completion-dialog.is-still *,
+.daily-completion-dialog.is-still *::before,
+.daily-completion-dialog.is-still *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.daily-completion-dialog.is-still .spark-layer {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .daily-completion-dialog *,
+  .daily-completion-dialog *::before,
+  .daily-completion-dialog *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .daily-completion-dialog .spark-layer {
+    display: none;
+  }
+}
+.daily-completion-dialog {
+  --ink: #46513c;
+  --muted: #929a83;
+  --sage: #829666;
+  --sage-dark: #657b4e;
+  box-sizing: border-box;
+}
+.daily-completion-dialog *,
+.daily-completion-dialog *::before,
+.daily-completion-dialog *::after {
+  box-sizing: border-box;
+}
+.daily-completion-dialog button {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.daily-completion-dialog button:focus-visible {
+  outline: 2px solid #829666;
+  outline-offset: 4px;
+}
+.daily-completion-dialog button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.daily-completion-dialog .completion-topline {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  width: auto;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #929a83;
+}
+.daily-completion-dialog .main-button {
+  background: #85996d;
+  color: #fffef8;
+}
+.daily-completion-dialog .streak-number-window {
+  font-size: calc(var(--badge-size) * 0.36 * var(--streak-font-scale, 1));
+}
+.daily-completion-dialog .completion-help {
+  font-size: 11px;
+  text-align: center;
+  color: #9b8c71;
+  line-height: 1.7;
+  margin: 9px 0;
+}
+.daily-completion-dialog.is-pending .award-label {
+  visibility: hidden;
+}
+.daily-completion-dialog.is-pending .streak-number-window {
+  font-size: calc(var(--badge-size) * 0.25);
+}
+
+.daily-completion-reopen {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+.daily-completion-reopen .text-button {
+  font-size: 12px;
+}
+
+.daily-completion-dialog {
+  font-family:
+    "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: normal;
+}

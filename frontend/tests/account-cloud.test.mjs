@@ -77,3 +77,68 @@ test("missing, wrong-owner, invalid timezone or failed profiles cannot silently 
     (e) => e.code === "CLOUD_PROFILE_ERROR" && !e.message.includes("SQL"),
   );
 });
+
+function rewardClient() {
+  const f = clientFor({
+    id: user.id,
+    nickname: "小葉",
+    timezone: "Asia/Taipei",
+  });
+  const original = f.client.from;
+  const state = { data: null, gate: null, filters: [] };
+  f.client.from = (table) => {
+    if (table !== "food_transactions") return original(table);
+    const q = {
+      select(columns) {
+        assert.equal(columns, "amount_delta");
+        return q;
+      },
+      eq(field, value) {
+        state.filters.push([field, value]);
+        return q;
+      },
+      maybeSingle() {
+        return q;
+      },
+      async abortSignal() {
+        await state.gate;
+        return { data: state.data, error: null };
+      },
+    };
+    return q;
+  };
+  return { ...f, state };
+}
+test("reward notices read the owner's real credited amount, never fabricate missing or invalid awards", async () => {
+  const f = rewardClient();
+  const service = await createAccountCloudService(user, { client: f.client });
+  assert.equal(await service.getHabitReward("7", "2026-12-10"), null);
+  assert.deepEqual(f.state.filters, [
+    ["user_id", user.id],
+    ["habit_id", "7"],
+    ["habit_date", "2026-12-10"],
+    ["reason", "habit_reward"],
+  ]);
+  f.state.data = { amount_delta: 13 };
+  assert.equal(await service.getHabitReward("7", "2026-12-10"), 13);
+  f.state.data = { amount_delta: null };
+  await assert.rejects(
+    service.getHabitReward("7", "2026-12-10"),
+    (e) => e.code === "CLOUD_ERROR",
+  );
+  service.dispose();
+});
+test("an award response arriving after logout cannot reopen a reward notice", async () => {
+  const f = rewardClient();
+  const service = await createAccountCloudService(user, { client: f.client });
+  let release;
+  f.state.gate = new Promise((r) => {
+    release = r;
+  });
+  f.state.data = { amount_delta: 13 };
+  const pending = service.getHabitReward("7", "2026-12-10");
+  await new Promise((r) => setTimeout(r, 0));
+  service.dispose();
+  release();
+  await assert.rejects(pending, (e) => e.code === "UNAUTHENTICATED");
+});

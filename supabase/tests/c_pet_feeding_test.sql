@@ -1,5 +1,5 @@
 -- C 領養、達標獎勵、餵食升級、連續達標的驗收測試（交易回滾，不留下任何資料）
--- 前提：已套用 202612030001 與 202612090001；profiles 至少有兩個帳號。
+-- 前提：已套用 202612030001 與 202612090001（之後的 202612140001 也相容）；profiles 至少有兩個帳號。
 -- 用法：整份貼到 Supabase SQL Editor 執行。成功時最後顯示「C 寵物與飼料測試全部通過」；
 --       任何一項失敗會顯示 FAIL 與原因，整個交易回滾。
 
@@ -32,6 +32,8 @@ begin
   if u2 is null then
     raise exception 'FAIL: 需要至少兩個帳號（profiles）才能測試。';
   end if;
+  -- 第 8 節要驗證「非好友不能餵」：先移除兩人之間的好友關係（交易回滾後還原）
+  delete from public.friendships where requester_id in (u1, u2) and recipient_id in (u1, u2);
   v_today := (now() at time zone tz1)::date;
   v_y := v_today - 1;
 
@@ -215,7 +217,7 @@ begin
     raise exception 'FAIL: 喝水應為連續 2、累積 2 天、2 次，得到 %', r;
   end if;
 
-  -- ===== 8. 跨帳號：u2 看不到、也不能餵 u1 的寵物 =====
+  -- ===== 8. 跨帳號：非好友的 u2 看不到、也不能餵 u1 的寵物 =====
   perform set_config('request.jwt.claims', jsonb_build_object('sub', u2::text, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', u2::text, true);
   if exists (select 1 from jsonb_array_elements(public.get_pet_overview() -> 'pets') p
