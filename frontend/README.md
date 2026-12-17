@@ -69,6 +69,23 @@ const displayName = ({ counterpartId }) => byId.get(counterpartId) ?? counterpar
 // incoming、outgoing、accepted 均可使用 displayName(row)。
 ```
 
+## 好友拜訪與主人餵食紀錄
+
+拜訪畫面使用 C 的 `createPetApi(sharedClient).listFriendPets()`。用 `friend.counterpartId` 在 `friends` 中找 `userId` 相符的項目。找不到時提示目前無法拜訪；找到但 `pets` 為空時顯示尚未領養。使用回傳的 `pet.id`（字串）、`level`、`stage` 與 `fedToday`。餵食沿用 C 的 `feedPet(pet.id, { requestId })`，成功後重讀好友寵物清單。[C API 契約](../docs/c/PET_API.md)
+
+在主人自己的寵物頁查詢餵食歷史，沿用共用登入 session。離開頁面或切換帳號時中止該頁面的 `AbortController`。
+
+```js
+import { getFriendVisitService } from "./services/friend-visit-service.js";
+
+const controller = new AbortController();
+const service = getFriendVisitService({ expectedUserId: signedInUser.id, signal: controller.signal });
+const history = await service.listPetFeedingHistory(ownPet.id);
+const labels = history.map(({ feederNickname }) => feederNickname ?? "好友");
+```
+
+紀錄包含最近 20 筆成功的好友餵食，即使之後移除好友也能查閱。部署依賴 C 的 `202612140001_c_friend_feeding.sql` 與 `pet_interactions.friend_feed_date` 欄位。主人頁上線前需先套用 [餵食紀錄 Migration](../supabase/migrations/202612140002_d_pet_feeding_history.sql)。
+
 ## 資料夾分類
 
 | 路徑              | 內容／負責人                                               |
