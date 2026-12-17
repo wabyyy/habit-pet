@@ -185,7 +185,11 @@ erDiagram
 
 ## 概念 ERD（給老師看的版本）
 
-上面的圖是實體資料表。畫給老師的概念 ERD（Chen 表示法）時，14 張表不是 14 個實體，而是：**11 個實體（其中 3 個弱實體）＋ 2 個多對多關係 ＋ 1 張參數表**。`auth.users` 是 Supabase 內建的登入表，概念上和 `profiles` 合併成「使用者」。
+![Habit Pet 概念 ERD](erd/erd-concept.png)
+
+圖檔：[PNG](erd/erd-concept.png)、[SVG](erd/erd-concept.svg)。要改圖就改 `erd/layout.py` 的座標，再執行 `python3 chen.py layout.py erd-concept.svg`，用瀏覽器開 SVG 截圖或用 Edge headless 轉 PNG。
+
+上面的 Mermaid 圖是實體資料表。畫給老師的概念 ERD（Chen 表示法）時，14 張表不是 14 個實體，而是：**11 個實體（其中 3 個弱實體）＋ 2 個多對多關係 ＋ 1 張參數表**。`auth.users` 是 Supabase 內建的登入表，概念上和 `profiles` 合併成「使用者」。
 
 **強實體（8 個）**
 
