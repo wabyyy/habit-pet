@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createLocalHabitService } from "../src/services/local-habit-service.js";
 import { instantFromWall, wallTime } from "../src/domain/activities.js";
 import { activityTimeline } from "../src/pages/activities-page.js";
+import { createActivitiesPage } from "../src/pages/activities-page.js";
 const key = "slow-days:a-week2:v1";
 function setup(time = "2026-12-02T04:00:00Z") {
   const data = new Map();
@@ -26,6 +27,50 @@ const readInput = (quantity, occurredAt = "2026-12-02T02:00:00Z") => ({
   habitId: "demo-read",
   quantity,
   occurredAt,
+});
+
+test("a timezone change keeps the original habit day and shows the actual full date without a false backfill label", () => {
+  const html = activityTimeline(
+    [
+      {
+        id: "1",
+        habitId: "1",
+        name: "午夜閱讀",
+        iconId: "book",
+        goalType: "quantity",
+        quantity: 30,
+        unitId: "min",
+        unitLabel: "分鐘",
+        habitDate: "2026-12-02",
+        occurredAt: "2026-12-01T16:10:00Z",
+        submittedAt: "2026-12-01T16:11:00Z",
+      },
+    ],
+    "America/Los_Angeles",
+  );
+  assert.match(html, /2026 \/ 12 \/ 02/);
+  assert.match(html, /歸屬日 2026-12-02/);
+  assert.match(html, /2026\/12\/01\s+08:10/);
+  assert.doesNotMatch(html, /class="backfill-tag"/);
+});
+
+test("an inactive habit filter survives an empty date and a read failure is not reported as zero records", () => {
+  const state = {
+    habits: [],
+    activities: [],
+    activityHabitId: "7",
+    activityHabitName: "已停用的閱讀",
+    date: "2026-12-01",
+    activityError: Error("讀取失敗"),
+  };
+  const html = createActivitiesPage({
+    state,
+    timezone: "Asia/Taipei",
+    activityReady: true,
+  })();
+  assert.match(html, /option value="7" selected>已停用的閱讀/);
+  assert.match(html, /紀錄暫未讀到/);
+  assert.doesNotMatch(html, /0 筆紀錄/);
 });
 test("25 + 35 reaches 60; retry preserves one record and both timestamps survive reload", async () => {
   const { service: s, options } = setup();

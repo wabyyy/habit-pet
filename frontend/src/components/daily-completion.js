@@ -232,6 +232,9 @@ export function createDailyCompletion({
       return open();
     },
     clearReceipt: () => receipt.clear(),
+    refreshDate() {
+      if (dialog.open && model?.date !== today()) dialog.close();
+    },
     dispose() {
       disposed = true;
       sequence++;

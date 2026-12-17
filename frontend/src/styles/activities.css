@@ -259,6 +259,13 @@
 .submitted-time time {
   margin-left: 5px;
 }
+.activity-date-note {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.8;
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
 .activity-saved {
   color: #a4b489;
 }
