@@ -6,6 +6,7 @@ import {
 } from "./pet-views.js";
 import { mountPetScene } from "../components/pet-scene.js";
 import { PETS, STAGES, MOODS } from "../domain/pets.js";
+import { createPetFeedingHistory } from "./pet-feeding-history.js";
 
 // Only presentation preferences live locally. Old demo data is never read,
 // imported as earned progress, overwritten, or deleted by this cloud page.
@@ -42,6 +43,7 @@ export function initPetSelection(app, { service } = {}) {
     refreshAgain = false,
     adoptAttempt = null;
   const feedAttempts = new Map();
+  const feedingHistory = createPetFeedingHistory({ expectedUserId: service.accountId });
   const currentPet = () => overview?.pets.find((p) => p.id === petId);
   const availablePets = () =>
     PETS.filter((p) => overview?.petTypes.some((t) => t.code === p.id));
@@ -59,6 +61,7 @@ export function initPetSelection(app, { service } = {}) {
     } catch {}
   }
   function beforeRender(nextView) {
+    feedingHistory.clear();
     ++revision;
     scene?.dispose();
     scene = null;
@@ -135,6 +138,13 @@ export function initPetSelection(app, { service } = {}) {
       rules: overview.rules,
       petOptions: overview.pets,
     });
+    const historyArea = document.createElement("section");
+    historyArea.className = "pet-feeding-history";
+    const care = app.querySelector(".pet-care");
+    if (care) {
+      care.appendChild(historyArea);
+      feedingHistory.mount(historyArea, pet.id);
+    }
     scene = mountPetScene(app, {
       species: pet.typeCode,
       stage: displayStage,
@@ -401,6 +411,7 @@ export function initPetSelection(app, { service } = {}) {
   document.addEventListener("visibilitychange", onVisibility);
   void refresh();
   return () => {
+    feedingHistory.dispose();
     disposed = true;
     ++readSequence;
     ++revision;

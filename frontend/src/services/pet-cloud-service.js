@@ -56,6 +56,9 @@ export function createPetCloudService(
     refreshKey: `habit-pet:refresh:v1:user:${user.id}`,
     getOverview: () =>
       run(async () => validateOverview(await api.getOverview())),
+    // 讀取已接受好友的寵物及每日餵食狀態
+    listFriendPets: () =>
+      run(async () => api.listFriendPets()),
     adoptPet: (input, options) =>
       run(async () => validatePet(await api.adoptPet(input, options))),
     feedPet: (petId, options) =>

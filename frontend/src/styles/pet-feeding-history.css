@@ -1,0 +1,21 @@
+/* B 組 Week 4：主人專用好友餵食紀錄。 */
+.pet-feeding-history {
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid #e6e9dc;
+  border-radius: 20px;
+  background: #fffdf7;
+  color: #46593b;
+}
+.pet-history-head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.pet-history-head h3 { font-size: 16px; margin: 0 0 8px; font-weight: 600; }
+.pet-history-head p { font-size: 11px; line-height: 1.6; color: #8e9985; margin: 0 0 12px; }
+.pet-history-head button { flex-shrink: 0; font: inherit; font-size: 11px; color: #667e55; background: #ecf1e5; padding: 9px 12px; border: 0; border-radius: 12px; cursor: pointer; }
+.pet-history-head button:disabled { opacity: .55; cursor: wait; }
+.pet-history-note { font-size: 13px; color: #86947d; line-height: 1.8; }
+.pet-history-error { font-size: 12px; color: #975858; line-height: 1.8; }
+.pet-history-list { list-style: none; padding: 0; margin: 4px 0 0; }
+.pet-history-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 13px 0; border-top: 1px solid #eef0e8; }
+.pet-history-person { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.pet-history-row time { font-size: 11px; color: #93a087; white-space: nowrap; }
+@media(max-width: 600px) { .pet-feeding-history { padding: 17px; } .pet-history-head { flex-wrap: wrap; } .pet-history-row { flex-wrap: wrap; } }
