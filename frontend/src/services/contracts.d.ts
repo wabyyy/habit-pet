@@ -208,3 +208,21 @@ export interface FriendshipService {
   ): Promise<Friendship | null>;
   removeFriend(id: string): Promise<true>;
 }
+
+export interface FriendVisitServiceOptions {
+  expectedUserId?: string;
+  signal?: AbortSignal;
+}
+
+export interface PetFeedingHistoryEntry {
+  /** The bigint interaction ID serialized as text. */
+  id: string;
+  /** The current nickname, or null when the profile or nickname is unavailable. */
+  feederNickname: string | null;
+  /** Timestamp with time zone from the stored interaction. */
+  occurredAt: string;
+}
+
+export interface FriendVisitService {
+  listPetFeedingHistory(petId: string): Promise<PetFeedingHistoryEntry[]>;
+}
