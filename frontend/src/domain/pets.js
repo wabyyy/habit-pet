@@ -1,3 +1,9 @@
+export function mealProgress(foodBalance, feedCost) {
+  return foodBalance < feedCost
+    ? `還差 ${feedCost - foodBalance} 份就能餵一餐`
+    : `目前夠餵 ${Math.floor(foodBalance / feedCost)} 餐`;
+}
+
 export const PETS = [
   {
     id: "cat",

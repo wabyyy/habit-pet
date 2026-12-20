@@ -2,6 +2,7 @@ import { HabitError } from "../domain/habits.js";
 import { getSharedSupabaseClient } from "./supabase-client.js";
 import { createSupabaseHabitService } from "./supabase-habit-service.js";
 import { createActivityApi } from "./c-activity-api.js";
+import { createPetApi } from "./c-pet-api.js";
 import { createHabitStatsService } from "./habit-stats-service.js";
 import { createSupabaseJournalService } from "./journal-service.js";
 import { createDailyCompletionService } from "./daily-completion-service.js";
@@ -53,10 +54,8 @@ export async function createAccountCloudService(
       activityApi: createActivityApi(client, options),
     });
     service.accountNickname = profile.nickname;
-    // Read the existing award transaction; the server remains the only issuer.
-    service.getHabitReward = async (habitId, habitDate) => {
-      const changed = () =>
-        new HabitError("UNAUTHENTICATED", "登入狀態已改變。");
+    const changed = () => new HabitError("UNAUTHENTICATED", "登入狀態已改變。");
+    async function verifyOwner() {
       if (controller.signal.aborted) throw changed();
       const { data: authData, error: authError } = await client.auth.getUser();
       if (
@@ -65,6 +64,21 @@ export async function createAccountCloudService(
         controller.signal.aborted
       )
         throw changed();
+    }
+    // A reward is one credit. The balance also includes earlier credits and meals.
+    const petApi = createPetApi(client, options);
+    service.getFeedingStatus = async () => {
+      await verifyOwner();
+      const {
+        foodBalance,
+        rules: { feedCost },
+      } = await petApi.getOverview();
+      await verifyOwner();
+      return { foodBalance, feedCost };
+    };
+    // Read the existing award transaction; the server remains the only issuer.
+    service.getHabitReward = async (habitId, habitDate) => {
+      await verifyOwner();
       const { data, error } = await client
         .from("food_transactions")
         .select("amount_delta")

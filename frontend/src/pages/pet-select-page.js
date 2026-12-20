@@ -131,6 +131,11 @@ export function initPetSelection(app, { service } = {}) {
       stages: STAGES,
       moods: MOODS,
       notice,
+      feedingNotice: stale
+        ? "餘額尚未更新，請重新讀取"
+        : feedAttempts.has(pet.id)
+          ? "請先確認上次的餵食結果"
+          : "",
       foodBalance: overview.foodBalance,
       rules: overview.rules,
       petOptions: overview.pets,

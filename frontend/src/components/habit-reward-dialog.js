@@ -1,6 +1,10 @@
 import { escapeHTML } from "../utils/html.js";
+import { mealProgress } from "../domain/pets.js";
 
-export function createHabitRewardDialog({ returnFocus } = {}) {
+export function createHabitRewardDialog({
+  returnFocus,
+  getFeedingStatus,
+} = {}) {
   const dialog = document.createElement("dialog");
   dialog.className = "habit-reward-dialog";
   dialog.setAttribute("aria-labelledby", "habit-reward-title");
@@ -9,6 +13,23 @@ export function createHabitRewardDialog({ returnFocus } = {}) {
     stay = true;
 
   document.body.appendChild(dialog);
+
+  async function showBalance(note) {
+    if (!getFeedingStatus) return;
+    note.textContent = "飼料已入帳，正在查看餘額…";
+    try {
+      const { foodBalance, feedCost } = await getFeedingStatus();
+      // Each opening gets a new note, so a late read cannot change the next award.
+      if (!dialog.open || !note.isConnected) return;
+      note.textContent = `共有 ${foodBalance} 份飼料，每餐需要 ${feedCost} 份。`;
+      const progress = document.createElement("strong");
+      progress.textContent = mealProgress(foodBalance, feedCost);
+      note.append(progress);
+    } catch {
+      if (dialog.open && note.isConnected)
+        note.textContent = "飼料已入帳，暫時讀不到餘額。";
+    }
+  }
 
   function close(continueHere = true) {
     stay = continueHere;
@@ -84,7 +105,7 @@ export function createHabitRewardDialog({ returnFocus } = {}) {
               <span>份飼料</span>
             </div>
 
-            <p>飼料已經放進你的小倉庫囉！</p>
+            <p aria-live="polite">飼料已入帳，可到「小夥伴」查看餘額。</p>
           </div>
 
           <div class="reward-actions">
@@ -108,6 +129,7 @@ export function createHabitRewardDialog({ returnFocus } = {}) {
       `;
 
       dialog.showModal();
+      void showBalance(dialog.querySelector(".reward-prize p"));
 
       dialog.querySelector('[data-reward-action="close"]')?.focus();
       return new Promise((resolve) => {

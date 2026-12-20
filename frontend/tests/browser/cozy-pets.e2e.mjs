@@ -278,11 +278,36 @@ try {
     document.querySelector(".pet-message")?.textContent.includes("上次讀取"),
   );
   assert.equal(await page.locator("#feed-pet").isDisabled(), true);
+  assert.match(await page.locator("#meal-hint").textContent(), /餘額尚未更新/);
   backend.failOverview = false;
+  a.foodBalance = 10;
+  await page.locator("#refresh-pet").click();
+  await page
+    .locator("#meal-hint strong")
+    .getByText("還差 10 份就能餵一餐")
+    .waitFor();
+  assert.equal(await page.locator("#feed-pet").isDisabled(), true);
+  assert.match(
+    await page.locator("#meal-hint").textContent(),
+    /每餐需要 20 份飼料/,
+  );
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    );
+    await page
+      .locator(".feeding-card")
+      .screenshot({ path: `${out}/food-${width}.png` });
+  }
+  a.foodBalance = 20;
   await page.locator("#refresh-pet").click();
   await page.waitForFunction(
     () => !document.querySelector("#feed-pet")?.disabled,
   );
+  assert.match(await page.locator("#meal-hint").textContent(), /目前夠餵 1 餐/);
   // Confirm current server rules, including non-default EXP denominators.
   backend.rules.experiencePerLevel = 80;
   backend.rules.feedExperience = 23;
@@ -346,6 +371,10 @@ try {
     true,
     "previewing an older/newer appearance cannot change earned growth",
   );
+  assert.match(
+    await page.locator("#meal-hint").textContent(),
+    /請先返回目前外觀/,
+  );
   await page.locator("#current-stage").click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
@@ -365,6 +394,7 @@ try {
     "confirmed feed exhausted real balance; no demo refill exists",
   );
   assert.equal(a.foodBalance, 0);
+  assert.match(await page.locator("#meal-hint").textContent(), /還差 20 份/);
   assert.equal(a.pets[1].experience, 23);
   // A second tab signs out during a pending write. Its late response cannot
   // remount private content or restart the feeding animation.

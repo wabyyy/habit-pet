@@ -155,3 +155,24 @@ test("malformed game rules never reach progress calculations", async () => {
   await assert.rejects(service.getOverview(), (e) => e.code === "CLOUD_ERROR");
   service.dispose();
 });
+
+test("an invalid balance never becomes a misleading meal count, but zero is valid", async () => {
+  const fixture = setup();
+  let foodBalance;
+  fixture.client.rpc = () => ({
+    abortSignal: async () => ({
+      data: { ...overview, foodBalance },
+      error: null,
+    }),
+  });
+  const service = createPetCloudService(owner, fixture);
+  for (foodBalance of [null, undefined, false, "", " ", -1, 2.5, "oops"]) {
+    await assert.rejects(
+      service.getOverview(),
+      (e) => e.code === "CLOUD_ERROR",
+    );
+  }
+  foodBalance = 0;
+  assert.equal((await service.getOverview()).foodBalance, 0);
+  service.dispose();
+});

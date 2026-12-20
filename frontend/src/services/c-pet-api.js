@@ -81,6 +81,16 @@ export function mapOverview(data) {
   if (!Array.isArray(data.pets) || !Array.isArray(data.petTypes))
     throw invalidResponse();
   const rules = data.rules ?? {};
+  // Missing balances must not be shown as an empty food bag.
+  for (const value of [data.foodBalance, rules.feedCost]) {
+    if (
+      !["string", "number"].includes(typeof value) ||
+      !String(value).trim() ||
+      !Number.isSafeInteger(Number(value))
+    )
+      throw invalidResponse();
+  }
+  if (Number(rules.feedCost) < 1) throw invalidResponse();
   return {
     foodBalance: toCount(data.foodBalance),
     rules: {

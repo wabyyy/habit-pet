@@ -344,9 +344,6 @@
     padding: 9px 10px;
     gap: 5px;
   }
-  .feeding-card p {
-    font-size: 8px;
-  }
   .header-account-message {
     position: absolute;
     right: 20px;
@@ -632,10 +629,21 @@
 .feeding-card p {
   grid-column: 1 / -1;
   text-align: center;
-  font-size: 9px;
-  color: #ab9c76;
+  font-size: 12px;
+  color: #786542;
+  line-height: 1.65;
   margin-top: 6px;
-  letter-spacing: 0.04em;
+  text-wrap: pretty;
+}
+.feeding-card p strong {
+  display: block;
+  color: #586a43;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.feeding-card p span {
+  display: block;
 }
 .growth-stages {
   margin-top: 28px;
@@ -970,10 +978,6 @@ body[data-view="login"] .toast {
   .food-balance small {
     font-size: 10px;
     margin-left: 0;
-  }
-  .feeding-card p {
-    font-size: 8px;
-    margin-top: 0;
   }
   .growth-stages {
     margin-top: 24px;

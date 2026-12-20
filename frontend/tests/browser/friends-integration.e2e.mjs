@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 import { mockAuth, fixtureUsers } from "./auth-fixture.mjs";
+import { createPetBackend, installPetApi, petAccount } from "./pet-fixture.mjs";
 import { createCloudBackend } from "./cloud-fixture.mjs";
 import { createFriendsBackend, installFriendsApi } from "./friends-fixture.mjs";
 import {
@@ -242,6 +243,11 @@ try {
   // Exercise both modal types with a non-default credited amount. No browser
   // code can create a food transaction; only the fixture server issues awards.
   cloud.rewardAmount = 13;
+  const pets = createPetBackend();
+  await installPetApi(first.context, pets);
+  const owner = petAccount(pets, fixtureUsers[0].id);
+  pets.rules.feedCost = 25;
+  pets.rules.rewardFood = cloud.rewardAmount;
   await a.setViewportSize({ width: 390, height: 844 });
   await nav(a, "今日習慣");
   const records = await cloud.services.get(fixtureUsers[0].id).listHabits();
@@ -259,6 +265,8 @@ try {
   const gift = a.locator(".habit-reward-dialog[open]");
   await record(book.id, 25, "09:00");
   assert.equal(await gift.count(), 0);
+  assert.equal(pets.calls.length, 0, "no balance lookup for partial progress");
+  owner.foodBalance = 15; // Server balance includes two previously unspent portions.
   await record(book.id, 35, "09:35");
   await gift.waitFor();
   assert.match(
@@ -266,6 +274,9 @@ try {
     /\+13/,
   );
   assert.equal(await a.locator(".daily-completion-dialog[open]").count(), 0);
+  const balance = gift.locator(".reward-prize p");
+  await balance.getByText("還差 10 份就能餵一餐").waitFor();
+  assert.match(await balance.textContent(), /共有 15 份飼料，每餐需要 25 份/);
   await a.waitForTimeout(650);
   await a.screenshot({ path: `${artifacts}/reward-mobile.png` });
   await a.getByRole("button", { name: "開心收下！", exact: true }).click();
@@ -279,8 +290,17 @@ try {
   for (const [i, habit] of records
     .filter((h) => h.goal.type === "check")
     .entries()) {
+    owner.foodBalance += cloud.rewardAmount;
+    pets.failOverview = i === 1;
     await record(habit.id, null, `10:${10 + i * 10}`);
     await gift.waitFor();
+    if (pets.failOverview) {
+      await balance.getByText(/飼料已入帳，暫時讀不到餘額/).waitFor();
+    } else {
+      await balance
+        .getByText(i === 0 ? "目前夠餵 1 餐" : "目前夠餵 2 餐")
+        .waitFor();
+    }
     assert.equal(
       await a.locator(".daily-completion-dialog[open]").count(),
       0,
@@ -295,6 +315,7 @@ try {
     "1",
   ]);
   await a.getByRole("button", { name: "收下今天的成就", exact: true }).click();
+  assert.ok(pets.calls.every((call) => call.name === "get_pet_overview"));
   cloud.fail = "/food_transactions";
   await record(book.id, 5, "11:00");
   assert.equal(await gift.count(), 0);

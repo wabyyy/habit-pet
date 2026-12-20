@@ -142,3 +142,48 @@ test("an award response arriving after logout cannot reopen a reward notice", as
   release();
   await assert.rejects(pending, (e) => e.code === "UNAUTHENTICATED");
 });
+
+test("reward balance uses the same overview as the pet page and discards an account change", async () => {
+  const f = rewardClient();
+  let switchAccount = false;
+  f.client.rpc = (name, args) => {
+    assert.equal(name, "get_pet_overview");
+    assert.deepEqual(args, {});
+    return {
+      async abortSignal(signal) {
+        assert.equal(signal, f.getSignal());
+        if (switchAccount)
+          f.client.auth.getUser = async () => ({
+            data: { user: { id: "other" } },
+          });
+        return {
+          data: {
+            foodBalance: 16,
+            rules: {
+              rewardFood: 7,
+              feedCost: 17,
+              feedExperience: 5,
+              experiencePerLevel: 80,
+              youngLevel: 3,
+              adultLevel: 5,
+            },
+            pets: [],
+            petTypes: [],
+          },
+          error: null,
+        };
+      },
+    };
+  };
+  const service = await createAccountCloudService(user, f);
+  assert.deepEqual(await service.getFeedingStatus(), {
+    foodBalance: 16,
+    feedCost: 17,
+  });
+  switchAccount = true;
+  await assert.rejects(
+    service.getFeedingStatus(),
+    (e) => e.code === "UNAUTHENTICATED",
+  );
+  service.dispose();
+});

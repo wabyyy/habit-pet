@@ -4,6 +4,7 @@ import {
   foodBag,
   petSprite,
 } from "../components/companion-art.js";
+import { mealProgress } from "../domain/pets.js";
 import { brandHeader } from "../components/brand-ui.js";
 
 const e = (value) =>
@@ -36,6 +37,7 @@ export function homeView({
   exp,
   expMax,
   foodBalance,
+  feedingNotice,
   rules,
   petOptions,
   displayStage,
@@ -56,6 +58,9 @@ export function homeView({
     adult: `Lv. ${rules.adultLevel} 起`,
   };
   const progress = Math.min(100, (exp / expMax) * 100);
+  const mealHint = isPreview
+    ? "請先返回目前外觀再餵食"
+    : feedingNotice || mealProgress(foodBalance, rules.feedCost);
   return `${brandHeader({ account: true })}<main class="pet-page" id="pet-main" aria-labelledby="pet-page-title"><div class="pet-page-heading"><div><span class="eyebrow">A LITTLE COMPANY, EVERY DAY</span><h1 id="pet-page-title">我的小夥伴</h1><p>每一點努力，都陪牠慢慢長大。</p></div><span class="companion-tag">${icon("heart")}今天，也有你陪伴</span></div>${cloudNote}<div class="pet-cloud-controls">${petOptions.length > 1 ? `<label for="pet-choice">我的小夥伴<select id="pet-choice">${petOptions.map((p) => `<option value="${e(p.id)}" ${p.id === adoptedPet.id ? "selected" : ""}>${e(p.name)}</option>`).join("")}</select></label>` : ""}<button type="button" class="text-link" id="refresh-pet">${icon("refresh")}重新讀取</button></div>
     <div class="pet-layout"><section class="pet-living-room" aria-label="小夥伴的日常"><div class="pet-name"><h2>${name}</h2><span class="level-tag">${isPreview ? "外觀預覽" : `Lv. ${level}`}<span>·</span>${stageName}</span></div>
       <div class="pet-scene"><span class="pet-sun"></span><span class="scene-rug pet-rug"></span><span class="pet-shadow"></span>${plant("pet-plant")}
@@ -64,7 +69,16 @@ export function homeView({
         <span class="food-particles" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="tasty-note" aria-hidden="true">好吃！</span><span class="pet-touch-hint">輕輕點一下，摸摸牠</span></div>
       <p class="pet-greeting" id="pet-feedback" aria-live="polite">你來了，${name}很開心。</p><section class="mood-panel" aria-label="表情選擇"><div class="mood-heading">今天的表情<span>${moodLabel}</span></div><div class="mood-options">${moods.map((m) => `<button type="button" data-mood="${m.id}" aria-pressed="${m.id === adoptedPet.mood}">${icon({ happy: "heart", normal: "leaf", sleepy: "moon" }[m.id])}<span>${m.name}</span></button>`).join("")}</div><p>選一個牠今天的樣子，互動後會回到這個表情。</p></section></section>
       <aside class="pet-care" aria-label="成長與餵食"><section class="growth-progress"><div class="section-title"><h3>一點一點，慢慢長大</h3>${icon("leaf")}</div><div class="exp-label"><span>成長進度</span><strong>${exp}<small> / ${expMax} EXP</small></strong></div><div class="exp-track" role="progressbar" aria-label="寵物經驗值" aria-valuemin="0" aria-valuemax="${expMax}" aria-valuenow="${exp}"><span style="width:${progress}%"></span></div><p class="next-level">再累積 ${expMax - exp} EXP，就能升到 Lv. ${level + 1}</p></section>
-      <section class="feeding-card">${foodBag()}<div class="food-balance"><span>小夥伴的飯飯</span><strong data-food-balance>${foodBalance}<small> 份飼料</small></strong></div><button type="button" class="primary-button feed-button" id="feed-pet" ${foodBalance < rules.feedCost || isPreview ? "disabled" : ""}>${icon("bowl")}<span>餵牠吃飯</span></button><p>每次餵食使用 ${rules.feedCost} 份飼料，增加 ${rules.feedExperience} EXP。${isPreview ? "請先返回目前外觀再餵食。" : foodBalance < rules.feedCost ? `完成排程中的習慣，每個習慣日首次達標可獲得 ${rules.rewardFood} 份飼料。` : "做完今天的小約定，也陪牠吃一頓飯。"}</p></section>
+      <section class="feeding-card">
+        ${foodBag()}
+        <div class="food-balance"><span>小夥伴的飯飯</span><strong data-food-balance>${foodBalance}<small> 份飼料</small></strong></div>
+        <button type="button" class="primary-button feed-button" id="feed-pet" aria-describedby="meal-hint" ${foodBalance < rules.feedCost || isPreview ? "disabled" : ""}>${icon("bowl")}<span>餵牠吃飯</span></button>
+        <p id="meal-hint" aria-live="polite">
+          <strong>${e(mealHint)}</strong>
+          每餐需要 ${rules.feedCost} 份飼料，增加 ${rules.feedExperience} EXP。
+          ${!isPreview && !feedingNotice && foodBalance < rules.feedCost ? `<span>每個習慣在排程日首次達標可得 ${rules.rewardFood} 份。</span>` : ""}
+        </p>
+      </section>
       <section class="growth-stages"><div class="section-title"><h3>成長的模樣</h3><span class="tiny-label">外觀預覽</span></div><div class="stage-list">${stages.map((s) => `<button type="button" class="stage-option" data-stage="${s.id}" aria-pressed="${displayStage === s.id}" aria-label="預覽${s.name}外觀">${petSprite(pet.id, s.id, "normal")}<strong>${s.name}</strong><small>${stageLevels[s.id]}</small></button>`).join("")}</div>${isPreview ? '<button type="button" class="back-to-current text-link" id="current-stage">返回目前外觀</button>' : '<p class="stage-footnote">一樣是牠，慢慢長出不同的模樣。</p>'}</section>
       <p class="pet-total-exp">累積 ${adoptedPet.totalExp} EXP；目前為${stages.find((s) => s.id === actualStage).name}。</p></aside></div>
     <p class="pet-message" role="status">${e(notice)}</p><div class="pet-restart"><button type="button" class="text-link" id="new-adoption">再領養一位小夥伴</button></div></main>${nav()}`;

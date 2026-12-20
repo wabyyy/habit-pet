@@ -82,6 +82,7 @@ export function mountHabitApp(
     previousOverflow = "";
   const today = () => dateInZone(new Date(), timezone);
   const habitRewardDialog = createHabitRewardDialog({
+    getFeedingStatus: service.getFeedingStatus,
     returnFocus: () => root.querySelector('[data-action="record"]'),
   });
   const dailyCompletion = createDailyCompletion({

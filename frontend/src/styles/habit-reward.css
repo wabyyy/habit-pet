@@ -107,9 +107,17 @@
 }
 
 .reward-prize p {
-  color: #a08f73;
-  font-size: 12px;
+  min-height: 51px;
+  color: #776749;
+  font-size: 13px;
   margin: 0;
+  line-height: 1.7;
+}
+.reward-prize p strong {
+  display: block;
+  color: #596d45;
+  font-size: 15px;
+  margin-top: 3px;
 }
 
 .reward-actions {
