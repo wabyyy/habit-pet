@@ -1,12 +1,15 @@
+
 import { getFriendshipService } from "../services/friendship-service.js";
 import { getAuthService } from "../services/auth-service.js";
 import { escapeHTML } from "../utils/html.js";
+import { createFriendPetVisit } from "./friend-pet-visit.js";
 
 const escape = (value) => escapeHTML(String(value ?? ""));
 
 const shortId = (id) => `帳號 ${String(id || "").slice(0, 8)}…`;
 
-const nickname = (value) => (typeof value === "string" ? value.trim() : "");
+const nickname = (value) =>
+  typeof value === "string" ? value.trim() : "";
 
 function formatTime(value, timezone) {
   if (!value) return "";
@@ -26,7 +29,8 @@ function formatTime(value, timezone) {
 
 /**
  * 在主網站右側掛載好友管理功能。
- * 不建立另一個網站，也不更動 Supabase 資料庫。
+ * Week 4：增加好友寵物拜訪入口。
+ * 不更動原有好友管理流程或 Supabase 資料庫。
  */
 export function mountFriendPanel(
   root,
@@ -59,12 +63,16 @@ export function mountFriendPanel(
   let friendDisplayNames = new Map();
 
   const controller = new AbortController();
+
   const service = getFriendshipService({
     expectedUserId: account?.id,
     signal: controller.signal,
   });
 
   const auth = getAuthService();
+
+  // B 組 Week 4：好友寵物拜訪元件
+  const petVisit = createFriendPetVisit(account);
 
   const dialog = document.createElement("dialog");
   dialog.className = "friend-add-dialog";
@@ -104,6 +112,7 @@ export function mountFriendPanel(
             >
               接受
             </button>
+
             <button
               type="button"
               class="friend-action secondary"
@@ -116,21 +125,40 @@ export function mountFriendPanel(
           </div>
         `
         : type === "outgoing"
-          ? `<span class="friend-pending-label">等待回覆中</span>`
+          ? `
+            <span class="friend-pending-label">
+              等待回覆中
+            </span>
+          `
           : `
-            <button
-              type="button"
-              class="friend-action secondary"
-              data-friend-action="remove"
-              data-id="${escape(row.id)}"
-              ${busy ? "disabled" : ""}
-            >
-              移除好友
-            </button>
+            <div class="friend-row-actions">
+
+              <button
+                type="button"
+                class="friend-action accept"
+                data-friend-action="visit"
+                data-id="${escape(row.counterpartId)}"
+                ${busy ? "disabled" : ""}
+              >
+                拜訪寵物
+              </button>
+
+              <button
+                type="button"
+                class="friend-action secondary"
+                data-friend-action="remove"
+                data-id="${escape(row.id)}"
+                ${busy ? "disabled" : ""}
+              >
+                移除好友
+              </button>
+
+            </div>
           `;
 
     return `
       <div class="friend-person-row">
+
         <div class="friend-avatar" aria-hidden="true">
           <svg
             viewBox="0 0 24 24"
@@ -147,10 +175,13 @@ export function mountFriendPanel(
 
         <div class="friend-person-info">
           <strong>${escape(displayName(row))}</strong>
-          <small>${escape(formatTime(row.requestedAt, timezone))}</small>
+          <small>
+            ${escape(formatTime(row.requestedAt, timezone))}
+          </small>
         </div>
 
         ${actions}
+
       </div>
     `;
   }
@@ -158,6 +189,7 @@ export function mountFriendPanel(
   function section(title, rows, type, emptyText) {
     return `
       <section class="friend-list-card">
+
         <div class="friend-list-title">
           <h2>${escape(title)}</h2>
           <span class="friend-count">${rows.length}</span>
@@ -168,6 +200,7 @@ export function mountFriendPanel(
             ? rows.map((row) => requestCard(row, type)).join("")
             : `<p class="friend-empty">${escape(emptyText)}</p>`
         }
+
       </section>
     `;
   }
@@ -177,10 +210,15 @@ export function mountFriendPanel(
 
     root.innerHTML = `
       <section class="friend-workspace">
+
         <div class="friend-page-heading">
           <div>
-            <p class="eyebrow">FRIENDS MAKE LITTLE DAYS BRIGHTER</p>
+            <p class="eyebrow">
+              FRIENDS MAKE LITTLE DAYS BRIGHTER
+            </p>
+
             <h1>和朋友一起，慢慢前進。</h1>
+
             <p class="heading-caption">
               分享好友碼，讓彼此的日常多一點陪伴。
             </p>
@@ -204,15 +242,27 @@ export function mountFriendPanel(
               <path d="M2.5 20v-2a6.5 6.5 0 0 1 13 0v2"></path>
               <path d="M19 9v8m-4-4h8"></path>
             </svg>
+
             新增好友
           </button>
         </div>
 
         <section class="friend-own-code">
           <div>
-            <p class="friend-small-label">MY FRIEND CODE · 我的好友碼</p>
-            <strong>${escape(friendCode || (loading ? "讀取中…" : "暫時未讀到"))}</strong>
-            <p>分享給朋友，對方就能找到你。</p>
+            <p class="friend-small-label">
+              MY FRIEND CODE · 我的好友碼
+            </p>
+
+            <strong>
+              ${escape(
+                friendCode ||
+                (loading ? "讀取中…" : "暫時未讀到"),
+              )}
+            </strong>
+
+            <p>
+              分享給朋友，對方就能找到你。
+            </p>
           </div>
 
           <button
@@ -227,20 +277,30 @@ export function mountFriendPanel(
 
         ${
           errorMessage
-            ? `<p class="friend-alert" role="alert">${escape(errorMessage)}</p>`
+            ? `
+              <p class="friend-alert" role="alert">
+                ${escape(errorMessage)}
+              </p>
+            `
             : ""
         }
 
         ${
           notice
-            ? `<p class="friend-notice" role="status">${escape(notice)}</p>`
+            ? `
+              <p class="friend-notice" role="status">
+                ${escape(notice)}
+              </p>
+            `
             : ""
         }
 
         <div class="friend-list-header">
           <div>
             <h2>我的好友小天地</h2>
-            <p>每一份陪伴，都是值得珍惜的小小日常。</p>
+            <p>
+              每一份陪伴，都是值得珍惜的小小日常。
+            </p>
           </div>
 
           <button
@@ -255,9 +315,14 @@ export function mountFriendPanel(
 
         ${
           loading
-            ? `<div class="friend-loading" role="status">正在整理好友小天地……</div>`
+            ? `
+              <div class="friend-loading" role="status">
+                正在整理好友小天地……
+              </div>
+            `
             : `
               <div class="friend-list-grid">
+
                 ${section(
                   "我的好友",
                   friends,
@@ -278,9 +343,11 @@ export function mountFriendPanel(
                   "outgoing",
                   "目前沒有等待回覆的邀請。",
                 )}
+
               </div>
             `
         }
+
       </section>
     `;
   }
@@ -288,10 +355,12 @@ export function mountFriendPanel(
   function renderDialog() {
     if (disposed || !dialog.open) return;
 
-    const isExisting = foundUser && relationExists(foundUser.userId);
+    const isExisting =
+      foundUser && relationExists(foundUser.userId);
 
     dialog.innerHTML = `
       <div class="friend-dialog-content">
+
         <button
           type="button"
           class="friend-dialog-close"
@@ -305,14 +374,20 @@ export function mountFriendPanel(
           ♡
         </div>
 
-        <p class="eyebrow">MAKE A NEW FRIEND</p>
-        <h2 id="friend-add-title">尋找新朋友</h2>
+        <p class="eyebrow">
+          MAKE A NEW FRIEND
+        </p>
+
+        <h2 id="friend-add-title">
+          尋找新朋友
+        </h2>
 
         <p class="friend-dialog-description">
           輸入朋友的好友碼，找到對方後就可以送出邀請。
         </p>
 
         <form id="friend-search-form">
+
           <label for="friend-code-input">
             好友碼
           </label>
@@ -336,11 +411,16 @@ export function mountFriendPanel(
           >
             ${searching ? "正在查詢…" : "查詢好友"}
           </button>
+
         </form>
 
         ${
           searchError
-            ? `<p class="friend-dialog-error" role="alert">${escape(searchError)}</p>`
+            ? `
+              <p class="friend-dialog-error" role="alert">
+                ${escape(searchError)}
+              </p>
+            `
             : ""
         }
 
@@ -348,10 +428,15 @@ export function mountFriendPanel(
           foundUser
             ? `
               <div class="friend-search-result">
-                <span class="friend-small-label">找到這位朋友</span>
+
+                <span class="friend-small-label">
+                  找到這位朋友
+                </span>
+
                 <strong>
                   ${escape(
-                    nickname(foundUser.nickname) || shortId(foundUser.userId),
+                    nickname(foundUser.nickname) ||
+                    shortId(foundUser.userId),
                   )}
                 </strong>
 
@@ -371,10 +456,12 @@ export function mountFriendPanel(
                         : "送出邀請"
                   }
                 </button>
+
               </div>
             `
             : ""
         }
+
       </div>
     `;
   }
@@ -394,9 +481,10 @@ export function mountFriendPanel(
     dialog.querySelector("#friend-code-input")?.focus();
   }
 
-  // 讀取好友、邀請及 D 組新增的暱稱 API
+  // 讀取好友、邀請與 D 組暱稱 API
   async function refresh() {
     if (disposed) return;
+
     const sequence = ++refreshSequence;
 
     loading = true;
@@ -404,34 +492,56 @@ export function mountFriendPanel(
     render();
 
     try {
-      const [requests, accepted, names, profile] = await Promise.all([
-        service.listFriendRequests(),
-        service.listFriends(),
-        service.listFriendDisplayNames(),
-        auth.getProfile(account.id),
-      ]);
+      const [requests, accepted, names, profile] =
+        await Promise.all([
+          service.listFriendRequests(),
+          service.listFriends(),
+          service.listFriendDisplayNames(),
+          auth.getProfile(account.id),
+        ]);
 
-      if (disposed || sequence !== refreshSequence) return;
+      if (
+        disposed ||
+        sequence !== refreshSequence
+      ) {
+        return;
+      }
+
       friendCode = profile.friend_code || "";
 
       incoming = requests.incoming;
       outgoing = requests.outgoing;
       friends = accepted;
 
-      // 透過 counterpartId 對應好友暱稱
       friendDisplayNames = new Map(
-        names.map(({ userId, nickname }) => [userId.toLowerCase(), nickname]),
+        names.map(({ userId, nickname }) => [
+          userId.toLowerCase(),
+          nickname,
+        ]),
       );
 
       errorMessage = "";
     } catch (error) {
-      if (disposed || sequence !== refreshSequence) return;
+      if (
+        disposed ||
+        sequence !== refreshSequence
+      ) {
+        return;
+      }
 
-      console.error("好友資料讀取失敗：", error);
+      console.error(
+        "好友資料讀取失敗：",
+        error,
+      );
 
-      errorMessage = error.message || "暫時無法讀取好友清單。";
+      errorMessage =
+        error.message ||
+        "暫時無法讀取好友清單。";
     } finally {
-      if (!disposed && sequence === refreshSequence) {
+      if (
+        !disposed &&
+        sequence === refreshSequence
+      ) {
         loading = false;
         render();
       }
@@ -444,7 +554,9 @@ export function mountFriendPanel(
     if (searching || sending) return;
 
     const form = event.target;
-    const code = form.elements.friendCode.value.trim().toUpperCase();
+    const code = form.elements.friendCode.value
+      .trim()
+      .toUpperCase();
 
     searchCode = code;
     foundUser = null;
@@ -461,25 +573,46 @@ export function mountFriendPanel(
     renderDialog();
 
     try {
-      const user = await service.searchUserByFriendCode(code);
+      const user =
+        await service.searchUserByFriendCode(code);
 
-      if (disposed || !dialog.open || sequence !== searchSequence) return;
+      if (
+        disposed ||
+        !dialog.open ||
+        sequence !== searchSequence
+      ) {
+        return;
+      }
 
       foundUser = user;
 
       if (nickname(user.nickname)) {
-        knownNicknames.set(user.userId, nickname(user.nickname));
+        knownNicknames.set(
+          user.userId,
+          nickname(user.nickname),
+        );
       }
 
       if (relationExists(user.userId)) {
-        searchError = "你們已經有好友關係或待處理的邀請。";
+        searchError =
+          "你們已經有好友關係或待處理的邀請。";
       }
     } catch (error) {
-      if (disposed || !dialog.open || sequence !== searchSequence) return;
+      if (
+        disposed ||
+        !dialog.open ||
+        sequence !== searchSequence
+      ) {
+        return;
+      }
 
-      searchError = error.message || "好友搜尋失敗。";
+      searchError =
+        error.message || "好友搜尋失敗。";
     } finally {
-      if (!disposed && sequence === searchSequence) {
+      if (
+        !disposed &&
+        sequence === searchSequence
+      ) {
         searching = false;
         renderDialog();
         render();
@@ -502,18 +635,23 @@ export function mountFriendPanel(
     renderDialog();
 
     try {
-      await service.sendFriendRequest(foundUser.userId);
+      await service.sendFriendRequest(
+        foundUser.userId,
+      );
 
       if (disposed) return;
 
-      notice = "好友邀請已送出，等待對方回覆。";
+      notice =
+        "好友邀請已送出，等待對方回覆。";
 
       dialog.close();
       await refresh();
     } catch (error) {
       if (disposed) return;
 
-      searchError = error.message || "送出好友邀請失敗。";
+      searchError =
+        error.message || "送出好友邀請失敗。";
+
       renderDialog();
     } finally {
       sending = false;
@@ -527,14 +665,23 @@ export function mountFriendPanel(
   async function handleRelation(action, id) {
     if (busy) return;
 
-    const allRows = [...incoming, ...outgoing, ...friends];
-    const row = allRows.find((item) => item.id === id);
+    const allRows = [
+      ...incoming,
+      ...outgoing,
+      ...friends,
+    ];
+
+    const row = allRows.find(
+      (item) => item.id === id,
+    );
 
     if (!row) return;
 
     if (
       action === "remove" &&
-      !window.confirm(`確定要將「${displayName(row)}」從好友清單移除嗎？`)
+      !window.confirm(
+        `確定要將「${displayName(row)}」從好友清單移除嗎？`,
+      )
     ) {
       return;
     }
@@ -546,13 +693,22 @@ export function mountFriendPanel(
 
     try {
       if (action === "accept") {
-        await service.respondFriendRequest(id, "accept");
+        await service.respondFriendRequest(
+          id,
+          "accept",
+        );
+
         notice = "已接受好友邀請。";
       } else if (action === "reject") {
-        await service.respondFriendRequest(id, "reject");
+        await service.respondFriendRequest(
+          id,
+          "reject",
+        );
+
         notice = "已拒絕好友邀請。";
       } else if (action === "remove") {
         await service.removeFriend(id);
+
         notice = "已移除好友。";
       }
 
@@ -562,7 +718,8 @@ export function mountFriendPanel(
     } catch (error) {
       if (disposed) return;
 
-      errorMessage = error.message || "好友操作未完成。";
+      errorMessage =
+        error.message || "好友操作未完成。";
     } finally {
       if (!disposed) {
         busy = false;
@@ -572,14 +729,35 @@ export function mountFriendPanel(
   }
 
   function onPanelClick(event) {
-    const button = event.target.closest("[data-friend-action]");
+    const button = event.target.closest(
+      "[data-friend-action]",
+    );
 
-    if (!button || disposed || button.disabled) return;
+    if (
+      !button ||
+      disposed ||
+      button.disabled
+    ) {
+      return;
+    }
 
     const action = button.dataset.friendAction;
 
     if (action === "open") {
       openDialog();
+
+    } else if (action === "visit") {
+      // Week 4：只有已接受好友才可拜訪
+      const userId = button.dataset.id;
+
+      if (
+        friends.some(
+          (row) => row.counterpartId === userId,
+        )
+      ) {
+        petVisit.open(userId);
+      }
+
     } else if (action === "copy") {
       if (!friendCode) return;
 
@@ -593,14 +771,25 @@ export function mountFriendPanel(
         })
         .catch(() => {
           if (!disposed) {
-            notice = "無法自動複製，請手動選取好友碼。";
+            notice =
+              "無法自動複製，請手動選取好友碼。";
+
             render();
           }
         });
+
     } else if (action === "refresh") {
       void refresh();
-    } else if (["accept", "reject", "remove"].includes(action)) {
-      void handleRelation(action, button.dataset.id);
+
+    } else if (
+      ["accept", "reject", "remove"].includes(
+        action,
+      )
+    ) {
+      void handleRelation(
+        action,
+        button.dataset.id,
+      );
     }
   }
 
@@ -610,15 +799,21 @@ export function mountFriendPanel(
       return;
     }
 
-    const button = event.target.closest("[data-dialog-action]");
+    const button = event.target.closest(
+      "[data-dialog-action]",
+    );
 
     if (!button) return;
 
-    if (button.dataset.dialogAction === "close") {
+    if (
+      button.dataset.dialogAction === "close"
+    ) {
       dialog.close();
     }
 
-    if (button.dataset.dialogAction === "send") {
+    if (
+      button.dataset.dialogAction === "send"
+    ) {
       void sendRequest();
     }
   }
@@ -628,21 +823,62 @@ export function mountFriendPanel(
     searching = false;
   }
 
-  root.addEventListener("click", onPanelClick);
-  dialog.addEventListener("click", onDialogClick);
-  dialog.addEventListener("submit", searchFriend);
-  dialog.addEventListener("close", onDialogClose);
+  // =================================================
+  // 事件註冊
+  // =================================================
+
+  root.addEventListener(
+    "click",
+    onPanelClick,
+  );
+
+  dialog.addEventListener(
+    "click",
+    onDialogClick,
+  );
+
+  dialog.addEventListener(
+    "submit",
+    searchFriend,
+  );
+
+  dialog.addEventListener(
+    "close",
+    onDialogClose,
+  );
 
   void refresh();
+
+  // =================================================
+  // 元件解除掛載
+  // =================================================
 
   return () => {
     disposed = true;
     controller.abort();
 
-    root.removeEventListener("click", onPanelClick);
-    dialog.removeEventListener("click", onDialogClick);
-    dialog.removeEventListener("submit", searchFriend);
-    dialog.removeEventListener("close", onDialogClose);
+    // Week 4：關閉好友寵物拜訪元件
+    petVisit.dispose();
+
+    root.removeEventListener(
+      "click",
+      onPanelClick,
+    );
+
+    dialog.removeEventListener(
+      "click",
+      onDialogClick,
+    );
+
+    dialog.removeEventListener(
+      "submit",
+      searchFriend,
+    );
+
+    dialog.removeEventListener(
+      "close",
+      onDialogClose,
+    );
 
     if (dialog.open) {
       dialog.close();
