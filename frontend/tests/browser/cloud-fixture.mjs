@@ -1,5 +1,6 @@
 // HTTP contract fixture. Business-rule assurance comes from C's SQL tests,
 // not from this in-memory backend. No request reaches the real Supabase project.
+import { createPetBackend, petRow } from "./pet-fixture.mjs";
 import { createLocalHabitService } from "../../src/services/local-habit-service.js";
 const users = [
   "11111111-1111-4111-8111-111111111111",
@@ -18,6 +19,7 @@ export function createCloudBackend({
     stores: new Map(),
     profiles: new Map(),
     calls: [],
+    inactive: new Set(),
     nextId: 1000,
     checkinIds: new Map(),
     fail: null,
@@ -113,6 +115,24 @@ export async function installCloudApi(context, backend, state) {
           503,
         );
       try {
+        // Existing accounts for workspace tests. Onboarding installs its own
+        // stateful RPC fixture to cover first adoption and retries.
+        if (path.endsWith("/rpc/get_pet_overview")) {
+          const pets = createPetBackend();
+          return send({
+            foodBalance: 0,
+            rules: pets.rules,
+            petTypes: [{ code: "cat" }, { code: "dog" }],
+            pets: [
+              petRow(pets, {
+                id: "123",
+                name: "麻糬",
+                typeCode: "cat",
+                experience: 0,
+              }),
+            ],
+          });
+        }
         if (path.endsWith("/profiles")) {
           const profile = backend.profiles.get(id);
           if (!profile || url.searchParams.get("id") !== `eq.${id}`) {
@@ -219,9 +239,25 @@ export async function installCloudApi(context, backend, state) {
             { id: 2, code: "page", name: "頁" },
             { id: 3, code: "count", name: "次" },
           ]);
+        if (path.endsWith("/rpc/set_habit_active")) {
+          const target = (await service.listHabits()).find(
+            (h) => h.id === payload.p_habit_id,
+          );
+          if (!target || target.revision !== payload.p_expected_revision)
+            return send({ code: "40001" }, 409);
+          const k = id + ":" + target.id;
+          if (payload.p_is_active) backend.inactive.delete(k);
+          else backend.inactive.add(k);
+          return send({ ...row(target, id), is_active: payload.p_is_active });
+        }
         if (path.endsWith("/habits")) {
           if (url.searchParams.get("user_id") !== `eq.${id}`) return send([]);
-          return send((await service.listHabits()).map((h) => row(h, id)));
+          const inactive = url.searchParams.get("is_active") === "eq.false";
+          return send(
+            (await service.listHabits())
+              .filter((h) => backend.inactive.has(id + ":" + h.id) === inactive)
+              .map((h) => row(h, id)),
+          );
         }
         if (path.endsWith("/rpc/list_daily_progress"))
           return send(

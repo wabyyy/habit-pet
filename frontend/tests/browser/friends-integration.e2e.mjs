@@ -102,14 +102,7 @@ try {
     await b.locator(".friend-own-code strong").textContent(),
     /HP-BBBBBBBB/,
   );
-  for (const name of [
-    "今日習慣",
-    "習慣設定",
-    "活動紀錄",
-    "習慣統計",
-    "心情日記",
-    "好友",
-  ]) {
+  for (const name of ["今日習慣", "習慣統計", "心情日記", "好友"]) {
     assert.equal(
       await a
         .locator(".mobile-tabs")
@@ -118,6 +111,13 @@ try {
       1,
     );
   }
+  assert.equal(
+    await a
+      .locator(".mobile-tabs")
+      .getByRole("link", { name: "小夥伴" })
+      .count(),
+    1,
+  );
   await search(a, "HP-UNKNOWN");
   await a.locator(".friend-dialog-error").waitFor();
   assert.match(await a.locator(".friend-dialog-error").textContent(), /找不到/);
@@ -244,6 +244,9 @@ try {
   cloud.rewardAmount = 13;
   await a.setViewportSize({ width: 390, height: 844 });
   await nav(a, "今日習慣");
+  for (const name of ["整理習慣", "查看活動紀錄"]) {
+    assert.ok(await a.getByRole("button", { name }).isVisible());
+  }
   const records = await cloud.services.get(fixtureUsers[0].id).listHabits();
   const book = records.find((h) => h.goal.type === "quantity");
   async function record(id, amount, time) {
