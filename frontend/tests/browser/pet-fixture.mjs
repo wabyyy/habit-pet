@@ -55,7 +55,14 @@ export async function installPetApi(context, backend) {
     async (route) => {
       const request = route.request(),
         name = new URL(request.url()).pathname.split("/").pop();
-      if (!["get_pet_overview", "adopt_pet", "feed_pet"].includes(name))
+      if (
+        ![
+          "get_pet_overview",
+          "adopt_pet",
+          "feed_pet",
+          "list_pet_feeding_history",
+        ].includes(name)
+      )
         return route.fallback();
       if (request.method() === "OPTIONS")
         return route.fulfill({
@@ -78,6 +85,7 @@ export async function installPetApi(context, backend) {
           contentType: "application/json",
           body: JSON.stringify(data),
         });
+      if (name === "list_pet_feeding_history") return send([]);
       if (name === "get_pet_overview") {
         if (backend.failOverview)
           return send({ message: "fixture outage" }, 503);

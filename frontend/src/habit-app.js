@@ -21,11 +21,8 @@ import {
   newId,
 } from "./domain/habits.js";
 import { getHabitService } from "./services/habit-service.js";
-import {
-  illustration as art,
-  sleepyCat,
-  vine,
-} from "./components/illustrations.js";
+import { illustration as art } from "./components/illustrations.js";
+import { daybar } from "./components/daybar.js";
 import { escapeHTML, weekdayText } from "./utils/html.js";
 import { createHabitRowRenderer } from "./components/habit-row.js";
 import { createTodayPage } from "./pages/today-page.js";
@@ -38,11 +35,22 @@ import { mountFriendPanel } from "./pages/friend-panel.js";
 /** 可掛載至共用前端容器；呼叫回傳的函式解除事件與還原捲動設定。 */
 export function mountHabitApp(
   root,
-  { service, timezone = service?.timezone || "Asia/Taipei", account } = {},
+  {
+    service,
+    timezone = service?.timezone || "Asia/Taipei",
+    account,
+    companions,
+    lesson,
+    prefill,
+    startToday = false,
+  } = {},
 ) {
   if (!root) throw Error("Habit app requires a container");
   service ||= getHabitService({ timezone });
-  const initialView = new URL(window.location.href).searchParams.get("view");
+  const initialView =
+    lesson || startToday
+      ? "today"
+      : new URL(window.location.href).searchParams.get("view");
   let journalWorkspace, disposeFriendPanel;
   let state = {
     view: [
@@ -57,6 +65,10 @@ export function mountHabitApp(
       : "today",
     date: dateInZone(new Date(), timezone),
     followToday: true,
+    nickname: account?.nickname,
+    practice: !!lesson,
+    canPause: typeof service.setHabitActive === "function",
+    inactive: [],
     habits: [],
     units: UNITS,
     loading: true,
@@ -118,6 +130,7 @@ export function mountHabitApp(
     else if (state.modal?.kind === "reset")
       renderDemoReset({ root, state, focus });
     else renderHabitModal(focus);
+    if (lesson && !state.loading && !state.saving) lesson.draw(state);
   };
   const activitiesView = createActivitiesPage({
     state,
@@ -125,26 +138,13 @@ export function mountHabitApp(
     activityReady: state.activityReady,
   });
 
-  const viewLabels = {
-    today: "今日習慣",
-    settings: "習慣設定",
-    activities: "活動紀錄",
-    stats: "習慣統計",
-    journals: "心情日記",
-    friends: "好友",
-  };
-  const nav = () =>
-    `<button class="nav-link ${state.view === "today" ? "active" : ""}" data-view="today" ${state.view === "today" ? 'aria-current="page"' : ""}>${art("sun")}<span>今日習慣</span></button><button class="nav-link ${state.view === "settings" ? "active" : ""}" data-view="settings" ${state.view === "settings" ? 'aria-current="page"' : ""}>${art("grid")}<span>習慣設定</span></button><button class="nav-link ${state.view === "activities" ? "active" : ""}" data-view="activities" ${state.view === "activities" ? 'aria-current="page"' : ""}>${art("clock")}<span>活動紀錄</span></button><button class="nav-link ${state.view === "stats" ? "active" : ""}" data-view="stats" ${state.view === "stats" ? 'aria-current="page"' : ""}>${art("stats")}<span>習慣統計</span></button><button class="nav-link ${state.view === "journals" ? "active" : ""}" data-view="journals" ${state.view === "journals" ? 'aria-current="page"' : ""}>${art("journal")}<span>心情日記</span></button><a class="nav-link" href="./pet-preview.html">${art("paw")}<span>小夥伴</span></a><button class="nav-link ${state.view === "friends" ? "active" : ""}" data-view="friends" ${state.view === "friends" ? 'aria-current="page"' : ""}>${art("friends")}<span>好友</span></button>`;
-  const accountControls = () =>
-    account
-      ? `<div class="account-controls"><a class="account-profile" href="auth-preview.html#profile" aria-label="個人資料">${e(account.nickname || account.email || "我的帳號")}</a><button class="account-sign-out" data-account-action="sign-out">登出</button><span class="account-message" data-account-message role="status"></span></div>`
-      : "";
+  let firstLoad = true;
   function shell() {
     journalWorkspace?.dispose();
     journalWorkspace = null;
     disposeFriendPanel?.();
     disposeFriendPanel = null;
-    root.innerHTML = `<div class="habit-workspace"><aside class="sidebar"><a class="brand" href="#today" data-view="today"><img class="art-icon" src="assets/brand-mark.svg" alt="" /><span>慢慢日常<small>LITTLE STEPS, LOVELY DAYS</small></span></a><div class="sidebar-heading">我 的 生 活 小 本 本</div><nav aria-label="主要導覽">${nav()}</nav><div class="sidebar-bottom">${art("leaf")}<p>不用一下子變得很厲害，<br>每天一點點，就很好。</p><span class="byline">一份只屬於你的日常</span></div>${vine()}</aside><div class="workspace-main"><header class="topbar"><a href="#today" data-view="today" class="mobile-brand"><img class="art-icon" src="assets/brand-mark.svg" alt="" />慢慢日常</a><span class="breadcrumb">我的生活小本本 <span class="slash">／</span> ${viewLabels[state.view]}</span><span class="local-indicator">${art("pen")}${service.mode === "supabase" ? "雲端帳號" : "本機紀錄"}</span>${accountControls()}</header><div class="mobile-tabs"><nav aria-label="手機導覽">${nav()}</nav></div><main class="page-content" id="habit-main" aria-busy="${state.loading}">${pageBody()}</main><footer class="app-footer"><span>${service.mode === "supabase" ? "習慣與活動已儲存在你的帳號，其他裝置重新整理即可查看。" : account ? "測試版：此帳號的習慣與活動僅保存在這個瀏覽器，尚未跨裝置同步。" : "內含示範習慣；設定與活動只保存在此瀏覽器。"}</span>${canResetDemo ? `<button class="text-button reset-demo-button" data-action="reset-demo">重設本機測試資料</button>` : ""}<a href="handoff.html" target="_blank" rel="noopener">專題交付說明</a></footer></div></div><div class="toast ${state.message ? "visible" : ""}" role="status" aria-live="polite">${e(state.message)}</div><div class="modal-layer"></div>`;
+    root.innerHTML = `<div class="habit-workspace"><div class="workspace-main">${daybar(state.view, account, !!companions)}<main class="page-content" id="habit-main" aria-busy="${state.loading}">${pageBody()}</main><footer class="app-footer"><span class="local-indicator">${lesson ? "教學練習" : service.mode === "supabase" ? "雲端帳號" : "本機紀錄"}</span><span>${lesson ? "練習不會寫入帳號。" : service.mode === "supabase" ? "習慣與活動已儲存在你的帳號，其他裝置重新整理即可查看。" : account ? "測試版：此帳號的習慣與活動僅保存在這個瀏覽器，尚未跨裝置同步。" : "內含示範習慣；設定與活動只保存在此瀏覽器。"}</span>${canResetDemo ? `<button class="text-button reset-demo-button" data-action="reset-demo">重設本機測試資料</button>` : ""}<a href="handoff.html" target="_blank" rel="noopener">專題交付說明</a></footer></div></div><div class="toast ${state.message ? "visible" : ""}" role="status" aria-live="polite">${e(state.message)}</div><div class="modal-layer"></div>`;
     renderModal(false);
     if (state.view === "journals")
       journalWorkspace = mountJournalsPage(
@@ -161,13 +161,19 @@ export function mountHabitApp(
     }
   }
   function pageBody() {
+    if (state.view === "today")
+      return state.loading
+        ? loading()
+        : state.error
+          ? errorView()
+          : todayView();
     if (state.view === "friends") return '<div id="friend-workspace"></div>';
     if (state.view === "journals") return '<div id="journal-workspace"></div>';
     if (state.view === "stats")
       return `<div class="page-heading"><div><p class="eyebrow">LITTLE EFFORTS, LASTING CHANGE</p><h1>每一步，都算數。</h1><p class="heading-caption">把每個小約定的累積，慢慢看見。</p></div><button class="button secondary" data-action="reload">${art("stats")}更新統計</button></div>${state.loading ? loading() : state.error ? errorView() : habitStatsView(state)}`;
     if (state.view === "activities")
       return `<div class="page-heading"><div><p class="eyebrow">EVERY LITTLE STEP COUNTS</p><h1>日子裡，留下的小腳印。</h1><p class="heading-caption">把每一份努力，慢慢收進生活裡。</p></div><button class="button primary" data-action="record">${art("plus")}記錄活動</button></div>${state.loading ? loading() : state.error ? errorView() : activitiesView()}`;
-    return `<div class="page-heading"><div><p class="eyebrow">${state.view === "today" ? "A LITTLE BETTER, EVERY DAY" : "MY LITTLE PROMISES"}</p><h1>${state.view === "today" ? (state.date === today() ? "今天，也慢慢來。" : "這天，也照自己的步調。") : "讓喜歡的日常，慢慢發生。"}</h1><p class="heading-caption">${state.view === "today" ? "照顧好每一件小事，也照顧好自己。" : "把想做的事，變成每天的小小約定。"}</p></div><button class="button primary" data-action="new">${art("plus")}新增習慣</button></div>${state.loading ? loading() : state.error ? errorView() : state.view === "today" ? todayView() : settingsView()}`;
+    return `<div class="page-heading"><div><p class="eyebrow">MY LITTLE PROMISES</p><h1>讓喜歡的日常，慢慢發生。</h1><p class="heading-caption">把想做的事，變成每天的小小約定。</p></div></div>${state.loading ? loading() : state.error ? errorView() : settingsView()}`;
   }
   function loading() {
     return `<div class="loading-state" role="status" aria-label="正在讀取習慣"><div class="skeleton wide"></div><div class="skeleton"></div><div class="skeleton"></div><p>正在翻開你的小本本……</p></div>`;
@@ -182,6 +188,7 @@ export function mountHabitApp(
       state.date = requestedToday;
     state.todayDate = requestedToday;
     if (["journals", "friends"].includes(state.view)) {
+      firstLoad = false;
       state.loading = false;
       state.error = null;
       shell();
@@ -192,26 +199,46 @@ export function mountHabitApp(
     shell();
     try {
       state.activityError = null;
-      const [units, habits, activities, stats] = await Promise.all([
-        service.listUnits(),
-        service.listHabits({
-          date: state.date,
-          includeProgress: state.view !== "stats",
-        }),
-        state.activityReady && state.view !== "stats"
-          ? service
-              .listActivities({
-                date: state.allActivities ? undefined : state.date,
-              })
-              .catch((error) => ({ error }))
-          : [],
-        state.view === "stats" && typeof service.listHabitStats === "function"
-          ? service.listHabitStats().catch((error) => ({ error }))
-          : null,
-      ]);
+      const [units, habits, activities, stats, companion, inactive] =
+        await Promise.all([
+          service.listUnits(),
+          service.listHabits({
+            date: state.date,
+            includeProgress: state.view !== "stats",
+          }),
+          state.activityReady && state.view !== "stats"
+            ? service
+                .listActivities({
+                  date: state.allActivities ? undefined : state.date,
+                })
+                .catch((error) => ({ error }))
+            : [],
+          state.view === "stats" && typeof service.listHabitStats === "function"
+            ? service.listHabitStats().catch((error) => ({ error }))
+            : null,
+          lesson
+            ? lesson.companion
+            : state.view === "today" && companions
+              ? companions.read().catch(() => null)
+              : null,
+          state.view === "settings" && service.listInactive
+            ? service.listInactive()
+            : [],
+        ]);
       if (disposed || seq !== loadSequence) return;
       // A response started yesterday must not paint yesterday's progress as today.
       if (today() !== requestedToday) return load();
+      state.inactive = inactive;
+      state.companion = companion;
+      if (
+        firstLoad &&
+        state.view === "today" &&
+        companions?.shouldStart(companion, habits)
+      ) {
+        companions.start(companion, units);
+        return;
+      }
+      firstLoad = false;
       state.units = units;
       state.habits = habits;
       state.activities = activities.error ? [] : activities;
@@ -220,6 +247,11 @@ export function mountHabitApp(
       state.statsError = stats?.error || null;
       state.loading = false;
       shell();
+      if (prefill && state.view === "today") {
+        const draft = prefill;
+        prefill = null;
+        openEditor(null, draft.period, draft);
+      }
     } catch (error) {
       if (disposed || seq !== loadSequence) return;
       if (today() !== requestedToday) return load();
@@ -229,6 +261,7 @@ export function mountHabitApp(
     }
   }
   function notify(message) {
+    if (lesson) return;
     state.message = message;
     const box = root.querySelector(".toast");
     if (box) {
@@ -241,7 +274,7 @@ export function mountHabitApp(
       root.querySelector(".toast")?.classList.remove("visible");
     }, 3800);
   }
-  function openEditor(id, period = "morning") {
+  function openEditor(id, period = "morning", preset = lesson?.preset) {
     const h = id ? state.habits.find((h) => h.id === id) : null;
     if (id && !h) return;
     lastFocus = document.activeElement;
@@ -273,8 +306,15 @@ export function mountHabitApp(
           ? h.goal.unitId
           : state.units[0]?.id || "minute",
     };
+    if (!h && preset) {
+      state.modal.draft = structuredClone(preset);
+      if (preset.goal.type === "quantity") {
+        state.modal.targetBuffer = preset.goal.target;
+        state.modal.unitBuffer = preset.goal.unitId;
+      }
+    }
     document.body.style.overflow = "hidden";
-    renderModal(true);
+    renderModal(!lesson);
   }
   function openActivity(id) {
     if (!state.activityReady) {
@@ -310,7 +350,12 @@ export function mountHabitApp(
       error: null,
       draft: {
         habitId: h.id,
-        quantity: "",
+        quantity:
+          lesson && h.goal.type === "quantity"
+            ? String(
+                Math.round((h.goal.target - h.todayProgress.value) * 100) / 100,
+              )
+            : "",
         occurredAt:
           state.date === today()
             ? wallTime(new Date(), timezone)
@@ -319,7 +364,7 @@ export function mountHabitApp(
       },
     };
     document.body.style.overflow = "hidden";
-    renderModal(true);
+    renderModal(!lesson);
   }
   function syncActivityDraft() {
     const form = root.querySelector("#activity-form");
@@ -398,6 +443,7 @@ export function mountHabitApp(
             ? "記下來了，這天的小約定達標了！"
             : "這份努力，已經好好記下來了。",
       );
+      if (lesson) return;
       root.querySelector('[data-action="record"]')?.focus();
       if (
         Number.isSafeInteger(newRewardAmount) &&
@@ -494,6 +540,7 @@ export function mountHabitApp(
     document.body.style.overflow = previousOverflow;
     root.querySelector(".modal-layer").innerHTML = "";
     if (lastFocus?.isConnected) lastFocus.focus();
+    if (lesson && refresh) lesson.draw(state);
     if (refresh) refreshDay();
   }
   function draftSummary() {
@@ -566,6 +613,43 @@ export function mountHabitApp(
       }
     }
   }
+  async function changeActive(button) {
+    if (
+      !state.canPause ||
+      state.view !== "settings" ||
+      state.saving ||
+      state.modal
+    )
+      return;
+    const resume = button.dataset.action === "resume";
+    const h = (resume ? state.inactive : state.habits).find(
+      (item) => item.id === button.dataset.id,
+    );
+    if (
+      !h ||
+      (!resume &&
+        !window.confirm(
+          `停用「${h.name}」？它會從打卡清單移除，過去的活動仍會保留。你可以隨時回來重新啟用。`,
+        ))
+    )
+      return;
+    state.saving = true;
+    button.disabled = true;
+    try {
+      await service.setHabitActive(h, resume);
+      if (!disposed) await load();
+      if (!disposed && !state.error)
+        notify(resume ? "已重新啟用。" : "已停用，仍可在下方重新啟用。");
+    } catch (error) {
+      if (!disposed) {
+        await load();
+        if (!disposed)
+          notify(error.message || "未能確認結果，請重新查看習慣狀態。");
+      }
+    } finally {
+      state.saving = false;
+    }
+  }
   async function onClick(event) {
     const button = event.target.closest("button,a");
     if (!button || !root.contains(button)) return;
@@ -579,6 +663,37 @@ export function mountHabitApp(
       event.preventDefault();
       return;
     }
+    if (state.saving && !state.modal) return;
+    if (
+      button.dataset.action === "pause" ||
+      button.dataset.action === "resume"
+    ) {
+      await changeActive(button);
+      return;
+    }
+    if (button.dataset.action === "learn" && companions) {
+      if (
+        state.saving ||
+        state.loading ||
+        state.modal ||
+        (journalWorkspace && !journalWorkspace.canLeave())
+      )
+        return;
+      button.disabled = true;
+      try {
+        const [current, units] = await Promise.all([
+          companions.read(),
+          service.listUnits(),
+        ]);
+        if (!disposed && button.isConnected && !state.modal)
+          companions.start(current, units);
+      } catch {
+        if (!disposed) notify("暫時讀不到小夥伴，請稍後再試。");
+      } finally {
+        button.disabled = false;
+      }
+      return;
+    }
     if (button.dataset.view) {
       event.preventDefault();
       if (
@@ -589,6 +704,7 @@ export function mountHabitApp(
       if (state.saving) return;
       closeEditor({ refresh: false });
       state.view = button.dataset.view;
+      window.scrollTo(0, 0);
       state.message = "";
       await load();
       return;
@@ -746,7 +862,7 @@ export function mountHabitApp(
     }
   }
   function onKeydown(event) {
-    if (!state.modal) return;
+    if (!state.modal || lesson) return;
     if (event.key === "Escape") {
       event.preventDefault();
       closeEditor();
@@ -777,7 +893,7 @@ export function mountHabitApp(
     }
   }
   function refreshDay() {
-    if (disposed || document.visibilityState === "hidden") return;
+    if (lesson || disposed || document.visibilityState === "hidden") return;
     dailyCompletion.refreshDate();
     if (["journals", "friends"].includes(state.view)) return;
     if (state.modal || state.saving) return;
@@ -794,7 +910,7 @@ export function mountHabitApp(
   window.addEventListener("storage", onStorage);
   load();
   const resetUrl = new URL(window.location.href);
-  if (resetUrl.searchParams.get("reset") === DEMO_RESET_TOKEN) {
+  if (canResetDemo && resetUrl.searchParams.get("reset") === DEMO_RESET_TOKEN) {
     resetUrl.searchParams.delete("reset");
     window.history.replaceState(window.history.state, "", resetUrl);
     openDemoReset();

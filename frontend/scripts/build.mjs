@@ -15,6 +15,8 @@ await build({
 await build({
   entryPoints: ["src/styles.css"],
   outfile: "dist/styles.css",
+  loader: { ".ttf": "file" },
+  assetNames: "assets/fonts/[name]",
   bundle: true,
   minify: true,
   target: "es2022",

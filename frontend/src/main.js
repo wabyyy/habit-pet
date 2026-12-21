@@ -1,2 +1,5 @@
 import { startAccountWorkspace } from "./account-workspace.js";
-void startAccountWorkspace(document.getElementById("habit-app"));
+import { mountNotebook } from "./tour/notebook.js";
+void startAccountWorkspace(document.getElementById("habit-app"), {
+  mount: mountNotebook,
+});

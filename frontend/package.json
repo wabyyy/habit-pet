@@ -18,7 +18,8 @@
     "test:stats-journals": "node tests/browser/stats-journals.e2e.mjs",
     "test:celebration": "node tests/browser/daily-completion.e2e.mjs",
     "test:history-boundaries": "node tests/browser/history-boundaries.e2e.mjs",
-    "test:friends": "node tests/browser/friends-integration.e2e.mjs"
+    "test:friends": "node tests/browser/friends-integration.e2e.mjs",
+    "test:onboarding": "node tests/browser/onboarding.e2e.mjs"
   },
   "engines": {
     "node": ">=22"

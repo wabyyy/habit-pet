@@ -147,6 +147,34 @@ export function createSupabaseHabitService(
     activityReady,
     activityNotesMaxLength: 300,
     listUnits,
+    ...(typeof activityApi?.setHabitActive === "function"
+      ? {
+          async setHabitActive(habit, active) {
+            await currentUser();
+            await callActivity("setHabitActive", habit.id, active, {
+              expectedRevision: habit.revision,
+            });
+            assertLive();
+          },
+          async listInactive() {
+            const user = await currentUser();
+            const { data, error } = await request(
+              client
+                .from("habits")
+                .select("id,name,revision")
+                .eq("user_id", user.id)
+                .eq("is_active", false)
+                .order("created_at"),
+            );
+            if (error) throw failure(error);
+            return (data || []).map(({ id, name, revision }) => ({
+              id: String(id),
+              name,
+              revision,
+            }));
+          },
+        }
+      : {}),
     async listHabits({
       date = dateInZone(new Date(), timezone),
       scheduledOnly = false,
