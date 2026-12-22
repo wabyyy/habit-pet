@@ -14,25 +14,25 @@
 }
 
 #auth-app:has(.login-layout) {
+  --porch-size: min(56vw, 90svh, 900px);
+  background: #fcf8ef;
   min-height: 100svh;
-  padding: 0 0 44px;
-  background:
-    radial-gradient(#ded9c67a 0.8px, transparent 1px) 0 0/20px 20px,
-    #faf8f0;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  position: relative;
+  isolation: isolate;
 }
 #auth-app .site-header {
-  margin: auto;
-  width: min(1120px, 92%);
-  padding: 22px 0;
+  margin: 0 auto;
+  width: min(92%, 1460px);
+  padding: clamp(10px, 2vh, 22px) 0;
   border: none;
-}
-#auth-app .brand strong,
-.login-story h1,
-.login-card h2 {
-  -webkit-text-stroke: 0.52px;
+  z-index: 2;
 }
 #auth-app .brand strong {
   font: bold 28px var(--hand);
+  -webkit-text-stroke: 0.6px;
 }
 #auth-app .brand small {
   display: none;
@@ -49,145 +49,90 @@
   display: inline;
 }
 .login-layout {
-  width: min(1030px, 91%);
-  position: relative;
-  margin: clamp(22px, 7vh, 99px) auto 20px;
+  width: 100%;
+  margin: auto;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  border: 1px solid #daceaf;
-  background: #fffdf6;
-  border-radius: 20px;
-  box-shadow:
-    0 5px #f6f1de,
-    0 6px #cfbf9f,
-    0 10px #fff9e9,
-    0 14px #a3b088,
-    0 21px 42px #6559341a;
+  grid-template-columns: var(--porch-size) min(33vw, 458px);
+  gap: clamp(32px, 5vw, 86px);
+  justify-content: center;
+  align-items: center;
+  padding-right: 3vw;
 }
 .login-story {
-  text-align: center;
   position: relative;
-  overflow: hidden;
-  border-radius: 19px 1px 1px 19px;
-  background: #f3f3e2;
-  border-right: 1px solid #d8cdb0;
-  box-shadow: inset -14px 0 19px -18px #66533450;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  align-self: end;
 }
-.login-story h1 {
-  width: fit-content;
-  isolation: isolate;
-  position: relative;
-  padding: 0 0 0 0.35em;
-  font: bold clamp(30px, 3.5vw, 44px)/1.4 var(--hand);
-  letter-spacing: 0.04em;
-  margin: auto auto 0;
-}
-.login-story .underline {
+.login-story:before {
+  content: "";
   position: absolute;
-  width: 90%;
-  height: 13px;
-  left: 4%;
-  bottom: -6px;
+  left: -100vw;
+  right: -100vw;
+  top: 76.1%;
+  height: 140vh;
+  background:
+    linear-gradient(
+        #f7ddbd,
+        #f7deb9 20%,
+        #e1bf97 23%,
+        #f7dbb6 28%,
+        #f4d7b1 90%,
+        #d2ad81
+      )
+      top/100% min(2.3vw, 36px) no-repeat,
+    repeating-linear-gradient(
+        0deg,
+        #efd1af 0 2px,
+        transparent 3px min(5.3vw, 82px)
+      )
+      0 0/100% min(5.3vw, 82px),
+    #fae5cd;
+  border-top: 2px solid #e3c298;
 }
-.login-story p {
-  font-size: clamp(14px, 1.3vw, 17px);
-  color: #657156;
-  letter-spacing: 0.06em;
-  margin: 26px 0 0;
-}
-.login-illustration {
+.porch {
   position: relative;
-  width: 100%;
-  margin: 0 auto;
-}
-.login-meadow {
   width: 100%;
   display: block;
 }
-.login-illustration .sprite {
+#auth-app:has(.login-layout):after {
+  content: "";
   position: absolute;
-  bottom: 19%;
-  transform-origin: 50% 98%;
-  animation: meadow-breathe 4.5s ease-in-out infinite;
-}
-.login-illustration .meadow-cat {
-  width: 27%;
-  left: 21%;
-}
-.login-illustration .meadow-dog {
-  width: 32%;
-  left: 49%;
-  animation-delay: -2s;
-}
-.meadow-flight {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: meadow-fly 8s ease-in-out infinite;
-}
-@keyframes meadow-breathe {
-  50% {
-    transform: scale(1.008, 0.977) rotate(1deg);
-  }
-}
-@keyframes meadow-fly {
-  30% {
-    transform: translate(35px, -26px) rotate(22deg);
-  }
-  64% {
-    transform: translate(68px, -9px) rotate(-16deg);
-  }
-}
-.login-binding {
-  position: absolute;
-  inset: 8% auto 8% 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  inset: 0;
   pointer-events: none;
+  opacity: 0.13;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.53' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23g)' d='M0 0H140V140H0z'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
 }
-.login-binding i {
-  width: 33px;
-  height: 9px;
-  border-radius: 9px;
-  background: #e2c492;
-  border: 1.5px solid #b48d5e;
-  box-shadow:
-    inset 0 2px #f9e7c6,
-    0 2px 1px #89765038;
-}
-.login-card {
-  position: relative;
-  max-width: none;
-  padding: clamp(40px, 4vw, 56px) 13% 34px;
+.login-layout .login-card {
   border: 0;
-  border-radius: 0 19px 19px 0;
-  box-shadow: inset 12px 0 18px -14px #8d764b44;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  max-width: none;
+  width: 100%;
+  z-index: 1;
+  padding: 0 0 calc(var(--porch-size) * 0.225 + 20px);
 }
-.page-marker {
+.login-card h1 {
+  font: bold clamp(38px, min(4.9vw, 8vh), 78px)/1.22 var(--hand);
+  letter-spacing: 0.085em;
+  position: relative;
+  width: fit-content;
+  margin: 0 auto;
+  text-align: center;
+  -webkit-text-stroke: 1.15px;
+}
+.login-card h1 svg {
   position: absolute;
-  right: 12%;
-  top: -2px;
-  width: 37px;
-  height: 61px;
-  color: #f6f3d9;
-  background: #94a576;
-  display: grid;
-  place-items: center;
-  padding-bottom: 6px;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  width: 0.74em;
+  top: -0.23em;
+  right: -0.6em;
 }
-.page-marker .icon {
-  width: 21px;
-  height: 21px;
-}
-.login-card h2 {
-  font: bold 33px/1.4 var(--hand);
-  letter-spacing: 0.07em;
-  margin: 0 0 26px;
+.home-caption {
+  font: clamp(18px, 1.65vw, 25px)/1.5 var(--hand);
+  color: #657458;
+  margin: 10px 0 clamp(19px, 4vh, 38px);
+  text-align: center;
+  letter-spacing: 0.1em;
 }
 .login-card .login-fields {
   gap: 0;
@@ -278,77 +223,309 @@
 .legal-links a {
   text-underline-offset: 4px;
 }
-@media (max-width: 800px) {
-  .login-story p {
-    margin-bottom: auto;
+@media (min-width: 761px) and (min-height: 850px) {
+  .login-fields .input-wrap input {
+    padding: 17px 0;
   }
-  .login-card {
-    padding: 42px 9% 28px;
+  .login-fields label,
+  .login-card .forgot-link {
+    font-size: 16px;
+  }
+  .login-card .login-button {
+    min-height: 58px;
+    font-size: 20px;
+  }
+  .register-line {
+    font-size: 16px;
+  }
+  .legal-links {
+    font-size: 14px;
   }
 }
-@media (max-width: 700px) {
+@media (min-width: 761px) and (max-height: 750px),
+  (min-width: 761px) and (max-width: 1100px) {
+  .login-layout {
+    grid-template-columns: var(--porch-size) min(36vw, 400px);
+    gap: 3.5vw;
+    padding-right: 2vw;
+  }
+  .login-card .login-fields .input-wrap input {
+    padding: 10px 0;
+  }
+  .login-card .input-wrap {
+    margin-bottom: 11px;
+  }
+  .login-card .forgot-link {
+    margin: 0 0 12px;
+  }
+  .login-card .register-line,
+  .legal-links {
+    margin-top: 15px;
+  }
+  .login-layout .login-card {
+    padding-bottom: calc(var(--porch-size) * 0.22 + 16px);
+  }
+  .login-story {
+    align-self: end;
+  }
+  .login-layout {
+    padding-bottom: 0;
+  }
+  .login-card .home-caption {
+    margin: 4px 0 12px;
+  }
+}
+@media (max-width: 760px) {
   #auth-app .site-header {
-    width: min(92%, 440px);
+    width: min(92%, 450px);
     padding: 9px 0;
   }
   #auth-app .brand strong {
     font-size: 22px;
   }
   #auth-app .brand img {
-    width: 29px;
-    height: 35px;
+    width: 28px;
+    height: 36px;
   }
   #auth-app .motion-toggle {
     font-size: 12px;
   }
   .login-layout {
-    width: min(92%, 440px);
-    margin: 8px auto 0;
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0 0 20px;
   }
   .login-story {
-    border: 0;
-    border-radius: 19px 19px 0 0;
-    box-shadow: none;
-    padding-top: 18px;
+    align-self: center;
+    width: min(80vw, 35svh, 330px);
   }
-  .login-story h1 {
-    font-size: clamp(24px, 6.6vw, 30px);
+  .login-story:before {
+    height: 24%;
+    mask-image: linear-gradient(black 30%, transparent);
   }
-  .login-story p,
-  .login-card h2,
-  .page-marker {
+  .login-layout .login-card {
+    padding: 0;
+    width: min(85%, 395px);
+  }
+  .login-card h1 {
+    font-size: clamp(30px, 4.3vh, 38px);
+    margin: 0 auto 13px;
+  }
+  .home-caption {
     display: none;
-  }
-  .login-illustration {
-    margin-top: 1%;
-  }
-  .login-binding {
-    display: none;
-  }
-  .login-card {
-    padding: 22px 7% 20px;
-    border-radius: 0 0 19px 19px;
-    box-shadow: none;
   }
   .login-fields label {
     font-size: 14px;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
   }
   .login-fields .input-wrap input {
-    padding: 12px 0;
+    padding: 11px 0;
   }
   .input-wrap {
-    margin-bottom: 16px;
+    margin-bottom: 14px;
   }
   .login-card .forgot-link {
-    margin: 0 0 16px;
+    margin: 0 0 13px;
   }
   .register-line {
-    margin: 21px 0 0;
+    margin: 20px 0 0;
     font-size: 14px;
   }
   .legal-links {
-    margin-top: 15px;
+    margin-top: 14px;
+  }
+}
+
+.porch-heart,
+.meadow-flight,
+.home-wings {
+  transform-box: fill-box;
+}
+.porch-cat-head {
+  transform-origin: 95px 144px;
+  animation: porch-look 6s ease-in-out infinite;
+}
+.porch-smile {
+  opacity: 0;
+  animation: porch-blink 3.25s ease-in-out infinite;
+}
+.porch-dog .porch-smile {
+  animation-delay: 0.85s;
+}
+.porch-cat-tail {
+  transform-origin: 151px 176px;
+  animation: porch-swishing 3.3s ease-in-out infinite;
+}
+.porch-dog-tail {
+  transform-origin: 203px 115px;
+  animation: porch-wag 0.76s ease-in-out infinite;
+}
+.porch-wave {
+  transform-origin: 96px 141px;
+  animation: porch-wave 4.8s ease-in-out infinite;
+}
+.meadow-flight {
+  transform-origin: center;
+  animation: porch-flight 9s ease-in-out infinite;
+}
+.home-wings {
+  transform-origin: center;
+  animation: porch-flutter 0.42s ease-in-out infinite;
+}
+.home-cloud {
+  animation: porch-cloud 23s ease-in-out infinite alternate;
+}
+@keyframes porch-cloud {
+  to {
+    transform: translateX(55px);
+  }
+}
+@keyframes porch-flight {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(24deg);
+  }
+  23% {
+    transform: translate(81px, -56px) rotate(-6deg);
+  }
+  44% {
+    transform: translate(104px, 8px) rotate(26deg);
+  }
+  72% {
+    transform: translate(-32px, -43px) rotate(-28deg);
+  }
+  88% {
+    transform: translate(-51px, 8px) rotate(13deg);
+  }
+}
+@keyframes porch-flutter {
+  50% {
+    transform: scaleX(0.33) rotate(9deg);
+  }
+}
+@keyframes porch-blink {
+  0%,
+  40%,
+  48%,
+  100% {
+    opacity: 0;
+  }
+  42%,
+  46% {
+    opacity: 1;
+  }
+}
+@keyframes porch-look {
+  0%,
+  28%,
+  76%,
+  100% {
+    transform: rotate(0);
+  }
+  42%,
+  60% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes porch-swishing {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-18deg);
+  }
+}
+@keyframes porch-wag {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes porch-wave {
+  0%,
+  8%,
+  36%,
+  100% {
+    transform: rotate(0);
+  }
+  16%,
+  29% {
+    transform: rotate(12deg);
+  }
+  22% {
+    transform: rotate(2deg);
+  }
+}
+.porch-heart {
+  opacity: 0;
+}
+.greeting .porch-heart {
+  transform-origin: center;
+  animation: porch-love 0.72s var(--delay) ease-out both;
+}
+.greeting .porch-smile {
+  animation: none;
+  opacity: 1;
+}
+.greeting .porch-cat,
+.greeting .porch-dog {
+  animation: porch-hop 0.68s ease-in-out both;
+}
+.greeting .porch-dog {
+  animation-delay: 0.105s;
+}
+.greeting .login-button {
+  opacity: 1;
+}
+@keyframes porch-love {
+  0% {
+    transform: translateY(19px) scale(0.3);
+    opacity: 0;
+  }
+  30% {
+    transform: translateY(-9px) scale(1.06);
+    opacity: 1;
+  }
+  64% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-74px) scale(0.82) rotate(10deg);
+    opacity: 0;
+  }
+}
+@keyframes porch-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  47% {
+    transform: translateY(-19px);
+  }
+  85% {
+    transform: translateY(-2px);
+  }
+}
+
+@media (min-width: 761px) and (max-height: 810px) {
+  .login-card .home-caption {
+    margin: 5px 0 16px;
+  }
+  .login-card .input-wrap {
+    margin-bottom: 14px;
+  }
+  .login-card .register-line {
+    margin-top: 18px;
+  }
+  .login-card .legal-links {
+    margin-top: 13px;
+  }
+  .login-card .forgot-link {
+    margin: -1px 0 14px;
   }
 }

@@ -1,5 +1,6 @@
 import { photo } from "./components/pet-photo.js";
 import { createPetCloudService } from "./services/pet-cloud-service.js";
+import { motionPaused } from "./components/motion-settings.js";
 import { createLoginPage } from "./pages/login-page.js";
 import { createRegisterPage } from "./pages/register-page.js";
 import { createForgotPasswordPage } from "./pages/forgot-password-page.js";
@@ -278,7 +279,14 @@ app.addEventListener("submit", async (event) => {
     try {
       const data = await authService.signIn(email, password);
       if (!data.user) throw new Error("無法取得登入使用者資料");
-      location.replace("./index.html");
+      if (!form.isConnected) return;
+      const welcome = form.closest(".login-layout");
+      if (welcome && !motionPaused()) {
+        button.textContent = "登入成功";
+        welcome.classList.add("greeting");
+        await new Promise((resolve) => setTimeout(resolve, 950));
+      }
+      if (form.isConnected) location.replace("./index.html");
     } catch (error) {
       console.error("Login failed:", error.message);
       setMessage("登入失敗，請確認帳號、密碼及信箱驗證狀態。");
