@@ -1,0 +1,334 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="2250" viewBox="0 0 3000 2250">
+<style>
+.ln{stroke:#222;stroke-width:2.2;fill:none}.aln{stroke:#555;stroke-width:1.5}
+.ent{fill:#fff6d9;stroke:#222;stroke-width:2.4}.rel{fill:#dcecff;stroke:#222;stroke-width:2.2}
+.attr{fill:#fff;stroke:#444;stroke-width:1.6}
+text{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;text-anchor:middle;fill:#111}
+.et{font-size:24px;font-weight:700}.rt{font-size:21px;font-weight:700}.at{font-size:17px}
+.card{font-size:20px;font-weight:700;fill:#b00020}.ttl{font-size:38px;font-weight:700;text-anchor:start}
+.lg{font-size:18px;text-anchor:start}
+</style><rect width="3000" height="2250" fill="#fff"/>
+<path d="M1185.6,904.4 L1453.3,1088.0" class="ln"/>
+<path d="M1110.6,857.5 L856.0,712.0" class="ln" style="stroke-width:9"/><path d="M1110.6,857.5 L856.0,712.0" style="stroke:#fff;stroke-width:4;fill:none"/>
+<path d="M1185.6,1335.6 L1453.3,1152.0" class="ln"/>
+<path d="M1110.6,1382.5 L856.0,1528.0" class="ln" style="stroke-width:9"/><path d="M1110.6,1382.5 L856.0,1528.0" style="stroke:#fff;stroke-width:4;fill:none"/>
+<path d="M800.0,1078.0 L800.0,712.0" class="ln"/>
+<path d="M800.0,1162.0 L800.0,1528.0" class="ln"/>
+<path d="M493.5,908.9 L329.3,1088.0" class="ln"/>
+<path d="M554.8,855.2 L755.2,712.0" class="ln" style="stroke-width:9"/><path d="M554.8,855.2 L755.2,712.0" style="stroke:#fff;stroke-width:4;fill:none"/>
+<path d="M493.5,1331.1 L329.3,1152.0" class="ln"/>
+<path d="M554.8,1384.8 L755.2,1528.0" class="ln" style="stroke-width:9"/><path d="M554.8,1384.8 L755.2,1528.0" style="stroke:#fff;stroke-width:4;fill:none"/>
+<path d="M380.3,1702.9 L706.0,1592.0" class="ln" style="stroke-width:9"/><path d="M380.3,1702.9 L706.0,1592.0" style="stroke:#fff;stroke-width:4;fill:none"/>
+<path d="M325.6,1759.8 L303.6,1958.0" class="ln" style="stroke-width:9"/><path d="M325.6,1759.8 L303.6,1958.0" style="stroke:#fff;stroke-width:4;fill:none"/>
+<path d="M1138.6,482.8 L1481.9,1088.0" class="ln"/>
+<path d="M1096.5,419.6 L974.7,262.0" class="ln" style="stroke-width:9"/><path d="M1096.5,419.6 L974.7,262.0" style="stroke:#fff;stroke-width:4;fill:none"/>
+<path d="M1861.4,482.8 L1518.1,1088.0" class="ln"/>
+<path d="M1903.5,419.6 L2025.3,262.0" class="ln" style="stroke-width:9"/><path d="M1903.5,419.6 L2025.3,262.0" style="stroke:#fff;stroke-width:4;fill:none"/>
+<path d="M1814.4,904.4 L1546.7,1088.0" class="ln"/>
+<path d="M1889.4,857.5 L2144.0,712.0" class="ln" style="stroke-width:9"/><path d="M1889.4,857.5 L2144.0,712.0" style="stroke:#fff;stroke-width:4;fill:none"/>
+<path d="M1814.4,1335.6 L1546.7,1152.0" class="ln"/>
+<path d="M1889.4,1382.5 L2144.0,1528.0" class="ln" style="stroke-width:9"/><path d="M1889.4,1382.5 L2144.0,1528.0" style="stroke:#fff;stroke-width:4;fill:none"/>
+<path d="M2545.0,680.0 L2625.0,680.0" class="ln"/>
+<path d="M2375.0,680.0 L2295.0,680.0" class="ln" style="stroke-width:9"/><path d="M2375.0,680.0 L2295.0,680.0" style="stroke:#fff;stroke-width:4;fill:none"/>
+<path d="M2200.0,1078.0 L2200.0,712.0" class="ln"/>
+<path d="M2200.0,1162.0 L2200.0,1528.0" class="ln" style="stroke-width:9"/><path d="M2200.0,1162.0 L2200.0,1528.0" style="stroke:#fff;stroke-width:4;fill:none"/>
+<path d="M1500.0,1528.0 L1500.0,1152.0" class="ln"/>
+<path d="M1500.0,1612.0 L1500.0,1958.0" class="ln" style="stroke-width:9"/><path d="M1500.0,1612.0 L1500.0,1958.0" style="stroke:#fff;stroke-width:4;fill:none"/>
+<path d="M1095.6,1775.0 L844.0,1592.0" class="ln"/>
+<path d="M1171.7,1821.4 L1437.7,1958.0" class="ln"/>
+<path d="M1904.4,1775.0 L2156.0,1592.0" class="ln"/>
+<path d="M1828.3,1821.4 L1562.3,1958.0" class="ln"/>
+<path d="M1440,1088 L1440,640 L1415,640" class="ln" fill="none"/>
+<path d="M1560,1088 L1560,640 L1585,640" class="ln" fill="none"/>
+<line x1="1405.0" y1="1095.4" x2="1287.4" y2="1064.9" class="aln"/>
+<line x1="1405.0" y1="1120.0" x2="1310.0" y2="1120.0" class="aln"/>
+<line x1="1405.0" y1="1145.6" x2="1296.7" y2="1174.7" class="aln"/>
+<line x1="1595.0" y1="1094.4" x2="1703.3" y2="1065.3" class="aln"/>
+<line x1="1595.0" y1="1120.0" x2="1690.0" y2="1120.0" class="aln"/>
+<line x1="1595.0" y1="1145.6" x2="1703.3" y2="1174.7" class="aln"/>
+<line x1="1521.3" y1="1152.0" x2="1623.2" y2="1304.8" class="aln"/>
+<line x1="1500.0" y1="598.0" x2="1500.0" y2="526.0" class="aln"/>
+<line x1="1461.4" y1="617.1" x2="1377.1" y2="567.0" class="aln"/>
+<line x1="1538.6" y1="617.1" x2="1622.9" y2="567.0" class="aln"/>
+<line x1="910.0" y1="198.0" x2="829.5" y2="133.6" class="aln"/>
+<line x1="950.0" y1="198.0" x2="950.0" y2="111.0" class="aln"/>
+<line x1="990.0" y1="198.0" x2="1070.5" y2="133.6" class="aln"/>
+<line x1="2004.7" y1="198.0" x2="1912.6" y2="133.0" class="aln"/>
+<line x1="2050.0" y1="198.0" x2="2050.0" y2="106.0" class="aln"/>
+<line x1="2095.3" y1="198.0" x2="2187.4" y2="133.0" class="aln"/>
+<line x1="744.0" y1="648.0" x2="628.1" y2="581.8" class="aln"/>
+<line x1="782.0" y1="648.0" x2="724.3" y2="545.5" class="aln"/>
+<line x1="809.1" y1="648.0" x2="842.6" y2="530.9" class="aln"/>
+<line x1="843.4" y1="648.0" x2="958.5" y2="563.2" class="aln"/>
+<line x1="705.0" y1="668.1" x2="626.3" y2="658.3" class="aln"/>
+<line x1="705.0" y1="702.6" x2="648.9" y2="716.0" class="aln"/>
+<line x1="253.5" y1="1088.0" x2="173.3" y2="1032.9" class="aln"/>
+<line x1="205.0" y1="1120.0" x2="180.0" y2="1120.0" class="aln"/>
+<line x1="253.5" y1="1152.0" x2="173.3" y2="1207.1" class="aln"/>
+<line x1="841.2" y1="1098.4" x2="959.6" y2="1036.2" class="aln"/>
+<line x1="865.9" y1="1110.6" x2="944.7" y2="1099.3" class="aln"/>
+<line x1="861.4" y1="1131.7" x2="947.7" y2="1148.1" class="aln"/>
+<line x1="840.2" y1="1142.1" x2="960.8" y2="1208.5" class="aln"/>
+<line x1="705.0" y1="1570.3" x2="637.2" y2="1577.7" class="aln"/>
+<line x1="786.5" y1="1592.0" x2="730.8" y2="1724.3" class="aln"/>
+<line x1="807.4" y1="1592.0" x2="844.0" y2="1749.1" class="aln"/>
+<line x1="828.0" y1="1592.0" x2="953.4" y2="1735.3" class="aln"/>
+<line x1="895.0" y1="1532.9" x2="954.5" y2="1515.9" class="aln"/>
+<line x1="895.0" y1="1580.0" x2="929.1" y2="1587.2" class="aln"/>
+<line x1="705.0" y1="1530.6" x2="643.8" y2="1511.6" class="aln"/>
+<line x1="834.5" y1="1528.0" x2="914.0" y2="1454.1" class="aln"/>
+<line x1="300.0" y1="2022.0" x2="300.0" y2="2104.0" class="aln"/>
+<line x1="2172.6" y1="648.0" x2="2101.2" y2="564.8" class="aln"/>
+<line x1="2204.0" y1="648.0" x2="2216.8" y2="546.0" class="aln"/>
+<line x1="2237.9" y1="648.0" x2="2331.8" y2="568.8" class="aln"/>
+<line x1="2274.1" y1="712.0" x2="2374.4" y2="755.3" class="aln"/>
+<line x1="2218.3" y1="712.0" x2="2285.5" y2="829.6" class="aln"/>
+<line x1="2245.5" y1="712.0" x2="2437.3" y2="847.0" class="aln"/>
+<line x1="2695.4" y1="648.0" x2="2639.2" y2="575.0" class="aln"/>
+<line x1="2734.8" y1="648.0" x2="2768.2" y2="575.6" class="aln"/>
+<line x1="2815.0" y1="680.0" x2="2820.0" y2="680.0" class="aln"/>
+<line x1="2739.7" y1="712.0" x2="2784.4" y2="784.7" class="aln"/>
+<line x1="2700.3" y1="712.0" x2="2655.6" y2="784.7" class="aln"/>
+<line x1="2278.2" y1="1528.0" x2="2372.9" y2="1489.2" class="aln"/>
+<line x1="2295.0" y1="1560.0" x2="2380.0" y2="1560.0" class="aln"/>
+<line x1="2278.2" y1="1592.0" x2="2372.9" y2="1630.8" class="aln"/>
+<line x1="2220.0" y1="1592.0" x2="2284.2" y2="1694.7" class="aln"/>
+<line x1="2184.0" y1="1592.0" x2="2132.8" y2="1694.4" class="aln"/>
+<line x1="1426.4" y1="2022.0" x2="1315.5" y2="2070.2" class="aln"/>
+<line x1="1482.0" y1="2022.0" x2="1424.3" y2="2124.5" class="aln"/>
+<line x1="1518.0" y1="2022.0" x2="1575.7" y2="2124.5" class="aln"/>
+<line x1="1573.6" y1="2022.0" x2="1684.5" y2="2070.2" class="aln"/>
+<line x1="1405.0" y1="1977.6" x2="1336.0" y2="1968.6" class="aln"/>
+<ellipse cx="1230" cy="1050" rx="77" ry="26" class="attr"/>
+<text x="1230" y="1056" class="at" text-decoration="underline">使用者ID</text>
+<ellipse cx="1240" cy="1120" rx="70" ry="26" class="attr"/>
+<text x="1240" y="1126" class="at">暱稱</text>
+<ellipse cx="1240" cy="1190" rx="70" ry="26" class="attr"/>
+<text x="1240" y="1196" class="at">好友碼</text>
+<ellipse cx="1760" cy="1050" rx="70" ry="26" class="attr"/>
+<text x="1760" y="1056" class="at">時區</text>
+<ellipse cx="1760" cy="1120" rx="70" ry="26" class="attr"/>
+<text x="1760" y="1126" class="at">頭像</text>
+<ellipse cx="1760" cy="1190" rx="70" ry="26" class="attr"/>
+<text x="1760" y="1196" class="at">自我介紹</text>
+<ellipse cx="1640" cy="1330" rx="70" ry="26" class="attr" stroke-dasharray="7 5"/>
+<text x="1640" y="1336" class="at">飼料餘額</text>
+<ellipse cx="1500" cy="500" rx="70" ry="26" class="attr"/>
+<text x="1500" y="506" class="at">狀態</text>
+<ellipse cx="1340" cy="545" rx="70" ry="26" class="attr"/>
+<text x="1340" y="551" class="at">邀請時間</text>
+<ellipse cx="1660" cy="545" rx="70" ry="26" class="attr"/>
+<text x="1660" y="551" class="at">回覆時間</text>
+<ellipse cx="800" cy="110" rx="70" ry="26" class="attr"/>
+<text x="800" y="116" class="at">日期</text>
+<line x1="784.5" y1="121" x2="815.5" y2="121" stroke="#222" stroke-width="1.6" stroke-dasharray="5 3"/>
+<ellipse cx="950" cy="85" rx="70" ry="26" class="attr"/>
+<text x="950" y="91" class="at">心情</text>
+<ellipse cx="1100" cy="110" rx="70" ry="26" class="attr"/>
+<text x="1100" y="116" class="at">內容</text>
+<ellipse cx="1880" cy="110" rx="70" ry="26" class="attr"/>
+<text x="1880" y="116" class="at">條款版本</text>
+<line x1="1849.0" y1="121" x2="1911.0" y2="121" stroke="#222" stroke-width="1.6" stroke-dasharray="5 3"/>
+<ellipse cx="2050" cy="80" rx="70" ry="26" class="attr"/>
+<text x="2050" y="86" class="at">隱私版本</text>
+<line x1="2019.0" y1="91" x2="2081.0" y2="91" stroke="#222" stroke-width="1.6" stroke-dasharray="5 3"/>
+<ellipse cx="2220" cy="110" rx="70" ry="26" class="attr"/>
+<text x="2220" y="116" class="at">同意時間</text>
+<ellipse cx="590" cy="560" rx="70" ry="26" class="attr"/>
+<text x="590" y="566" class="at" text-decoration="underline">活動ID</text>
+<ellipse cx="710" cy="520" rx="70" ry="26" class="attr"/>
+<text x="710" y="526" class="at">內容</text>
+<ellipse cx="850" cy="505" rx="70" ry="26" class="attr"/>
+<text x="850" y="511" class="at">數量</text>
+<ellipse cx="990" cy="540" rx="70" ry="26" class="attr"/>
+<text x="990" y="546" class="at">活動時間</text>
+<ellipse cx="560" cy="650" rx="70" ry="26" class="attr"/>
+<text x="560" y="656" class="at">送出時間</text>
+<ellipse cx="590" cy="730" rx="70" ry="26" class="attr"/>
+<text x="590" y="736" class="at">備註</text>
+<ellipse cx="140" cy="1010" rx="70" ry="26" class="attr"/>
+<text x="140" y="1016" class="at" text-decoration="underline">單位ID</text>
+<ellipse cx="110" cy="1120" rx="70" ry="26" class="attr"/>
+<text x="110" y="1126" class="at">代碼</text>
+<ellipse cx="140" cy="1230" rx="70" ry="26" class="attr"/>
+<text x="140" y="1236" class="at">名稱</text>
+<ellipse cx="1000" cy="1015" rx="70" ry="26" class="attr"/>
+<text x="1000" y="1021" class="at">歸屬日期</text>
+<ellipse cx="1010" cy="1090" rx="70" ry="26" class="attr"/>
+<text x="1010" y="1096" class="at">名稱快照</text>
+<ellipse cx="1010" cy="1160" rx="70" ry="26" class="attr"/>
+<text x="1010" y="1166" class="at">圖示快照</text>
+<ellipse cx="1000" cy="1230" rx="70" ry="26" class="attr"/>
+<text x="1000" y="1236" class="at">型別快照</text>
+<ellipse cx="570" cy="1585" rx="70" ry="26" class="attr"/>
+<text x="570" y="1591" class="at" text-decoration="underline">習慣ID</text>
+<ellipse cx="720" cy="1750" rx="70" ry="26" class="attr"/>
+<text x="720" y="1756" class="at">名稱</text>
+<ellipse cx="850" cy="1775" rx="70" ry="26" class="attr"/>
+<text x="850" y="1781" class="at">圖示</text>
+<ellipse cx="975" cy="1760" rx="70" ry="26" class="attr"/>
+<text x="975" y="1766" class="at">時段</text>
+<ellipse cx="1010" cy="1500" rx="70" ry="26" class="attr"/>
+<text x="1010" y="1506" class="at">目標型別</text>
+<ellipse cx="990" cy="1600" rx="70" ry="26" class="attr"/>
+<text x="990" y="1606" class="at">目標數量</text>
+<ellipse cx="590" cy="1495" rx="70" ry="26" class="attr"/>
+<text x="590" y="1501" class="at">啟用狀態</text>
+<ellipse cx="940" cy="1430" rx="70" ry="26" class="attr" stroke-dasharray="7 5"/>
+<text x="940" y="1436" class="at">連續天數</text>
+<ellipse cx="300" cy="2130" rx="70" ry="26" class="attr"/>
+<text x="300" y="2136" class="at">星期</text>
+<line x1="284.5" y1="2141" x2="315.5" y2="2141" stroke="#222" stroke-width="1.6" stroke-dasharray="5 3"/>
+<ellipse cx="2080" cy="540" rx="70" ry="26" class="attr"/>
+<text x="2080" y="546" class="at" text-decoration="underline">寵物ID</text>
+<ellipse cx="2220" cy="520" rx="70" ry="26" class="attr"/>
+<text x="2220" y="526" class="at">名字</text>
+<ellipse cx="2360" cy="545" rx="70" ry="26" class="attr"/>
+<text x="2360" y="551" class="at">經驗值</text>
+<ellipse cx="2420" cy="775" rx="70" ry="26" class="attr"/>
+<text x="2420" y="781" class="at">領養時間</text>
+<ellipse cx="2300" cy="855" rx="70" ry="26" class="attr" stroke-dasharray="7 5"/>
+<text x="2300" y="861" class="at">等級</text>
+<ellipse cx="2470" cy="870" rx="70" ry="26" class="attr" stroke-dasharray="7 5"/>
+<text x="2470" y="876" class="at">成長階段</text>
+<ellipse cx="2620" cy="550" rx="70" ry="26" class="attr"/>
+<text x="2620" y="556" class="at" text-decoration="underline">種類ID</text>
+<ellipse cx="2780" cy="550" rx="70" ry="26" class="attr"/>
+<text x="2780" y="556" class="at">代碼</text>
+<ellipse cx="2890" cy="680" rx="70" ry="26" class="attr"/>
+<text x="2890" y="686" class="at">名稱</text>
+<ellipse cx="2800" cy="810" rx="70" ry="26" class="attr"/>
+<text x="2800" y="816" class="at">說明</text>
+<ellipse cx="2640" cy="810" rx="70" ry="26" class="attr"/>
+<text x="2640" y="816" class="at">圖片</text>
+<ellipse cx="2420" cy="1470" rx="70" ry="26" class="attr"/>
+<text x="2420" y="1476" class="at" text-decoration="underline">互動ID</text>
+<ellipse cx="2450" cy="1560" rx="70" ry="26" class="attr"/>
+<text x="2450" y="1566" class="at">類型</text>
+<ellipse cx="2420" cy="1650" rx="70" ry="26" class="attr"/>
+<text x="2420" y="1656" class="at">經驗變化</text>
+<ellipse cx="2300" cy="1720" rx="70" ry="26" class="attr"/>
+<text x="2300" y="1726" class="at">互動時間</text>
+<ellipse cx="2120" cy="1720" rx="88" ry="26" class="attr"/>
+<text x="2120" y="1726" class="at">好友餵食日期</text>
+<ellipse cx="1270" cy="2090" rx="70" ry="26" class="attr"/>
+<text x="1270" y="2096" class="at" text-decoration="underline">交易ID</text>
+<ellipse cx="1410" cy="2150" rx="70" ry="26" class="attr"/>
+<text x="1410" y="2156" class="at">數量變化</text>
+<ellipse cx="1590" cy="2150" rx="70" ry="26" class="attr"/>
+<text x="1590" y="2156" class="at">原因</text>
+<ellipse cx="1730" cy="2090" rx="70" ry="26" class="attr"/>
+<text x="1730" y="2096" class="at">交易時間</text>
+<ellipse cx="1270" cy="1960" rx="70" ry="26" class="attr"/>
+<text x="1270" y="1966" class="at">歸屬日期</text>
+<rect x="1405.0" y="1088.0" width="190" height="64" class="ent"/>
+<text x="1500" y="1128" class="et">使用者</text>
+<rect x="705.0" y="648.0" width="190" height="64" class="ent"/>
+<text x="800" y="688" class="et">活動紀錄</text>
+<rect x="705.0" y="1528.0" width="190" height="64" class="ent"/>
+<text x="800" y="1568" class="et">習慣</text>
+<rect x="205.0" y="1088.0" width="190" height="64" class="ent"/>
+<text x="300" y="1128" class="et">計量單位</text>
+<rect x="205.0" y="1958.0" width="190" height="64" class="ent"/>
+<rect x="211.0" y="1964.0" width="178" height="52" class="ent"/>
+<text x="300" y="1998" class="et">習慣排程</text>
+<rect x="855.0" y="198.0" width="190" height="64" class="ent"/>
+<rect x="861.0" y="204.0" width="178" height="52" class="ent"/>
+<text x="950" y="238" class="et">日記</text>
+<rect x="1955.0" y="198.0" width="190" height="64" class="ent"/>
+<rect x="1961.0" y="204.0" width="178" height="52" class="ent"/>
+<text x="2050" y="238" class="et">同意紀錄</text>
+<rect x="2105.0" y="648.0" width="190" height="64" class="ent"/>
+<text x="2200" y="688" class="et">寵物</text>
+<rect x="2625.0" y="648.0" width="190" height="64" class="ent"/>
+<text x="2720" y="688" class="et">寵物種類</text>
+<rect x="2105.0" y="1528.0" width="190" height="64" class="ent"/>
+<text x="2200" y="1568" class="et">寵物互動紀錄</text>
+<rect x="1405.0" y="1958.0" width="190" height="64" class="ent"/>
+<text x="1500" y="1998" class="et">飼料交易紀錄</text>
+<polygon points="1150,838.0 1235.0,880 1150,922.0 1065.0,880" class="rel"/>
+<text x="1150" y="887" class="rt">記錄</text>
+<polygon points="1150,1318.0 1235.0,1360 1150,1402.0 1065.0,1360" class="rel"/>
+<text x="1150" y="1367" class="rt">建立</text>
+<polygon points="800,1078.0 885.0,1120 800,1162.0 715.0,1120" class="rel"/>
+<text x="800" y="1127" class="rt">打卡</text>
+<polygon points="520,838.0 605.0,880 520,922.0 435.0,880" class="rel"/>
+<text x="520" y="887" class="rt">衡量</text>
+<polygon points="520,1318.0 605.0,1360 520,1402.0 435.0,1360" class="rel"/>
+<text x="520" y="1367" class="rt">衡量</text>
+<polygon points="330,1678.0 415.0,1720 330,1762.0 245.0,1720" class="rel"/>
+<polygon points="330,1686.0 399.0,1720 330,1754.0 261.0,1720" class="rel"/>
+<text x="330" y="1727" class="rt">安排於</text>
+<polygon points="1500,598.0 1585.0,640 1500,682.0 1415.0,640" class="rel"/>
+<text x="1500" y="647" class="rt">好友</text>
+<polygon points="1120,408.0 1205.0,450 1120,492.0 1035.0,450" class="rel"/>
+<polygon points="1120,416.0 1189.0,450 1120,484.0 1051.0,450" class="rel"/>
+<text x="1120" y="457" class="rt">撰寫</text>
+<polygon points="1880,408.0 1965.0,450 1880,492.0 1795.0,450" class="rel"/>
+<polygon points="1880,416.0 1949.0,450 1880,484.0 1811.0,450" class="rel"/>
+<text x="1880" y="457" class="rt">簽署</text>
+<polygon points="1850,838.0 1935.0,880 1850,922.0 1765.0,880" class="rel"/>
+<text x="1850" y="887" class="rt">領養</text>
+<polygon points="1850,1318.0 1935.0,1360 1850,1402.0 1765.0,1360" class="rel"/>
+<text x="1850" y="1367" class="rt">執行</text>
+<polygon points="2460,638.0 2545.0,680 2460,722.0 2375.0,680" class="rel"/>
+<text x="2460" y="687" class="rt">分類</text>
+<polygon points="2200,1078.0 2285.0,1120 2200,1162.0 2115.0,1120" class="rel"/>
+<text x="2200" y="1127" class="rt">接受</text>
+<polygon points="1500,1528.0 1585.0,1570 1500,1612.0 1415.0,1570" class="rel"/>
+<text x="1500" y="1577" class="rt">擁有</text>
+<polygon points="1130,1758.0 1215.0,1800 1130,1842.0 1045.0,1800" class="rel"/>
+<text x="1130" y="1807" class="rt">獎勵</text>
+<polygon points="1870,1758.0 1955.0,1800 1870,1842.0 1785.0,1800" class="rel"/>
+<text x="1870" y="1807" class="rt">扣款</text>
+<text x="1420" y="1090" class="card">1</text>
+<text x="890" y="719" class="card">N</text>
+<text x="1438" y="1188" class="card">1</text>
+<text x="874" y="1505" class="card">N</text>
+<text x="816" y="748" class="card">M</text>
+<text x="784" y="1504" class="card">N</text>
+<text x="338" y="1061" class="card">1</text>
+<text x="740" y="748" class="card">N</text>
+<text x="361" y="1169" class="card">1</text>
+<text x="721" y="1530" class="card">N</text>
+<text x="683" y="1623" class="card">1</text>
+<text x="291" y="1932" class="card">N</text>
+<text x="1453" y="1076" class="card">1</text>
+<text x="1006" y="282" class="card">N</text>
+<text x="1519" y="1060" class="card">1</text>
+<text x="2020" y="302" class="card">N</text>
+<text x="1562" y="1064" class="card">1</text>
+<text x="2126" y="747" class="card">N</text>
+<text x="1580" y="1162" class="card">1</text>
+<text x="2110" y="1533" class="card">N</text>
+<text x="2595" y="702" class="card">1</text>
+<text x="2325" y="670" class="card">N</text>
+<text x="2216" y="748" class="card">1</text>
+<text x="2184" y="1504" class="card">N</text>
+<text x="1516" y="1188" class="card">1</text>
+<text x="1484" y="1934" class="card">N</text>
+<text x="878" y="1603" class="card">1</text>
+<text x="1404" y="1965" class="card">N</text>
+<text x="2141" y="1629" class="card">1</text>
+<text x="1582" y="1936" class="card">1</text>
+<text x="1365" y="760" class="card">M（邀請者）</text>
+<text x="1635" y="760" class="card">N（受邀者）</text>
+<text x="40" y="70" class="ttl">Habit Pet 概念 ERD（Chen 表示法）</text>
+<text x="42" y="108" class="lg">11 個實體（3 個弱實體）、2 個多對多關係；pet_rules 為系統參數表，不列入。</text>
+<rect x="2380" y="1880" width="590" height="345" fill="#fafafa" stroke="#999"/>
+<text x="2400" y="1915" class="lg" font-weight="700">圖例</text>
+<rect x="2400" y="1935" width="70" height="30" class="ent"/>
+<text x="2490" y="1957" class="lg">實體</text>
+<rect x="2400" y="1975" width="70" height="30" class="ent"/><rect x="2405" y="1980" width="60" height="20" class="ent"/>
+<text x="2490" y="1997" class="lg">弱實體</text>
+<polygon points="2435,2015 2470,2032 2435,2049 2400,2032" class="rel"/>
+<text x="2490" y="2037" class="lg">關係（雙菱形＝識別關係）</text>
+<ellipse cx="2435" cy="2072" rx="35" ry="15" class="attr"/>
+<text x="2490" y="2077" class="lg">屬性（底線＝主鍵，虛底線＝部分鍵）</text>
+<ellipse cx="2435" cy="2112" rx="35" ry="15" class="attr" stroke-dasharray="6 4"/>
+<text x="2490" y="2117" class="lg">衍生屬性（不存，由函式計算）</text>
+<line x1="2400" y1="2152" x2="2470" y2="2152" class="ln" style="stroke-width:9"/><line x1="2400" y1="2152" x2="2470" y2="2152" style="stroke:#fff;stroke-width:4"/>
+<text x="2490" y="2157" class="lg">雙線＝全部參與；單線＝部分參與</text>
+
+<text x="2490" y="2197" class="lg">紅字＝基數（1、N、M）</text>
+</svg>
