@@ -79,6 +79,10 @@ try {
       await p.locator("[name=target]").fill("60");
       await p.locator("[name=unitId]").selectOption("min");
     }
+    await p.locator('[data-action="more-icons"]').click();
+    assert.equal(await p.locator("#extra-icons [data-icon]").count(), 20);
+    await p.locator('[data-icon="study"]').click();
+    assert.equal(await p.locator("[name=name]").inputValue(), name);
     await p.locator("#habit-form button[type=submit]").click();
     await p.getByRole("dialog").waitFor({ state: "hidden" });
     await p.getByText(name, { exact: true }).first().waitFor();
@@ -94,6 +98,14 @@ try {
     await row(q, "雲端讀書").locator(".row-quantity strong").textContent(),
     "0",
   );
+  await row(q, "雲端讀書").locator(".habit-art.study").waitFor();
+  await row(q, "雲端讀書").locator(".row-edit").click();
+  await q.locator('[data-action="more-icons"]').click();
+  await q.locator("[data-icon=study][aria-pressed=true]").waitFor();
+  await q.screenshot({ path: artifacts + "/more-icons.png" });
+  await q.keyboard.press("Escape");
+  assert.equal(await q.locator("#habit-form").count(), 1);
+  await q.keyboard.press("Escape");
   async function record(amount, at) {
     await row(p, "雲端讀書").locator(".completion-mark").click();
     assert.equal(

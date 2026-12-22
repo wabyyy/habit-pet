@@ -1,3 +1,6 @@
+import { pencil, flight } from "../tour/art.js";
+import { post } from "../tour/scene.js";
+import { photo } from "../components/pet-photo.js";
 
 import { getFriendshipService } from "../services/friendship-service.js";
 import { getAuthService } from "../services/auth-service.js";
@@ -49,6 +52,7 @@ export function mountFriendPanel(
   let outgoing = [];
   let friends = [];
 
+  let portraits = new Map();
   const knownNicknames = new Map();
 
   let searchCode = "";
@@ -157,7 +161,8 @@ export function mountFriendPanel(
           `;
 
     return `
-      <div class="friend-person-row">
+      <div class="friend-person-row ${type === "friends" ? "friend-album" : ""}">
+        ${type === "friends" ? photo(portraits.get(row.counterpartId)) : ""}
 
         <div class="friend-avatar" aria-hidden="true">
           <svg
@@ -188,7 +193,7 @@ export function mountFriendPanel(
 
   function section(title, rows, type, emptyText) {
     return `
-      <section class="friend-list-card">
+      <section class="friend-list-card list-${type}">
 
         <div class="friend-list-title">
           <h2>${escape(title)}</h2>
@@ -209,15 +214,15 @@ export function mountFriendPanel(
     if (disposed) return;
 
     root.innerHTML = `
-      <section class="friend-workspace">
+      ${pencil}<section class="friend-workspace">
 
-        <div class="friend-page-heading">
+        <div class="friend-page-heading">${flight}${post}
           <div>
             <p class="eyebrow">
               FRIENDS MAKE LITTLE DAYS BRIGHTER
             </p>
 
-            <h1>和朋友一起，慢慢前進。</h1>
+            <h1>我的好友</h1>
 
             <p class="heading-caption">
               分享好友碼，讓彼此的日常多一點陪伴。
@@ -492,12 +497,13 @@ export function mountFriendPanel(
     render();
 
     try {
-      const [requests, accepted, names, profile] =
+      const [requests, accepted, names, profile, photos] =
         await Promise.all([
           service.listFriendRequests(),
           service.listFriends(),
           service.listFriendDisplayNames(),
           auth.getProfile(account.id),
+          petVisit.portraits().catch(() => new Map()),
         ]);
 
       if (
@@ -512,6 +518,7 @@ export function mountFriendPanel(
       incoming = requests.incoming;
       outgoing = requests.outgoing;
       friends = accepted;
+      portraits = photos;
 
       friendDisplayNames = new Map(
         names.map(({ userId, nickname }) => [

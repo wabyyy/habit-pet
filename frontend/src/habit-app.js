@@ -9,7 +9,6 @@ import { habitStatsView } from "./pages/habit-stats-page.js";
 import { mountJournalsPage } from "./pages/journals-page.js";
 import {
   PERIODS,
-  ICONS,
   UNITS,
   normalizeHabit,
   dateInZone,
@@ -144,7 +143,7 @@ export function mountHabitApp(
     journalWorkspace = null;
     disposeFriendPanel?.();
     disposeFriendPanel = null;
-    root.innerHTML = `<div class="habit-workspace"><div class="workspace-main">${daybar(state.view, account, !!companions)}<main class="page-content" id="habit-main" aria-busy="${state.loading}">${pageBody()}</main><footer class="app-footer"><span class="local-indicator">${lesson ? "教學練習" : service.mode === "supabase" ? "雲端帳號" : "本機紀錄"}</span><span>${lesson ? "練習不會寫入帳號。" : service.mode === "supabase" ? "習慣與活動已儲存在你的帳號，其他裝置重新整理即可查看。" : account ? "測試版：此帳號的習慣與活動僅保存在這個瀏覽器，尚未跨裝置同步。" : "內含示範習慣；設定與活動只保存在此瀏覽器。"}</span>${canResetDemo ? `<button class="text-button reset-demo-button" data-action="reset-demo">重設本機測試資料</button>` : ""}<a href="handoff.html" target="_blank" rel="noopener">專題交付說明</a></footer></div></div><div class="toast ${state.message ? "visible" : ""}" role="status" aria-live="polite">${e(state.message)}</div><div class="modal-layer"></div>`;
+    root.innerHTML = `<div class="habit-workspace"><div class="workspace-main">${daybar(state.view, account, !!companions)}<main class="page-content" id="habit-main" data-page="${state.view}" aria-busy="${state.loading}">${pageBody()}</main><footer class="app-footer"><span class="local-indicator">${lesson ? "教學練習" : service.mode === "supabase" ? "雲端帳號" : "本機紀錄"}</span><span>${lesson ? "練習不會寫入帳號。" : service.mode === "supabase" ? "習慣與活動已儲存在你的帳號，其他裝置重新整理即可查看。" : account ? "測試版：此帳號的習慣與活動僅保存在這個瀏覽器，尚未跨裝置同步。" : "內含示範習慣；設定與活動只保存在此瀏覽器。"}</span>${canResetDemo ? `<button class="text-button reset-demo-button" data-action="reset-demo">重設本機測試資料</button>` : ""}<a href="handoff.html" target="_blank" rel="noopener">專題交付說明</a></footer></div></div><div class="toast ${state.message ? "visible" : ""}" role="status" aria-live="polite">${e(state.message)}</div><div class="modal-layer"></div>`;
     renderModal(false);
     if (state.view === "journals")
       journalWorkspace = mountJournalsPage(
@@ -170,10 +169,10 @@ export function mountHabitApp(
     if (state.view === "friends") return '<div id="friend-workspace"></div>';
     if (state.view === "journals") return '<div id="journal-workspace"></div>';
     if (state.view === "stats")
-      return `<div class="page-heading"><div><p class="eyebrow">LITTLE EFFORTS, LASTING CHANGE</p><h1>每一步，都算數。</h1><p class="heading-caption">把每個小約定的累積，慢慢看見。</p></div><button class="button secondary" data-action="reload">${art("stats")}更新統計</button></div>${state.loading ? loading() : state.error ? errorView() : habitStatsView(state)}`;
+      return `<div class="page-heading"><div><p class="eyebrow">LITTLE EFFORTS, LASTING CHANGE</p><h1>我的足跡</h1><p class="heading-caption">把每個小約定的累積，慢慢看見。</p></div><button class="button secondary" data-action="reload">${art("stats")}更新統計</button></div>${state.loading ? loading() : state.error ? errorView() : habitStatsView(state)}`;
     if (state.view === "activities")
-      return `<div class="page-heading"><div><p class="eyebrow">EVERY LITTLE STEP COUNTS</p><h1>日子裡，留下的小腳印。</h1><p class="heading-caption">把每一份努力，慢慢收進生活裡。</p></div><button class="button primary" data-action="record">${art("plus")}記錄活動</button></div>${state.loading ? loading() : state.error ? errorView() : activitiesView()}`;
-    return `<div class="page-heading"><div><p class="eyebrow">MY LITTLE PROMISES</p><h1>讓喜歡的日常，慢慢發生。</h1><p class="heading-caption">把想做的事，變成每天的小小約定。</p></div></div>${state.loading ? loading() : state.error ? errorView() : settingsView()}`;
+      return `<div class="page-heading"><div><p class="eyebrow">EVERY LITTLE STEP COUNTS</p><h1>活動紀錄</h1><p class="heading-caption">把每一份努力，慢慢收進生活裡。</p></div><button class="button primary" data-action="record">${art("plus")}記錄活動</button></div>${state.loading ? loading() : state.error ? errorView() : activitiesView()}`;
+    return `<div class="page-heading"><div><p class="eyebrow">MY LITTLE PROMISES</p><h1>整理習慣</h1><p class="heading-caption">把想做的事，變成每天的小小約定。</p></div></div>${state.loading ? loading() : state.error ? errorView() : settingsView()}`;
   }
   function loading() {
     return `<div class="loading-state" role="status" aria-label="正在讀取習慣"><div class="skeleton wide"></div><div class="skeleton"></div><div class="skeleton"></div><p>正在翻開你的小本本……</p></div>`;
@@ -199,7 +198,7 @@ export function mountHabitApp(
     shell();
     try {
       state.activityError = null;
-      const [units, habits, activities, stats, companion, inactive] =
+      const [units, habits, activities, stats, companion, inactive, recent] =
         await Promise.all([
           service.listUnits(),
           service.listHabits({
@@ -218,12 +217,21 @@ export function mountHabitApp(
             : null,
           lesson
             ? lesson.companion
-            : state.view === "today" && companions
+            : ["today", "stats"].includes(state.view) && companions
               ? companions.read().catch(() => null)
               : null,
           state.view === "settings" && service.listInactive
             ? service.listInactive()
             : [],
+          state.view === "stats" && service.recentProgress
+            ? service
+                .recentProgress(
+                  Array.from({ length: 7 }, (_, i) =>
+                    shiftDate(requestedToday, i - 6),
+                  ),
+                )
+                .catch(() => null)
+            : null,
         ]);
       if (disposed || seq !== loadSequence) return;
       // A response started yesterday must not paint yesterday's progress as today.
@@ -243,6 +251,7 @@ export function mountHabitApp(
       state.habits = habits;
       state.activities = activities.error ? [] : activities;
       state.activityError = activities.error || null;
+      state.recent = recent;
       state.stats = stats?.error ? null : stats;
       state.statsError = stats?.error || null;
       state.loading = false;
@@ -722,6 +731,14 @@ export function mountHabitApp(
         void dailyCompletion.show({ ...status, manual: true });
       return;
     }
+    if (action === "select-stat") {
+      state.statId = button.dataset.id;
+      for (const b of root.querySelectorAll('[data-action="select-stat"]'))
+        b.setAttribute("aria-pressed", String(b === button));
+      for (const card of root.querySelectorAll(".habit-stat-card"))
+        card.hidden = card.dataset.habitStatId !== state.statId;
+      return;
+    }
     if (action === "habit-history") {
       state.activityHabitId = button.dataset.id;
       state.activityHabitName =
@@ -775,7 +792,16 @@ export function mountHabitApp(
     if (!state.modal || state.modal.kind !== "habit" || state.saving) return;
     syncDraftFromForm();
     const d = state.modal.draft;
-    if (button.dataset.icon) d.iconId = button.dataset.icon;
+    if (action === "more-icons") {
+      state.modal.moreIcons = !state.modal.moreIcons;
+      renderModal(false);
+      root.querySelector('[data-action="more-icons"]')?.focus();
+      return;
+    }
+    if (button.dataset.icon) {
+      d.iconId = button.dataset.icon;
+      state.modal.moreIcons = false;
+    }
     if (button.dataset.periodChoice) d.period = button.dataset.periodChoice;
     if (button.dataset.weekday) {
       const day = Number(button.dataset.weekday);
@@ -808,7 +834,10 @@ export function mountHabitApp(
             ? `[data-weekday="${button.dataset.weekday}"]`
             : `[data-goal="${button.dataset.goal}"]`;
       renderModal(false);
-      root.querySelector(selector)?.focus();
+      (
+        root.querySelector(selector) ||
+        root.querySelector('[data-action="more-icons"]')
+      )?.focus();
     }
   }
   function onInput(event) {
@@ -862,6 +891,11 @@ export function mountHabitApp(
     }
   }
   function onKeydown(event) {
+    if (event.key === "Escape" && state.modal?.moreIcons && !state.saving) {
+      event.preventDefault();
+      root.querySelector('[data-action="more-icons"]')?.click();
+      return;
+    }
     if (!state.modal || lesson) return;
     if (event.key === "Escape") {
       event.preventDefault();

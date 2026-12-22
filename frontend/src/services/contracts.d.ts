@@ -8,7 +8,27 @@ export type IconId =
   | "sun"
   | "headphones"
   | "plant"
-  | "moon";
+  | "moon"
+  | "tooth"
+  | "soap"
+  | "pills"
+  | "tidy"
+  | "bed"
+  | "fruit"
+  | "salad"
+  | "pan"
+  | "shoe"
+  | "bike"
+  | "study"
+  | "work"
+  | "paint"
+  | "music"
+  | "camera"
+  | "tea"
+  | "petcare"
+  | "talk"
+  | "lotus"
+  | "save";
 export type HabitGoal =
   { type: "check" } | { type: "quantity"; target: number; unitId: string };
 export interface HabitInput {

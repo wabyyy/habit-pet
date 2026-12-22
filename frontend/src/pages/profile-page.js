@@ -1,4 +1,6 @@
-import { illustration } from "../components/illustrations.js";
+import { pencil } from "../tour/art.js";
+import { photo } from "../components/pet-photo.js";
+import { daybar } from "../components/daybar.js";
 /** 個人資料來自 profiles，登入 Email 來自 Supabase Auth。 */
 function escapeHtml(value) {
   return String(value ?? "").replace(
@@ -38,15 +40,18 @@ export function createProfilePage(profile) {
     .join("");
 
   return `
+    ${pencil}${daybar("profile", null, false, true, '<button id="logout-button" class="b-profile-logout" type="button">登出帳號</button>')}
     <main class="b-profile-screen">
       <section class="b-profile-card" aria-labelledby="b-profile-title">
         <header class="b-profile-header">
-          <div class="b-profile-sprout" aria-hidden="true">${illustration("sprout")}</div>
-          <div class="b-profile-brand">慢 慢 日 常</div>
-          <p class="b-profile-tagline">LITTLE STEPS, LOVELY DAYS</p>
           <h1 id="b-profile-title">我的個人資料</h1>
-          <p class="b-profile-subtitle">設定自己的小小日常，讓每一天更有你的風格。</p>
+          <a class="b-profile-home" href="./index.html">回到今日習慣 →</a>
         </header>
+        <aside class="profile-photo">
+          <div data-profile-photo>${photo(null)}</div>
+          <h2 data-profile-nickname>${nickname}</h2>
+          <a href="./pet-preview.html">看看我的小夥伴 →</a>
+        </aside>
         <form id="profile-form" class="b-profile-form" data-profile-owner="${escapeHtml(profile.id)}">
           <label for="b-profile-email">電子郵件（登入帳號）</label>
           <input id="b-profile-email" name="email" type="email" value="${email}" readonly autocomplete="username" />
@@ -60,8 +65,6 @@ export function createProfilePage(profile) {
           <button type="submit" class="b-profile-primary">儲存個人資料</button>
           <p class="auth-message b-profile-message" role="status" aria-live="polite"></p>
         </form>
-        <a class="b-profile-home" href="./index.html">回到今日習慣</a>
-        <button id="logout-button" class="b-profile-logout" type="button">登出帳號</button>
       </section>
     </main>`;
 }

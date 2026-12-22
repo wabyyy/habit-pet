@@ -1,5 +1,5 @@
 import { journalPageView } from "./journal-views.js";
-import { normalizeJournal } from "../domain/journals.js";
+import { journalText, normalizeJournal } from "../domain/journals.js";
 import { dateInZone } from "../domain/habits.js";
 const PAGE_SIZE = 50;
 const equal = (a, b) =>
@@ -45,7 +45,7 @@ export function mountJournalsPage(root, { service, timezone }) {
     state.draft = {
       entryDate: data.get("entryDate") || "",
       mood: data.get("mood") || "",
-      content: data.get("content") || "",
+      content: journalText(data.get("title") || "", data.get("content") || ""),
     };
   }
   function dirty() {
@@ -92,6 +92,8 @@ export function mountJournalsPage(root, { service, timezone }) {
           ]
         : next;
       state.hasMore = entries.length > PAGE_SIZE;
+      if (!state.selected && state.mode === "view")
+        state.selected = state.entries[0] || null;
       if (state.selected && state.mode !== "edit")
         state.selected =
           state.entries.find((entry) => entry.id === state.selected.id) ||
@@ -127,6 +129,12 @@ export function mountJournalsPage(root, { service, timezone }) {
   async function save() {
     if (state.saving || state.uncertain || state.mode !== "edit") return;
     syncDraft();
+    if (!root.querySelector("#journal-content")?.value.trim()) {
+      state.error = "請寫下日記內容。";
+      render();
+      root.querySelector("#journal-content")?.focus();
+      return;
+    }
     let input;
     try {
       input = normalizeJournal(state.draft);

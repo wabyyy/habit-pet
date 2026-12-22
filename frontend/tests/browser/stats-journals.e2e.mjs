@@ -195,6 +195,12 @@ try {
   await p.locator(".journal-welcome").waitFor();
   const journals = ownerJournals(notebook, fixtureUsers[0].id);
   await p.getByRole("button", { name: "寫下心情", exact: true }).click();
+  await p.locator(".diary-title").fill("在窗邊讀書");
+  await p.locator("#journal-content").fill("   ");
+  await p.getByRole("button", { name: "保存日記", exact: true }).click();
+  await p.getByText("請寫下日記內容。").waitFor();
+  assert.equal(journals.length, 0);
+  assert.equal(await p.locator(".diary-title").inputValue(), "在窗邊讀書");
   await p
     .locator("#journal-content")
     .fill("今天讀了喜歡的書。\n<script>window.diaryXSS=true</script>");
@@ -203,11 +209,17 @@ try {
   await p.locator(".journal-detail").waitFor();
   assert.equal(journals.length, 1);
   assert.equal(journals[0].mood, "calm");
+  assert.equal(
+    await p.locator(".journal-detail h2").textContent(),
+    "在窗邊讀書",
+  );
   const originalId = journals[0].id;
   assert.match(await p.locator(".journal-content").textContent(), /<script>/);
   assert.equal(await p.locator(".journal-content script").count(), 0);
   assert.equal(await p.evaluate(() => window.diaryXSS), undefined);
   await p.getByRole("button", { name: "修改這篇日記", exact: true }).click();
+  assert.equal(await p.locator(".diary-title").inputValue(), "在窗邊讀書");
+  await p.locator(".diary-title").fill("");
   await p.locator("#journal-content").fill("今天有點累，但也完成了一件小事。");
   await p.locator(".journal-mood-option").filter({ hasText: "有點累" }).click();
   await p.getByRole("button", { name: "儲存修改", exact: true }).click();

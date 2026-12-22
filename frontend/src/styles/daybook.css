@@ -1,0 +1,888 @@
+/* Paper and ink shared by the notebook spreads */
+.habit-workspace .page-content:not([data-page="today"]) {
+  width: min(1040px, 91%);
+}
+.page-content:not([data-page="today"]) .page-heading {
+  margin: 8px 0 23px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.page-content:not([data-page="today"])
+  .page-heading
+  :is(.eyebrow, .heading-caption) {
+  display: none;
+}
+.page-content .page-heading h1,
+.friend-workspace .friend-page-heading h1 {
+  font: bold clamp(27px, 3vw, 37px)/1.45 var(--hand);
+  letter-spacing: 0.045em;
+  margin: 0;
+}
+.page-content:not([data-page="today"]) .page-heading .button {
+  width: auto;
+  min-height: 40px;
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 40px;
+}
+.page-content
+  :is(
+    .habit-description strong,
+    .activity-details h3,
+    .habit-stat-heading h2,
+    .journal-editor h2,
+    .journal-detail h2,
+    .friend-list-title h2
+  ) {
+  font-family: var(--hand);
+  font-weight: bold;
+  letter-spacing: 0.04em;
+}
+.page-content .button.primary {
+  border-radius: 35px;
+}
+.habit-dialog .eyebrow {
+  display: none;
+}
+.habit-dialog h2 {
+  font: bold 26px var(--hand);
+}
+.habit-dialog .icon-options {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.habit-dialog .icon-option,
+.more-icons {
+  background: #fffdf6;
+  border: 1px solid #e3e0ce;
+  padding: 8px 1px;
+  border-radius: 12px;
+  min-width: 0;
+  color: #817e60;
+}
+.more-icons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border: 1.5px dashed #a8b88b;
+  font-size: 12px;
+}
+.more-icons .art-icon {
+  width: 30px;
+  height: 30px;
+}
+.habit-dialog .icon-option.selected,
+.more-icons.selected,
+.more-icons:hover {
+  background: #e5ecd4;
+  border-color: #a2b086;
+}
+#extra-icons h3 {
+  font: 16px var(--hand);
+  margin: 14px 0 7px;
+}
+#extra-icons .icon-option span {
+  display: block;
+  color: #687654;
+  font-size: 12px;
+}
+/* Journal spine and lined sheet */
+#journal-workspace .journal-toolbar {
+  background: none;
+  border: 0;
+  padding: 0;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.journal-layout {
+  position: relative;
+  grid-template-columns: 32% minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+  background: #fffdf7;
+  border: 1px solid #ddd5bc;
+  border-radius: 13px;
+  box-shadow:
+    0 5px #f4ecdb,
+    0 7px #deceb0,
+    0 11px #fffbed,
+    0 14px #afba91,
+    0 24px 34px #5e462913;
+}
+.journal-layout .journal-list-panel {
+  max-height: none;
+  background: #faf5e6;
+  border-radius: 13px 0 0 13px;
+  border: 0;
+  padding: 34px 30px;
+  display: flex;
+  flex-direction: column;
+}
+.journal-list-panel .journal-list {
+  max-height: 480px;
+  overflow: auto;
+  gap: 3px;
+}
+.journal-list-panel .journal-list-item {
+  background: none;
+  border: none;
+  border-radius: 9px;
+  border-bottom: 1px dashed #e5dfcc;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  padding: 13px 9px;
+  gap: 4px;
+}
+.journal-list-panel .journal-list-item:is(.selected, :hover) {
+  background: #e5ecd4;
+}
+.journal-list-mood {
+  grid-column: 1;
+  grid-row: 1/3;
+  font-size: 0;
+  margin: 0;
+  gap: 0;
+}
+.journal-list-mood .art-icon {
+  width: 32px;
+  height: 32px;
+}
+.journal-list-date,
+.journal-excerpt {
+  grid-column: 2;
+}
+.journal-excerpt {
+  font: 17px/1.45 var(--hand);
+  color: var(--ink);
+  -webkit-line-clamp: 1;
+}
+.journal-list-panel .flight {
+  width: 44%;
+  position: static;
+  align-self: flex-end;
+  margin-top: auto;
+  padding-top: 19px;
+}
+.journal-layout .journal-main-panel {
+  border: 0;
+  position: relative;
+  padding: 34px 48px 22px;
+  background: #fffdf7;
+  border-radius: 0 13px 13px 0;
+  box-shadow: inset 13px 0 12px -12px #b3a48a7a;
+}
+.journal-main-panel .binding {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: absolute;
+  inset: 7% auto 7% -15px;
+  pointer-events: none;
+  max-height: 660px;
+}
+.journal-main-panel .binding i {
+  background: linear-gradient(#c2a076, #fce3b8, #bc945f);
+  border: 1px solid #b69871;
+  border-radius: 8px;
+  width: 30px;
+  height: 8px;
+  box-shadow: 0 2px #89663636;
+}
+.journal-detail-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.journal-detail-heading .journal-detail-mood {
+  order: -1;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 14px 5px 6px;
+  background: #fff3cf;
+  transform: rotate(-3deg);
+  border-radius: 24px;
+}
+.journal-detail-heading button {
+  margin-left: auto;
+}
+.journal-detail {
+  position: relative;
+  padding-bottom: 177px;
+}
+.journal-detail h2 {
+  font-size: 27px;
+  overflow-wrap: anywhere;
+  margin: 22px 0 0;
+}
+.journal-bouquet {
+  position: absolute;
+  bottom: 0;
+  right: -18px;
+  rotate: 13deg;
+  width: 119px;
+  pointer-events: none;
+}
+.journal-main-panel .journal-content,
+.journal-main-panel #journal-content {
+  --row: 36px;
+  line-height: var(--row);
+  font-size: 19px;
+  font-family: var(--hand);
+  letter-spacing: 0.035em;
+  background: linear-gradient(transparent calc(100% - 1px), #e3dfcf 0) 0 0/100%
+    var(--row) local;
+  margin: 18px 0 0;
+  min-height: calc(5 * var(--row));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  display: block;
+  width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.journal-main-panel #journal-content {
+  resize: vertical;
+  height: calc(7 * var(--row));
+  min-height: calc(5 * var(--row));
+}
+.journal-editor .diary-title {
+  display: block;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #e3dfcf;
+  padding: 6px 0;
+  width: 100%;
+  font: 23px var(--hand);
+  color: var(--ink);
+}
+.journal-editor h2 {
+  font-size: 23px;
+  margin: 0 0 14px;
+}
+.journal-editor .journal-mood-option > span {
+  padding: 7px 12px;
+  border-radius: 26px;
+  flex-direction: row;
+}
+.journal-editor .journal-mood-option .art-icon {
+  width: 28px;
+  height: 28px;
+}
+.journal-editor .journal-moods {
+  margin: 14px 0;
+}
+.journal-editor-actions .button {
+  width: auto;
+}
+@media (max-width: 800px) {
+  .journal-layout {
+    display: block;
+  }
+  .journal-layout .journal-list-panel {
+    padding: 17px 15px 22px;
+    border-radius: 12px 12px 0 0;
+  }
+  .journal-list-panel .journal-list {
+    display: flex;
+    overflow-x: auto;
+    max-height: none;
+  }
+  .journal-list-panel h2 {
+    margin-bottom: 7px;
+  }
+  .journal-list-panel .journal-list-item {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 5px;
+    padding: 10px 6px;
+    min-width: 86px;
+  }
+  .journal-list-panel .journal-excerpt,
+  .journal-list-panel .flight {
+    display: none;
+  }
+  .journal-list-date {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .journal-layout .journal-main-panel {
+    padding: 26px 20px 20px;
+    box-shadow: none;
+    border-radius: 0 0 12px 12px;
+  }
+  .journal-main-panel .binding {
+    flex-direction: row;
+    inset: -13px 6% auto;
+  }
+  .journal-main-panel .binding i {
+    height: 26px;
+    width: 7px;
+    background: linear-gradient(90deg, #c2a076, #fce3b8, #bc945f);
+  }
+  .journal-detail {
+    padding-bottom: 132px;
+  }
+  .journal-bouquet {
+    width: 90px;
+    right: -6px;
+  }
+  .journal-main-panel .journal-content,
+  .journal-main-panel #journal-content {
+    --row: 32px;
+    font-size: 17px;
+  }
+  .journal-detail-heading time {
+    order: 2;
+    width: 100%;
+  }
+  .journal-editor .journal-mood-option > span {
+    padding: 6px 4px;
+    font-size: 12px;
+    gap: 3px;
+  }
+  .journal-editor .journal-moods {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .journal-editor .journal-mood-option .art-icon {
+    width: 22px;
+    height: 22px;
+  }
+}
+.habit-stats-page .stats-summary {
+  position: relative;
+  overflow: hidden;
+  min-height: 168px;
+  display: block;
+  padding: 24px 40% 24px 30px;
+}
+.stats-summary .stats-scene {
+  position: absolute;
+  inset: auto -1% 0 auto;
+  width: 50%;
+  display: block;
+}
+.stats-scene .hills {
+  width: 100%;
+  display: block;
+}
+.stats-scene .wander {
+  position: absolute;
+  bottom: 14%;
+  right: 24%;
+  width: 25%;
+  height: 63%;
+  overflow: hidden;
+}
+.habit-stats-page .stats-summary strong {
+  font: bold 32px var(--hand);
+}
+.stats-summary p {
+  margin: 12px 0 0;
+}
+.stats-spread,
+.daybook-columns,
+.page-content .activity-page {
+  display: grid;
+  grid-template-columns: minmax(0, 31%) minmax(0, 1fr);
+  gap: 16px 5%;
+  align-items: start;
+}
+.stats-choices {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.stats-choices button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 13px;
+  font: 18px var(--hand);
+  padding: 14px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  min-width: 0;
+}
+.stats-choices button[aria-pressed="true"],
+.stats-choices button:hover {
+  background: #e8edda;
+}
+.stats-choices button > .art-icon {
+  margin-left: auto;
+  width: 18px;
+  flex: none;
+}
+.habit-stats-page .habit-stats-grid {
+  display: block;
+  min-width: 0;
+}
+.habit-stats-page .habit-stat-card {
+  position: relative;
+  border-radius: 12px;
+  background: #fffdf6;
+  padding: 28px 6%;
+  box-shadow: 1px 5px 12px #714e1308;
+  margin: 10px 0 20px;
+}
+.habit-stat-card:before,
+.friend-album:before,
+.profile-photo:before {
+  content: "";
+  position: absolute;
+  left: 60%;
+  top: -12px;
+  width: 98px;
+  height: 25px;
+  transform: rotate(5deg);
+  background: repeating-linear-gradient(
+    90deg,
+    #b8c9889e 0 9px,
+    #e5eabd9e 9px 14px
+  );
+  z-index: 1;
+  pointer-events: none;
+}
+.habit-stat-card .habit-stat-values {
+  border: 0;
+  background: #f7f6eb;
+  border-radius: 15px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 18px 0;
+  text-align: center;
+  gap: 0;
+}
+.habit-stat-values > div + div {
+  border-left: 1px solid var(--line);
+}
+.habit-stat-values dd {
+  font-family: var(--hand);
+  overflow-wrap: anywhere;
+}
+.habit-stat-card h3 {
+  font: 18px var(--hand);
+}
+.week-marks {
+  padding: 0;
+  display: flex;
+  justify-content: space-between;
+  list-style: none;
+  gap: 4px;
+}
+.week-marks li {
+  font: 15px var(--hand);
+  text-align: center;
+}
+.week-marks span {
+  display: grid;
+  place-items: center;
+  border: 1px dashed #bbbf99;
+  border-radius: 50%;
+  width: clamp(23px, 4vw, 36px);
+  aspect-ratio: 1;
+  margin: 9px auto;
+}
+.week-marks .done {
+  background: #a1b67d;
+  border-color: transparent;
+  color: white;
+}
+.week-marks .art-icon {
+  width: 75%;
+}
+.daybook-paper,
+.activity-page .activity-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 17px;
+  margin: 0;
+  background: #f6f6e9;
+  border: 1px solid #e3e4cf;
+  border-radius: 16px;
+  padding: 24px;
+  text-align: center;
+}
+.daybook-paper h2,
+.management-list h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 20px var(--hand);
+  margin: 0;
+}
+.daybook-paper h2 {
+  justify-content: center;
+}
+.daybook-paper p {
+  font-size: 15px;
+  margin: 0;
+}
+.daybook-paper .plant,
+.activity-toolbar .open-book {
+  position: static;
+  width: 43%;
+  height: auto;
+  margin: auto;
+}
+.daybook-columns .management-list {
+  border: 0;
+  background: none;
+  padding: 0;
+  overflow: visible;
+}
+.management-list h2 {
+  background: #eef1e0;
+  border-radius: 8px;
+  padding: 8px 13px;
+  width: fit-content;
+  margin: 16px 0 6px;
+}
+.management-list h2:first-child {
+  margin-top: 0;
+}
+.management-list .period-tag {
+  display: none;
+}
+.daybook-columns .habit-row {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dashed var(--line);
+  border-radius: 0;
+  margin: 0;
+  padding: 16px 0;
+  display: flex;
+}
+.activity-page .activity-toolbar {
+  grid-row: 1/3;
+}
+.activity-page .activity-timeline {
+  min-width: 0;
+  margin: 0;
+}
+.activity-toolbar :is(.history-filter, .history-date, .history-habit) {
+  min-width: 0;
+  justify-content: center;
+}
+.activity-toolbar .history-habit select {
+  min-width: 0;
+  flex: 1;
+}
+.activity-page .timeline-intro {
+  margin: 0;
+  font-size: 14px;
+}
+.activity-page .activity-card {
+  border: none;
+  border-bottom: 1px dashed #dedfce;
+  border-radius: 0;
+  background: none;
+  padding: 16px 5px;
+}
+@media (max-width: 800px) {
+  .stats-spread,
+  .daybook-columns,
+  .page-content .activity-page {
+    display: block;
+  }
+  .stats-choices {
+    display: flex;
+    overflow-x: auto;
+    margin: 0 0 20px;
+    padding-bottom: 6px;
+  }
+  .stats-choices button {
+    flex: none;
+    padding: 7px 12px;
+    font-size: 16px;
+    max-width: 230px;
+  }
+  .stats-choices button > .art-icon,
+  .daybook-paper .plant,
+  .activity-toolbar .open-book {
+    display: none;
+  }
+  .daybook-paper,
+  .activity-page .activity-toolbar {
+    padding: 15px;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .daybook-paper {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .daybook-paper p {
+    display: none;
+  }
+  .daybook-paper .button {
+    width: auto;
+    min-height: 40px;
+    font-size: 14px;
+    padding: 6px 10px;
+  }
+  .daybook-paper h2 {
+    font-size: 16px;
+  }
+  .habit-stats-page .stats-summary {
+    padding: 18px 18px 74px;
+  }
+  .stats-summary .stats-scene {
+    width: 230px;
+  }
+  .habit-stat-card .habit-stat-values > div {
+    padding: 0 4px;
+  }
+  .habit-stat-values dd {
+    margin: 6px 0;
+  }
+  .habit-stat-card:before {
+    left: 54%;
+    width: 70px;
+  }
+  .activity-page .activity-toolbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .activity-toolbar .history-filter {
+    flex: 1;
+  }
+  .activity-toolbar .history-habit {
+    flex-basis: 100%;
+  }
+  .activity-page .activity-card {
+    min-width: 0;
+  }
+}
+/* Album portraits use the same sprite frames as the pet's room. */
+.snapshot {
+  width: 100%;
+  aspect-ratio: 320/222;
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.snapshot > :is(.postscene, .meadow) {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  bottom: 0;
+}
+.snapshot > .snapshot-pet {
+  position: absolute;
+  bottom: 16%;
+  height: 64%;
+  width: 60%;
+  left: 20%;
+  overflow: hidden;
+}
+.photo-caption {
+  display: block;
+  text-align: center;
+  font: 16px var(--hand);
+  margin: 9px auto;
+  overflow-wrap: anywhere;
+}
+.friend-workspace .friend-page-heading {
+  padding: 26px 38% 22px 34px;
+  border-radius: 24px;
+  background: #edf1de;
+  display: block;
+  position: relative;
+}
+.friend-page-heading .post {
+  position: absolute;
+  right: 3%;
+  width: 26%;
+  height: 95%;
+  bottom: 3%;
+  pointer-events: none;
+}
+.friend-page-heading .flight {
+  position: absolute;
+  width: 17%;
+  right: 28%;
+  top: 30%;
+  pointer-events: none;
+}
+.friend-page-heading .eyebrow {
+  display: none;
+}
+.friend-workspace .friend-new-button {
+  margin: 14px 0 0;
+  border-radius: 24px;
+}
+.friend-workspace .friend-own-code {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px dashed #e0dfce;
+  padding: 14px 4px;
+  background: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.friend-workspace .friend-list-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.friend-workspace .list-friends {
+  grid-column: 1/-1;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
+}
+.list-friends .friend-list-title,
+.list-friends .friend-empty {
+  grid-column: 1/-1;
+}
+.friend-workspace .friend-album,
+.profile-photo {
+  position: relative;
+  display: block;
+  border: 1px solid #e8e4d5;
+  background: #fffdf6;
+  border-radius: 10px;
+  padding: 15px;
+  box-shadow: 0 5px 12px #7151170b;
+  min-width: 0;
+}
+.friend-album:before,
+.profile-photo:before {
+  left: 35%;
+  width: 30%;
+  transform: rotate(-5deg);
+}
+.friend-album:nth-child(odd):before {
+  background: repeating-linear-gradient(
+    90deg,
+    #e9bd9dba 0 9px,
+    #ffe6cbab 9px 14px
+  );
+  transform: rotate(5deg);
+}
+.friend-album .friend-avatar {
+  display: none;
+}
+.friend-album .friend-person-info {
+  text-align: center;
+  margin: 12px 0;
+}
+.friend-album .friend-person-info strong {
+  font: bold 20px var(--hand);
+  overflow-wrap: anywhere;
+}
+.friend-album .friend-row-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.friend-album .friend-action {
+  padding: 8px 12px;
+  width: auto;
+}
+.friend-album .friend-action.secondary {
+  background: none;
+  border: none;
+}
+.friend-pet-dialog[open] {
+  width: min(900px, 94vw);
+  max-width: 94vw;
+}
+.friend-pet-dialog .friend-pet-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+  border: none;
+  border-bottom: 1px dashed var(--line);
+  background: transparent;
+  border-radius: 0;
+  gap: 12px 5%;
+  padding: 14px 0;
+}
+.visit-room {
+  position: relative;
+  grid-row: span 2;
+  aspect-ratio: 690/410;
+  overflow: hidden;
+  border-radius: 45% 45% 5% 5%/10% 10% 5% 5%;
+}
+.visit-room .scene {
+  display: block;
+  width: 100%;
+}
+.visit-room .guest-pet {
+  position: absolute;
+  bottom: 17%;
+  height: 56%;
+  width: 45%;
+  left: 27.5%;
+  overflow: hidden;
+}
+.visit-room > .bowl {
+  position: absolute;
+  width: 12%;
+  bottom: 11%;
+  left: 5%;
+}
+.friend-pet-information {
+  align-self: end;
+  overflow-wrap: anywhere;
+}
+.friend-pet-card .friend-pet-feed {
+  align-self: start;
+}
+@media (max-width: 800px) {
+  .friend-workspace .friend-page-heading {
+    padding: 20px;
+  }
+  .friend-page-heading .flight {
+    display: none;
+  }
+  .friend-page-heading .post {
+    height: auto;
+    width: 29%;
+  }
+  .friend-workspace .friend-new-button {
+    width: auto;
+  }
+  .friend-workspace .friend-list-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .friend-workspace .list-friends {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 23px 12px;
+  }
+  .friend-workspace .friend-album {
+    padding: 8px;
+  }
+  .friend-album .friend-row-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .friend-album .friend-action {
+    width: 100%;
+    font-size: 13px;
+    padding: 8px 2px;
+  }
+  .friend-pet-dialog .friend-pet-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
