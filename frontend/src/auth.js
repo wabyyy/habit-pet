@@ -1,3 +1,5 @@
+import { photo } from "./components/pet-photo.js";
+import { createPetCloudService } from "./services/pet-cloud-service.js";
 import { createLoginPage } from "./pages/login-page.js";
 import { createRegisterPage } from "./pages/register-page.js";
 import { createForgotPasswordPage } from "./pages/forgot-password-page.js";
@@ -23,6 +25,29 @@ let callbackErrorPending = callbackParams.has("error");
 const authService = getAuthService();
 let renderSequence = 0;
 let profileAccountId;
+let photoService;
+async function loadPhoto(profile) {
+  const slot = app.querySelector("[data-profile-photo]");
+  if (!slot) return;
+  let service;
+  try {
+    service = photoService = createPetCloudService(profile);
+    const { pets } = await service.getOverview();
+    let selected;
+    try {
+      selected = JSON.parse(
+        localStorage.getItem(service.preferencesKey),
+      )?.petId;
+    } catch {}
+    if (slot.isConnected && profileAccountId === profile.id)
+      slot.innerHTML = photo(pets.find((p) => p.id === selected) || pets[0]);
+  } catch {
+    // The landscape is still available when companion data is unavailable.
+  } finally {
+    service?.dispose();
+    if (photoService === service) photoService = null;
+  }
+}
 let registerDraft = null;
 let recoveryAuthorized = false;
 let recoveryLinkPending =
@@ -55,6 +80,7 @@ function restoreRegisterDraft() {
 }
 
 async function renderPage() {
+  photoService?.dispose();
   const run = ++renderSequence;
   const page = location.hash.slice(1);
 
@@ -83,6 +109,7 @@ async function renderPage() {
         return;
       profileAccountId = profile.id;
       app.innerHTML = createProfilePage(profile);
+      void loadPhoto(profile);
     } catch (error) {
       if (run !== renderSequence || location.hash.slice(1) !== "profile")
         return;
@@ -389,7 +416,10 @@ app.addEventListener("submit", async (event) => {
         { nickname, timezone },
         { expectedId: form.dataset.profileOwner },
       );
-      if (form.isConnected) setMessage("個人資料已儲存。");
+      if (form.isConnected) {
+        app.querySelector("[data-profile-nickname]").textContent = nickname;
+        setMessage("個人資料已儲存。");
+      }
     } catch (error) {
       if (!form.isConnected) return;
       if (

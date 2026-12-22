@@ -32,3 +32,15 @@ export function normalizeJournal(input) {
     throw new JournalError("VALIDATION_ERROR", "日記內容需要 1～5000 個字元。");
   return { entryDate, mood, content };
 }
+
+// The journal API stores a single plain-text field. A Markdown heading keeps
+// optional titles legible on older clients and leaves untitled notes untouched.
+export function journalParts(content) {
+  const match = /^# ([^\n]{1,32})\n\n/u.exec(content);
+  return match
+    ? { title: match[1], body: content.slice(match[0].length) }
+    : { title: "", body: content };
+}
+export function journalText(title, body) {
+  return title.trim() ? "# " + title.trim() + "\n\n" + body : body;
+}

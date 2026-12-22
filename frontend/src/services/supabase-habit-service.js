@@ -218,6 +218,16 @@ export function createSupabaseHabitService(
       }
       return habits.filter((h) => !scheduledOnly || scheduledOn(h, date));
     },
+    async recentProgress(dates) {
+      requireActivities();
+      await currentUser();
+      return Promise.all(
+        dates.map(async (date) => ({
+          date,
+          rows: await callActivity("listDailyProgress", { date }),
+        })),
+      );
+    },
     async listActivities({ date } = {}) {
       requireActivities();
       await currentUser();

@@ -7,16 +7,16 @@ export function sprite(key, pose = "idle", cls = "", stage = "baby") {
   const [x, y, w, h] = p.frames[stage][pose];
   return `<svg class="sprite ${cls}" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><image href="./assets/companions/${key}-poses.png" width="${p.sheetSize[0]}" height="${p.sheetSize[1]}"/></svg>`;
 }
-const g = (x, y, s, path, deg = 0) =>
+export const g = (x, y, s, path, deg = 0) =>
   `<g transform="translate(${x} ${y}) scale(${s}) rotate(${deg})">${path}</g>`;
-const grass = (x, y, s = 1) =>
+export const grass = (x, y, s = 1) =>
   g(
     x,
     y,
     s,
     '<path fill="none" stroke="#a2ae75" stroke-width="2.2" d="M-5 0l-3-6M0-2l1-8m4 9 5-5"/>',
   );
-const flower = (x, y, s = 1, t = "#fffef1") =>
+export const flower = (x, y, s = 1, t = "#fffef1") =>
   g(
     x,
     y,
@@ -31,23 +31,23 @@ const bud = (x, y, s = 1, a = -20, fill = "#bbc98f") =>
     `<path fill="${fill}" stroke="#919f6b" stroke-width="1.6" d="M0 0C-15-14-6-30 2-34C12-19 11-10 0 0Z"/><path d="M0 0L2-22" stroke="#909e68" stroke-width="1.6"/>`,
     a,
   );
-const cloud = (x, y, s = 1) =>
+export const cloud = (x, y, s = 1) =>
   g(
     x,
     y,
     s,
     '<path d="M0 0Q0-10 12-10C11-31 42-33 45-14Q62-20 66-6Q76-6 77 0Q36 4 0 0Z" fill="#fffef6" stroke="#dcd9bd" stroke-width="1.6"/>',
   );
-const twig = (x, y, s = 1, flip = 1) =>
+export const twig = (x, y, s = 1, flip = 1) =>
   `<g transform="translate(${x},${y}) scale(${flip * s},${s})"><path d="M0 0Q0-43-26-73" stroke="#93a06d" stroke-width="2.4" fill="none"/>${bud(-22, -66, 1.16, -24)}${bud(-10, -44, 1.1, -70)}${bud(-11, -44, 1.1, 19, "#cfdaaa")}${bud(-2, -17, 1.05, -56, "#d6dfae")}${bud(-3, -22, 1, 45)}</g>`;
-const tree = (x, y, s = 1, leaf = "#b4c48c") =>
+export const tree = (x, y, s = 1, leaf = "#b4c48c") =>
   g(
     x,
     y,
     s,
     `<path d="M-4 0L-3-55H4L5 0Z" fill="#ab916f"/><path d="M-14-29Q-35-40-22-61Q-24-79-12-85Q-4-104 10-89Q22-85 21-66C41-30 11-22-14-29" fill="${leaf}" stroke="#96a579" stroke-width="1.7"/><path d="M0-19V-69M0-46l-13-10M1-38l14-15" fill="none" stroke="#8a9368" stroke-width="2.5"/>`,
   );
-const house = (x, y, s) =>
+export const house = (x, y, s) =>
   g(
     x,
     y,
@@ -58,7 +58,7 @@ export const stars =
   '<path d="M0-10Q0 0 8 0Q0 1 0 10Q-1 1-8 0Q-1 0 0-10Z" fill="#fae3a8" stroke="#cfa556" stroke-width="1.8"/>';
 export const underline =
   '<svg viewBox="0 0 180 13" preserveAspectRatio="none" aria-hidden="true" class="underline"><path d="M3 10Q79-2 176 7M13 11Q122 3 171 10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
-const svg = (cls, w, h, inner) =>
+export const svg = (cls, w, h, inner) =>
   `<svg class="${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
 export const sparkle = svg(
   "sparkle",
@@ -73,7 +73,7 @@ export const sun = (x, y, s) =>
     s,
     `<g stroke="#e2b35d" stroke-width="2.5"><path d="M-15 2Q-18-14-2-15Q15-17 16-1Q17 14 1 15Q-14 16-15 2Z" fill="#f8db88"/>${Array.from({ length: 10 }, (_, i) => `<path d="M0-22v-${(i % 3) + 4}" transform="rotate(${36 * i + 14})"/>`).join("")}</g>`,
   );
-function butterfly(x, y, s, deg) {
+export function butterfly(x, y, s, deg) {
   return g(
     x,
     y,

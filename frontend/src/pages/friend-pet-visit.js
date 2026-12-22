@@ -1,3 +1,6 @@
+import { room } from "../tour/scene.js";
+import { sprite, bowl } from "../tour/art.js";
+import { supportedPet } from "../components/pet-photo.js";
 
 import { createPetCloudService } from "../services/pet-cloud-service.js";
 import { escapeHTML } from "../utils/html.js";
@@ -43,7 +46,7 @@ export function createFriendPetVisit(account) {
     const friend = selectedFriend();
 
     const petCards = friend
-      ? friend.pets.map((pet) => {
+      ? friend.pets.map((pet, index) => {
           const pending = attempts.has(pet.id);
           const affordable =
             data.foodBalance >= data.feedCost;
@@ -55,10 +58,11 @@ export function createFriendPetVisit(account) {
 
           return `
             <article class="friend-pet-card">
-              <div class="friend-pet-avatar">
-                ${pet.typeCode === "cat" ? "🐱" : "🐶"}
+              <div class="visit-room">
+                ${room(index)}
+                ${bowl}
+                ${supportedPet(pet) ? sprite(pet.typeCode, "idle", "guest-pet", pet.stage) : ""}
               </div>
-
               <div class="friend-pet-information">
                 <h3>${e(pet.name)}</h3>
                 <p>
@@ -298,6 +302,10 @@ export function createFriendPetVisit(account) {
   dialog.addEventListener("click", onClick);
 
   return {
+    async portraits() {
+      const value = await service.listFriendPets();
+      return new Map(value.friends.map((f) => [f.userId, f.pets[0]]));
+    },
     open(userId) {
       if (disposed) return;
       friendId = userId;

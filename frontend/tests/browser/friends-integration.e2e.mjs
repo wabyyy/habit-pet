@@ -148,6 +148,12 @@ try {
   await section(b, "我的好友").getByText("小葉", { exact: true }).waitFor();
   await refresh(a);
   await section(a, "我的好友").getByText("小芽", { exact: true }).waitFor();
+  await a.locator('[data-friend-action="visit"]').click();
+  await a.locator(".visit-room").first().waitFor();
+  assert.equal(await a.locator(".visit-room").count(), 2);
+  assert.equal(await a.locator(".friend-pet-feed").last().isDisabled(), true);
+  await a.screenshot({ path: artifacts + "/visit.png" });
+  await a.locator(".friend-pet-close").click();
   cloud.profiles.get(fixtureUsers[1].id).nickname =
     "小芽 <img src=x onerror=alert(1)>";
   await a.reload();

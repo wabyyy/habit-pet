@@ -11,7 +11,7 @@ const pages = [
   ["friends", "friends", "好友", "好友"],
 ];
 
-export function daybar(view, account, help) {
+export function daybar(view, account, help, external = false, tools = "") {
   const links = pages
     .map(([id, pic, text, label]) => {
       const active =
@@ -22,13 +22,15 @@ export function daybar(view, account, help) {
       const title = art(pic) + text + (active ? underline : "");
       return id === "pet"
         ? `<a ${attrs} data-companion href="./pet-preview.html">${title}</a>`
-        : `<button ${attrs} data-view="${id}">${title}</button>`;
+        : external
+          ? `<a ${attrs} href="./index.html?view=${id}">${title}</a>`
+          : `<button ${attrs} data-view="${id}">${title}</button>`;
     })
     .join("");
   return `<header class="daybar">
-    <a href="#today" class="brand" data-view="today"><img src="assets/brand-mark.svg" alt="">慢慢日常</a>
+    <a href="${external ? "./index.html" : "#today"}" class="brand" data-view="today"><img src="assets/brand-mark.svg" alt="">慢慢日常</a>
     <nav class="mobile-tabs" aria-label="主要導覽">${links}</nav>
-    <div class="account-controls">
+    <div class="account-controls">${tools}
       ${help ? '<button class="tour-help" data-action="learn" title="新手教學" aria-label="新手教學">?</button>' : ""}
       ${
         account

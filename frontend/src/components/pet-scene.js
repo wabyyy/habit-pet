@@ -32,6 +32,10 @@ export function mountPetScene(root, { species, stage, mood, name }) {
     const room = scene.getBoundingClientRect(),
       a = actor.getBoundingClientRect(),
       bowl = root.querySelector(".pet-bowl").getBoundingClientRect();
+    // Anchor strokes above the petted pose, independent of the idle pose.
+    const handClearance =
+      (profile.floor - profile.frames[stage].petted[3]) / profile.canvas;
+    actor.style.setProperty("--head", handClearance * 100 + "%");
     const width = (profile.frames[stage].eating[2] / profile.canvas) * a.width,
       left = a.left + (a.width - width) / 2,
       mouth = a.left + a.width * profile.motion.mouths[stage].x;
