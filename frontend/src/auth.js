@@ -214,6 +214,7 @@ window.addEventListener("hashchange", () => {
   if (!["#register", "#terms", "#privacy"].includes(location.hash))
     registerDraft = null;
   void renderPage();
+  if (["#terms", "#privacy"].includes(location.hash)) window.scrollTo(0, 0);
 });
 
 window.addEventListener("pageshow", (event) => {

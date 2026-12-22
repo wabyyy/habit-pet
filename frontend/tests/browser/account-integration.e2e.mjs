@@ -40,12 +40,28 @@ try {
     path: `${artifacts}/login-desktop.png`,
     fullPage: true,
   });
+  await page.locator("[data-motion-toggle]").click();
+  assert.equal(
+    await page
+      .locator(".meadow-flight")
+      .evaluate((el) => getComputedStyle(el).animationPlayState),
+    "paused",
+  );
+  await page.locator("[data-motion-toggle]").click();
   await page.getByRole("link", { name: "建立新帳號" }).click();
   await page.locator("[name=email]").fill("new@example.test");
   await page.locator("[name=password]").fill("fixture-password");
   await page.locator("[name=confirmPassword]").fill("fixture-password");
   await page.locator("[name=agree]").check();
   await page.getByRole("link", { name: "使用條款", exact: true }).click();
+  await page.getByRole("heading", { name: "使用條款", exact: true }).waitFor();
+  assert.equal(await page.locator(".legal-paper section").count(), 7);
+  await page.getByRole("link", { name: "隱私權政策" }).click();
+  await page
+    .getByRole("heading", { name: "隱私權政策", exact: true })
+    .waitFor();
+  assert.equal(await page.locator(".legal-paper section").count(), 7);
+  assert.equal(await page.evaluate(() => scrollY), 0);
   await page.getByRole("link", { name: "返回註冊頁面" }).click();
   assert.equal(
     await page.locator("[name=email]").inputValue(),

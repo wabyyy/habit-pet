@@ -5,7 +5,7 @@ import {
   statusView,
 } from "./pet-views.js";
 import { mountPetScene } from "../components/pet-scene.js";
-import { PETS, STAGES, MOODS } from "../domain/pets.js";
+import { PETS, STAGES, MOODS, stageUnlocked } from "../domain/pets.js";
 import { createPetFeedingHistory } from "./pet-feeding-history.js";
 
 // Only presentation preferences live locally. Old demo data is never read,
@@ -43,7 +43,9 @@ export function initPetSelection(app, { service } = {}) {
     refreshAgain = false,
     adoptAttempt = null;
   const feedAttempts = new Map();
-  const feedingHistory = createPetFeedingHistory({ expectedUserId: service.accountId });
+  const feedingHistory = createPetFeedingHistory({
+    expectedUserId: service.accountId,
+  });
   const currentPet = () => overview?.pets.find((p) => p.id === petId);
   const availablePets = () =>
     PETS.filter((p) => overview?.petTypes.some((t) => t.code === p.id));
@@ -91,7 +93,7 @@ export function initPetSelection(app, { service } = {}) {
     for (const control of app.querySelectorAll(
       "[data-mood], [data-stage], #current-stage, #pet-choice, #new-adoption, #refresh-pet, #pet-touch",
     ))
-      control.disabled = blocked;
+      control.disabled = blocked || control.hasAttribute("data-locked");
     const button = app.querySelector("#feed-pet"),
       pet = currentPet();
     if (button && pet) {
@@ -115,7 +117,8 @@ export function initPetSelection(app, { service } = {}) {
     const pet = currentPet();
     if (!pet) return renderSelection();
     beforeRender("home");
-    if (previewStage === pet.stage) previewStage = null;
+    if (previewStage === pet.stage || !stageUnlocked(previewStage, pet.stage))
+      previewStage = null;
     const displayStage = previewStage || pet.stage;
     app.innerHTML = homeView({
       adoptedPet: {
@@ -352,7 +355,7 @@ export function initPetSelection(app, { service } = {}) {
     }
     if (
       button.dataset.stage &&
-      STAGES.some((s) => s.id === button.dataset.stage)
+      stageUnlocked(button.dataset.stage, pet.stage)
     ) {
       previewStage =
         button.dataset.stage === pet.stage ? null : button.dataset.stage;
