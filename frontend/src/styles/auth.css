@@ -1,4 +1,3 @@
-
 /* B 前端：登入與註冊共用樣式 */
 
 .auth-page {
@@ -155,8 +154,6 @@
   }
 }
 
-
-
 /* 註冊頁面：條款同意區塊 */
 
 .auth-consent {
@@ -182,8 +179,6 @@
   font-weight: 600;
   text-decoration: underline;
 }
-
-
 
 /* 信箱驗證提示頁面 */
 
@@ -214,8 +209,6 @@
   font-size: 12px;
 }
 
-
-
 /* 個人資料頁面 */
 
 .auth-form .auth-select {
@@ -240,34 +233,114 @@
   cursor: default;
 }
 
-
-
 /* 使用條款與隱私權政策 */
 
-.auth-legal-card {
-  max-width: 680px;
+.legal-paper {
+  width: min(780px, 92%);
+  margin: 0 auto 60px;
 }
-
-.auth-legal-content {
-  max-height: 420px;
-  overflow-y: auto;
-  padding: 12px 8px;
-}
-
-.auth-legal-content h3 {
-  margin: 22px 0 8px;
-  color: #465e38;
-  font-size: 16px;
-}
-
-.auth-legal-content p {
-  margin: 0;
-  color: #697b5e;
+.legal-paper :is(nav, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
   font-size: 14px;
-  line-height: 1.9;
 }
-
-
+.legal-paper a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: #546944;
+  text-underline-offset: 5px;
+}
+.legal-paper nav {
+  padding: 14px 0;
+}
+.legal-paper nav > a:first-child {
+  font: bold 24px var(--hand);
+  text-decoration: none;
+  letter-spacing: 0.08em;
+}
+.legal-paper article {
+  padding: clamp(22px, 5vw, 56px);
+  background: #fffef8;
+  border: 1px solid #e2d8bf;
+  border-radius: 18px;
+  box-shadow:
+    0 5px #f6f1de,
+    0 6px #cfbf9f,
+    0 10px #a3b088;
+}
+.legal-paper header span {
+  font-size: 14px;
+  color: #6c7457;
+  letter-spacing: 0.065em;
+}
+.legal-paper h1 {
+  font-size: clamp(26px, 4vw, 34px);
+  margin: 12px 0;
+  letter-spacing: 0.07em;
+}
+.legal-paper section {
+  padding: 23px 0;
+  border-top: 1px dashed #d8d9c9;
+}
+.legal-paper h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  line-height: 1.6;
+  margin: 0 0 9px;
+}
+.legal-paper h2 span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #5a6e45;
+  background: #edf1dc;
+  border-radius: 50%;
+  width: 31px;
+  height: 31px;
+  font: bold 18px var(--hand);
+}
+.legal-paper p {
+  line-height: 1.95;
+  color: #525c49;
+  font-size: 16px;
+  margin: 0;
+}
+.legal-paper p + p {
+  margin-top: 10px;
+}
+.legal-paper header p {
+  padding-bottom: 26px;
+}
+.legal-paper footer {
+  padding-top: 16px;
+  border-top: 1px dashed #d8d9c9;
+}
+.legal-paper footer .art-icon {
+  width: 18px;
+  height: 18px;
+  transform: rotate(180deg);
+}
+.legal-paper footer a {
+  gap: 2px;
+}
+@media (max-width: 400px) {
+  .legal-paper :is(nav, footer) {
+    gap: 8px;
+  }
+  .legal-paper h2 {
+    font-size: 17px;
+  }
+  .legal-paper article {
+    padding: 22px 17px;
+  }
+}
 
 /* 登出按鈕 */
 

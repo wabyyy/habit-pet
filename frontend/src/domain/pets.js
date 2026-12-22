@@ -20,3 +20,9 @@ export const MOODS = [
   { id: "normal", name: "平常" },
   { id: "sleepy", name: "想睡覺" },
 ];
+
+// Only the current pet's server-confirmed stage determines which appearances are available.
+export function stageUnlocked(stage, current) {
+  const index = STAGES.findIndex((s) => s.id === stage);
+  return index >= 0 && index <= STAGES.findIndex((s) => s.id === current);
+}

@@ -93,6 +93,7 @@ try {
       quantity: 60,
       occurredAt: `${date}T02:00:00Z`,
     });
+    if (day === 9) continue; // Complete yesterday through the real form below.
     await service.recordActivity({
       habitId: water.id,
       quantity: 1,
@@ -133,6 +134,15 @@ try {
       "Completion fixture did not settle: " + (await popup.textContent()),
     );
   }
+  await record(water.id, null, "2026-12-09T11:00");
+  assert.equal(
+    await popup.count(),
+    0,
+    "backfilling the last habit of yesterday should not celebrate today",
+  );
+  await p.getByRole("button", { name: "今天", exact: true }).click();
+  await idle();
+  // The backfill must still be part of the 6 → 7 streak below.
   await record(book.id, 25, "2026-12-10T09:00");
   assert.equal(await popup.count(), 0, "partial quantity is not all complete");
   await record(book.id, 35, "2026-12-10T09:35");

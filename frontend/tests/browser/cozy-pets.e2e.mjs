@@ -92,6 +92,10 @@ try {
     adoptionCalls[1].args.p_request_id,
   );
   assert.equal(a.pets[0].experience, 0);
+  assert.equal(
+    await page.locator("[data-stage][data-locked]:disabled").count(),
+    2,
+  );
   assert.equal(await page.locator("#add-demo-exp").count(), 0);
   assert.equal(await page.locator("#refill-demo-food").count(), 0);
   assert.equal(
@@ -182,6 +186,8 @@ try {
   await page.clock.runFor(3600);
   assert.equal(a.foodBalance, 40);
   assert.equal(a.pets[0].experience, 205);
+  assert.equal(await page.locator('[data-stage="young"]').isEnabled(), true);
+  assert.equal(await page.locator('[data-stage="adult"]').isDisabled(), true);
   assert.equal(a.feedings.size, 1, "rapid clicks cannot send another charge");
   assert.equal(
     await page.locator(".pet-touch").getAttribute("data-growth"),
@@ -320,7 +326,24 @@ try {
     "pet-nuzzle",
   );
   await page.clock.runFor(1850);
-  for (const stage of ["baby", "young", "adult"]) {
+  const locked = page.locator("[data-stage][data-locked]:disabled");
+  assert.equal(await locked.count(), 2, "petting cannot unlock stages");
+  assert.equal(
+    await locked
+      .first()
+      .locator(".cat-sprite")
+      .evaluate((el) => getComputedStyle(el).filter),
+    "brightness(0)",
+  );
+  await page
+    .locator(".growth-stages")
+    .screenshot({ path: out + "/silhouettes.png" });
+  // A server refresh unlocks only stages already earned by this pet.
+  a.pets[1].experience = 4 * backend.rules.experiencePerLevel;
+  await page.locator("#refresh-pet").click();
+  await page.waitForSelector('[data-stage="adult"][aria-pressed="true"]');
+  assert.equal(await locked.count(), 0);
+  for (const stage of ["adult", "young", "baby"]) {
     await page.locator(`[data-stage="${stage}"]`).click();
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -344,9 +367,13 @@ try {
   assert.equal(
     await page.locator("#feed-pet").isDisabled(),
     true,
-    "previewing an older/newer appearance cannot change earned growth",
+    "previewing a past appearance cannot change earned growth",
   );
   await page.locator("#current-stage").click();
+  a.pets[1].experience = 0;
+  await page.locator("#refresh-pet").click();
+  await page.waitForSelector('[data-stage="baby"][aria-pressed="true"]');
+  assert.equal(await locked.count(), 2);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
     path: `${out}/cat-mobile.png`,

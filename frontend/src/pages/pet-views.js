@@ -1,3 +1,4 @@
+import { stageUnlocked } from "../domain/pets.js";
 import { room } from "../tour/scene.js";
 import { pencil, portrait, bowl } from "../tour/art.js";
 import { daybar } from "../components/daybar.js";
@@ -53,6 +54,18 @@ export function homeView({
     young: `Lv. ${rules.youngLevel}–${rules.adultLevel - 1}`,
     adult: `Lv. ${rules.adultLevel} 起`,
   };
+  const thresholds = { young: rules.youngLevel, adult: rules.adultLevel };
+  const next = stages.find((s) => !stageUnlocked(s.id, actualStage));
+  const stageCards = stages
+    .map(({ id, name }) => {
+      const unlocked = stageUnlocked(id, actualStage);
+      const caption = unlocked ? stageLevels[id] : `Lv. ${thresholds[id]} 解鎖`;
+      return `<button type="button" class="stage-option" data-stage="${id}" ${unlocked ? `aria-pressed="${displayStage === id}"` : "data-locked disabled"} aria-label="${unlocked ? "預覽" + name + "外觀" : name + "，" + caption}">
+      ${petSprite(pet.id, id, "normal")}
+      <strong>${name}</strong><small>${unlocked ? "" : icon("lock")}${caption}</small>
+    </button>`;
+    })
+    .join("");
   const progress = Math.min(100, (exp / expMax) * 100);
   return `${petHeader()}<main class="pet-page" id="pet-main" aria-labelledby="pet-page-title"><div class="pet-page-heading"><h1 id="pet-page-title">我的小夥伴</h1><div class="pet-cloud-controls"><button type="button" class="text-link" id="new-adoption">${icon("plus")}領養</button>${petOptions.length > 1 ? `<label for="pet-choice">我的小夥伴<select id="pet-choice">${petOptions.map((p) => `<option value="${e(p.id)}" ${p.id === adoptedPet.id ? "selected" : ""}>${e(p.name)}</option>`).join("")}</select></label>` : ""}<button type="button" class="text-link" id="refresh-pet">${icon("refresh")}重新讀取</button></div></div>
     <div class="pet-layout"><section class="pet-living-room" aria-label="小夥伴的日常"><div class="pet-scene">${room()}<span class="pet-shadow"></span><button class="pet-touch" id="pet-touch" type="button" aria-label="摸摸${name}" data-growth="${displayStage}"><span class="pet-motion-body"><span class="pet-pose">${petSprite(pet.id, displayStage, adoptedPet.mood, "breathing")}</span></span><span class="pet-hand" aria-hidden="true">${icon("hand")}</span><span class="pet-hearts" aria-hidden="true">${icon("heart")}${icon("heart")}${icon("heart")}</span><span class="pet-doze" aria-hidden="true">z<span>z</span></span></button>
@@ -62,7 +75,7 @@ export function homeView({
       <section class="growth-progress"><div class="exp-label"><span>成長進度</span><strong>${exp}<small> / ${expMax} EXP</small></strong></div><div class="exp-track" role="progressbar" aria-label="寵物經驗值" aria-valuemin="0" aria-valuemax="${expMax}" aria-valuenow="${exp}"><span style="width:${progress}%"></span></div><p class="next-level">再累積 ${expMax - exp} EXP，就能升到 Lv. ${level + 1}</p></section>
       <section class="feeding-card">${foodBag()}<div class="food-balance"><span>小夥伴的飯飯</span><strong data-food-balance>${foodBalance}<small> 份飼料</small></strong></div><p>每次餵食使用 ${rules.feedCost} 份飼料，增加 ${rules.feedExperience} EXP。${isPreview ? "請先返回目前外觀再餵食。" : foodBalance < rules.feedCost ? `完成排程中的習慣，每個習慣日首次達標可獲得 ${rules.rewardFood} 份飼料。` : "做完今天的小約定，也陪牠吃一頓飯。"}</p></section>
       </aside></div>
-    <p class="pet-message" role="status">${e(notice)}</p><div class="room-extras"><div><section class="growth-stages"><div class="section-title"><h3>成長的模樣</h3><span class="tiny-label">外觀預覽</span></div><div class="stage-list">${stages.map((s) => `<button type="button" class="stage-option" data-stage="${s.id}" aria-pressed="${displayStage === s.id}" aria-label="預覽${s.name}外觀">${petSprite(pet.id, s.id, "normal")}<strong>${s.name}</strong><small>${stageLevels[s.id]}</small></button>`).join("")}</div>${isPreview ? '<button type="button" class="back-to-current text-link" id="current-stage">返回目前外觀</button>' : '<p class="stage-footnote">一樣是牠，慢慢長出不同的模樣。</p>'}</section>
+    <p class="pet-message" role="status">${e(notice)}</p><div class="room-extras"><div><section class="growth-stages"><div class="section-title"><h3>成長的模樣</h3><span class="tiny-label">已解鎖 ${stages.filter((s) => stageUnlocked(s.id, actualStage)).length} / ${stages.length}</span></div><div class="stage-list">${stageCards}</div>${isPreview ? '<button type="button" class="back-to-current text-link" id="current-stage">返回目前外觀</button>' : `<p class="stage-footnote">${next ? `再升 ${thresholds[next.id] - level} 級，${name}就會進入${next.name}。` : "三個階段都解鎖了，點一下就能回顧牠小時候的模樣。"}</p>`}</section>
       <p class="pet-total-exp">累積 ${adoptedPet.totalExp} EXP；目前為${stages.find((s) => s.id === actualStage).name}。</p></div><section class="mood-panel" aria-label="表情選擇"><div class="mood-heading">今天的表情<span>${moodLabel}</span></div><div class="mood-options">${moods.map((m) => `<button type="button" data-mood="${m.id}" aria-pressed="${m.id === adoptedPet.mood}">${icon({ happy: "heart", normal: "leaf", sleepy: "moon" }[m.id])}<span>${m.name}</span></button>`).join("")}</div><p>選一個牠今天的樣子，互動後會回到這個表情。</p></section></div></main>`;
 }
 export function statusView(message, { retry = true } = {}) {

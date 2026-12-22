@@ -10,6 +10,10 @@
 
 今日最後一項習慣達標後會顯示手繪圓球成就動畫，依真實紀錄顯示連續天數與完成度；可從「查看今天的成就」重播。詳見 [每日全數達標動畫](../docs/a/DAILY_COMPLETION.md)。
 
+登入頁使用「歡迎回家」門口場景，貓狗沿用小夥伴頁面的幼年素材，會眨眼、擺尾與輕輕抬爪。登入成功後先播放約一秒的歡迎動畫，再進入首頁。按「暫停動畫」或裝置開啟減少動態效果時，直接進入首頁。登入失敗維持原本的錯誤提示，可以重新嘗試。
+
+`npm run test:welcome` 會以打包後的網頁檢查素材載入、手機與電腦排版、暫停動畫、減少動態效果、登入成功與失敗，以及動畫期間防止重複送出。測試使用模擬帳號與攔截的 HTTP 回應，不會操作正式帳號。
+
 ## 目前狀態
 
 - 今日清單、新增／編輯、早中晚、內建圖示、兩種目標與重複日已完成。
@@ -65,7 +69,8 @@ const [{ incoming, outgoing }, accepted, names] = await Promise.all([
   }),
 ]);
 const byId = new Map(names.map(({ userId, nickname }) => [userId, nickname]));
-const displayName = ({ counterpartId }) => byId.get(counterpartId) ?? counterpartId;
+const displayName = ({ counterpartId }) =>
+  byId.get(counterpartId) ?? counterpartId;
 // incoming、outgoing、accepted 均可使用 displayName(row)。
 ```
 
@@ -79,7 +84,10 @@ const displayName = ({ counterpartId }) => byId.get(counterpartId) ?? counterpar
 import { getFriendVisitService } from "./services/friend-visit-service.js";
 
 const controller = new AbortController();
-const service = getFriendVisitService({ expectedUserId: signedInUser.id, signal: controller.signal });
+const service = getFriendVisitService({
+  expectedUserId: signedInUser.id,
+  signal: controller.signal,
+});
 const history = await service.listPetFeedingHistory(ownPet.id);
 const labels = history.map(({ feederNickname }) => feederNickname ?? "好友");
 ```
