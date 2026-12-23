@@ -93,19 +93,32 @@ function daisy(x, y, s) {
   return `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff9e8">${[0, 72, 144, 216, 288].map((a) => `<ellipse rx="8" ry="11" cy="-10" transform="rotate(${a})"/>`).join("")}<circle r="6.9" fill="#efb859"/></g>`;
 }
 function leaves(x, y, angle, size, color, side = 1) {
+  const outline = "M1 1Q-19-82-104-32Q-67-39-44-13Q-19 15 1 1Z";
+  const clip = `porch-leaf-${x}-${y}`;
   return `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${size * side} ${size})">
-  <path d="M1 1Q-19-82-104-32Q-67-39-44-13Q-19 15 1 1Z" fill="${color}" stroke="#979657" stroke-width="2.7"/>
-  <path d="M7 15Q-16-44-83-34M-48-30L-63-21M-27-20L-36-35" stroke="#909353" stroke-width="2.3"/></g>`;
+  <defs><clipPath id="${clip}"><path d="${outline}"/></clipPath></defs>
+  <path d="${outline}" fill="${color}" stroke="#979657" stroke-width="2.7"/>
+  <path d="M-4-3Q-28-46-92-33M-52-35L-59-43M-22-24L-32-16" clip-path="url(#${clip})" stroke="#909353" stroke-width="2.3"/></g>`;
 }
 function plant() {
   return `<ellipse cx="803" cy="792" rx="84" ry="10" fill="#a37746" opacity=".2"/>
  <path fill="url(#porch-pot)" stroke="#bf9769" stroke-width="3" d="M734 661Q789 640 860 659L851 774Q847 803 745 783Z"/>
  <ellipse fill="#ae7c55" cx="797" cy="660" rx="61" ry="10" stroke="#e9bb87" stroke-width="5"/>
- <path d="M797 660Q813 581 793 525M787 659Q775 579 756 557M792 655Q761 599 749 598M806 658Q803 595 823 561M808 654Q819 609 842 593" stroke="#8c8f54" stroke-width="5"/>
+ <path d="M797 660Q811 592 794 530M791 659Q781 600 760 560M792 658Q764 625 755 600M797 660Q805 600 821 565M803 657Q817 619 835 598M794 659Q789 638 783 621" stroke="#8c8f54" stroke-width="5"/>
  ${leaves(794, 530, 17, 0.9, "#b4bd73") + leaves(821, 565, -14, 0.79, "#bac370", -1) + leaves(760, 560, -29, 0.94, "#c0c876") + leaves(755, 600, -29, 0.8, "#a9b45f") + leaves(835, 598, 38, 0.73, "#aeb966", -1) + leaves(783, 621, 15, 0.66, "#c9c97c")}
- <path d="M779 809Q818 795 885 810L878 852Q837 862 787 853Z" fill="#efcc9f" stroke="#c49b74" stroke-width="3"/>
- <path fill="#aeb673" d="M821 808Q748 810 763 756Q796 761 805 783Q794 734 842 747L838 782Q854 756 886 786Q871 813 821 808Z"/>
+ <ellipse cx="833" cy="858" rx="61" ry="8" fill="#a37746" opacity=".16"/>
+ <path d="M781 805Q831 796 885 805L877 850Q835 862 790 850Z" fill="#efcc9f" stroke="#c49b74" stroke-width="3"/>
+ <ellipse cx="833" cy="806" rx="51" ry="8" fill="#b08b62" stroke="#d4ac7d" stroke-width="3"/>
+ <path d="M830 815Q822 784 821 750M829 814Q801 803 788 774M833 815Q849 802 856 780" stroke="#909b5f" stroke-width="3.5"/>
+ <g fill="#b2bf7b" stroke="#939f65" stroke-width="2">
+  <path d="M819 796Q798 798 793 781Q809 777 819 796Z"/>
+  <path d="M824 784Q839 780 842 764Q823 765 824 784Z"/>
+  <path d="M806 799Q784 802 780 787Q798 784 806 799Z"/>
+  <path d="M839 801Q857 806 869 792Q851 785 839 801Z"/>
+ </g>
  ${daisy(821, 747, 1.14) + daisy(788, 774, 0.86) + daisy(856, 780, 1)}
+ <path d="M784 809Q833 822 882 809L877 850Q835 862 790 850Z" fill="#efcc9f" stroke="#c49b74" stroke-width="3"/>
+ <path d="M796 824L799 841M803 846Q832 852 863 846" stroke="#f9e5bf" stroke-width="2" opacity=".6"/>
  `;
 }
 function rug() {
