@@ -185,6 +185,8 @@ erDiagram
 
 ## 概念 ERD（給老師看的版本）
 
+報告用的最新版（2026-12-24，可用 draw.io 編輯）：[圖檔](report/HabitPet_ERD.png)、[draw.io 原始檔](report/HabitPet_ERD.drawio)、[期末簡報](report/期末專題報告_慢慢日常HabitPet.pptx)。下圖是較早的中文版。
+
 ![Habit Pet 概念 ERD](erd/erd-concept.png)
 
 圖檔：[PNG](erd/erd-concept.png)、[SVG](erd/erd-concept.svg)。要改圖就改 `erd/layout.py` 的座標，再執行 `python3 chen.py layout.py erd-concept.svg`，用瀏覽器開 SVG 截圖或用 Edge headless 轉 PNG。
