@@ -248,8 +248,37 @@
   text-align: left;
 }
 .pet-care .pet-feeding-history {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.pet-care .pet-history-head {
+  flex-wrap: wrap;
+}
+.pet-care .pet-history-head > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.pet-care .pet-history-head button {
+  max-width: 100%;
+  white-space: normal;
+}
+.pet-care :is(.pet-history-head p, .pet-history-note, .pet-history-error),
+.pet-care .feeding-card p {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pet-care .pet-history-list {
   max-height: 255px;
   overflow: auto;
+}
+.pet-care .pet-history-row {
+  flex-wrap: wrap;
+}
+.pet-care .pet-history-person {
+  min-width: 0;
+}
+.pet-care .pet-history-row time {
+  white-space: normal;
 }
 .pet-page .room-extras {
   display: grid;
