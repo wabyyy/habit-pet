@@ -14,6 +14,7 @@
     "test:browser": "node tests/browser/checkins.e2e.mjs",
     "test:integration": "node tests/browser/account-integration.e2e.mjs",
     "test:welcome": "node tests/browser/welcome-login.e2e.mjs",
+    "test:reward-art": "node tests/browser/reward-art.e2e.mjs",
     "test:cloud": "node tests/browser/cloud-workspace.e2e.mjs",
     "test:pets": "node tests/browser/cozy-pets.e2e.mjs",
     "test:stats-journals": "node tests/browser/stats-journals.e2e.mjs",

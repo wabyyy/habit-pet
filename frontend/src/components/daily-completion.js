@@ -188,6 +188,7 @@ export function createDailyCompletion({
   reduced.addEventListener("change", syncControls);
   return {
     async show({
+      pet,
       date,
       total,
       completed,
@@ -206,6 +207,7 @@ export function createDailyCompletion({
           return false;
         if (!manual && !receipt.claim(date)) return false;
         model = {
+          pet,
           date,
           total,
           completed,

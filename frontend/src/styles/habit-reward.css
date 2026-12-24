@@ -1,170 +1,147 @@
+@font-face {
+  font-family: RewardNumbers;
+  src: url("../assets/fonts/PatrickHand-Regular.ttf") format("truetype");
+  font-display: swap;
+}
 .habit-reward-dialog {
-  width: min(420px, calc(100vw - 32px));
-  max-height: min(90vh, 720px);
-  overflow-y: auto;
+  width: min(100%, 446px);
+  max-width: 100%;
+  max-height: 94vh;
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
   border: none;
   border-radius: 26px;
-  padding: 0;
-  color: #4f6048;
-  background: #fffdf7;
-  box-shadow: 0 22px 70px rgba(49, 65, 42, 0.22);
-}
-
-.habit-reward-dialog::backdrop {
-  background: rgba(35, 48, 34, 0.48);
-  backdrop-filter: blur(4px);
-}
-
-.reward-content {
-  padding: 36px 30px 30px;
+  color: #394c34;
+  background: #fffdf5;
+  box-shadow: 0 12px 55px #30291021;
   text-align: center;
+  --reward-offset: 10px;
 }
-
-.reward-decorations {
-  color: #9bab88;
-  letter-spacing: 10px;
-  font-size: 20px;
-  margin-bottom: 8px;
+.habit-reward-dialog::backdrop {
+  background: #32372d64;
+  backdrop-filter: blur(2px);
 }
-
-.reward-icon {
-  font-size: 64px;
-  margin: 8px 0 12px;
-  animation: reward-pop 0.6s ease-out both;
-}
-
-.reward-eyebrow {
-  color: #9aac8b;
-  font-size: 11px;
-  letter-spacing: 2px;
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-
-.reward-title {
-  font-size: 29px;
-  font-weight: 800;
-  color: #586e50;
-  margin: 0 0 10px;
-}
-
-.reward-description {
-  color: #87917f;
-  font-size: 14px;
-  line-height: 1.8;
-  margin-bottom: 24px;
-}
-
-.reward-habit {
-  background: #f3f6ed;
-  border-radius: 16px;
-  padding: 16px;
-  margin-bottom: 18px;
-}
-
-.reward-habit span {
-  display: block;
-  font-size: 12px;
-  color: #8a9780;
-  margin-bottom: 7px;
-}
-
-.reward-habit strong {
-  display: block;
-  font-size: 19px;
-  color: #556b4d;
+.reward-content {
+  padding: 30px 36px 25px;
   overflow-wrap: anywhere;
 }
-
-.reward-prize {
-  background: #faf5e8;
-  border: 1px solid #f0e5c9;
-  border-radius: 18px;
-  padding: 22px 12px;
+.reward-art {
+  display: block;
+  width: 88%;
+  aspect-ratio: 2.12;
+  object-fit: contain;
+  margin: auto;
+  mix-blend-mode: multiply;
+  filter: brightness(1.035);
 }
-
-.reward-prize-label {
-  color: #9c875f;
-  font-size: 14px;
+#habit-reward-title {
+  margin: 13px 0 0;
+  outline: none;
+  font: 31px/1.45 var(--hand);
+  letter-spacing: 1px;
 }
-
+#habit-reward-title svg {
+  display: inline-block;
+  width: 26px;
+  vertical-align: middle;
+  margin: 0 10px 4px 0;
+}
 .reward-prize-amount {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 9px;
-  margin: 12px 0;
-  color: #768b5d;
+  font: 21px/1.6 var(--hand);
+  color: #706850;
+  margin: 3px 0 18px;
+  letter-spacing: 0.5px;
 }
-
 .reward-prize-amount strong {
-  font-size: 40px;
-  line-height: 1.2;
+  font:
+    28px RewardNumbers,
+    var(--hand);
+  color: #965124;
+  margin: 0 2px;
 }
-
-.reward-prize-amount span {
-  font-size: 17px;
-}
-
-.reward-prize p {
-  color: #a08f73;
-  font-size: 12px;
-  margin: 0;
-}
-
 .reward-actions {
-  display: grid;
-  gap: 10px;
-  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 8px;
+  padding-top: 4px;
 }
-
-.reward-confirm {
-  width: 100%;
+.reward-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+  min-height: 56px;
+  padding: 0 6px;
+  font: 20px var(--hand);
+  color: #485937;
+  background: none;
   border: none;
-  border-radius: 14px;
-  padding: 14px;
-  background: #8da27a;
-  color: white;
-  font-size: 15px;
-  font-weight: 700;
   cursor: pointer;
 }
-
-.reward-confirm:hover {
-  background: #778d65;
+.reward-actions button:hover {
+  color: #995420;
 }
-
+.reward-actions button:focus-visible {
+  outline: 2px solid #61764b;
+  outline-offset: 2px;
+}
 .reward-pet-link {
-  border: none;
-  background: transparent;
-  color: #829477;
-  cursor: pointer;
-  padding: 8px;
-  font-size: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-
-.reward-pet-link:hover {
-  text-decoration: underline;
+.reward-pet-link svg {
+  width: 21px;
+  flex: none;
+  transform: rotate(-14deg);
 }
-
-@keyframes reward-pop {
-  0% {
+.reward-confirm {
+  flex: 0 0 min(132px, 45%);
+}
+.reward-confirm svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 699px) {
+  .habit-reward-dialog {
+    width: 100%;
+    margin: auto auto 0;
+    border-radius: 32px 32px 0 0;
+    --reward-offset: 100%;
+  }
+  .reward-content {
+    padding: 28px 26px calc(32px + env(safe-area-inset-bottom));
+  }
+  .reward-art {
+    width: 94%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .habit-reward-dialog[open] {
+    animation: reward-enter 0.3s ease-out both;
+  }
+  .habit-reward-dialog[open] .reward-confirm path {
+    stroke-dasharray: 340;
+    animation: reward-circle 0.52s 0.16s ease-out both;
+  }
+}
+@keyframes reward-enter {
+  from {
     opacity: 0;
-    transform: scale(0.65) translateY(15px);
-  }
-
-  70% {
-    transform: scale(1.1);
-  }
-
-  100% {
-    opacity: 1;
-    transform: scale(1);
+    transform: translateY(var(--reward-offset));
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .reward-icon {
-    animation: none;
+@keyframes reward-circle {
+  from {
+    stroke-dashoffset: 340;
+  }
+  to {
+    stroke-dashoffset: 0;
   }
 }

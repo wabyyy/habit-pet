@@ -85,7 +85,7 @@ function companionSprite(profile, stage, mood, className) {
   const label = {
     idle: "安靜陪伴",
     walking: "準備靠近",
-    petted: profile.species === "dog" ? "開心抬起前腳" : "舒服地瞇眼蹭蹭",
+    petted: profile.species === "dog" ? "開心享受摸摸" : "舒服地瞇眼蹭蹭",
     eating: "低頭吃飯",
     napping: "安穩地睡覺",
   }[pose];

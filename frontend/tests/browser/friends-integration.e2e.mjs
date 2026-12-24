@@ -277,7 +277,7 @@ try {
   assert.equal(await a.locator(".daily-completion-dialog[open]").count(), 0);
   await a.waitForTimeout(650);
   await a.screenshot({ path: `${artifacts}/reward-mobile.png` });
-  await a.getByRole("button", { name: "開心收下！", exact: true }).click();
+  await a.getByRole("button", { name: "收下", exact: true }).click();
   await gift.waitFor({ state: "hidden" });
   await record(book.id, 5, "10:00");
   assert.equal(
@@ -295,7 +295,7 @@ try {
       0,
       "no stacked reward/completion modals",
     );
-    await a.getByRole("button", { name: "開心收下！", exact: true }).click();
+    await a.getByRole("button", { name: "收下", exact: true }).click();
     await gift.waitFor({ state: "hidden" });
   }
   await a.locator(".daily-completion-dialog[open]:not(.is-pending)").waitFor();

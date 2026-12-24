@@ -131,61 +131,22 @@ function rug() {
  <ellipse cx="472" cy="843" rx="274" ry="19" fill="#bc8e49" opacity=".26"/>`;
 }
 
-// Clip each moving part in the coordinates of the original baby pose.
-// A small overlap at the joints keeps the underlying fur continuous.
-function petLayer(id, part, outline, extra = "") {
-  const mask = `porch-${id}-${part}-mask`;
-  return `<clipPath id="${mask}"><path d="${outline}"/></clipPath>
-    <g class="porch-${part}"><use href="#porch-${id}-art" clip-path="url(#${mask})"/>${extra}</g>`;
-}
-
-function blink(x, y, angle = 0) {
-  return `<g transform="translate(${x} ${y}) rotate(${angle})">
-    <ellipse rx="11" ry="12" fill="url(#porch-fur)"/>
-    <path d="M-7 1Q0-6 7 1" stroke="#603d29" stroke-width="2.6"/>
-  </g>`;
-}
-
-function kitten() {
-  return `${petLayer("cat", "cat-tail", "M153 161L177 145H190V191H146Q156 181 153 161Z")}
-    <path fill="#f7ddc5" d="M43 135H144L153 156H36Z"/>
-    ${petLayer("cat", "body", "M40 144Q94 161 146 144Q167 166 151 190L143 197H23V151Z")}
-    <path d="M36 150Q38 144 44 139M143 140Q148 145 150 150" stroke="#956947" stroke-width="2.4"/>
-    ${petLayer(
-      "cat",
-      "cat-head",
-      "M0 0H190V142H145Q95 163 41 142H0Z",
-      `<g class="porch-smile">${blink(62.6, 88.8)}${blink(128, 89.6)}</g>`,
-    )}`;
-}
-
-function puppy() {
-  return `${petLayer("dog", "dog-tail", "M195 106L195 79H224V125H209Q204 113 195 106Z")}
-    <path d="M193 110L199 106M209 122L205 124" stroke="#8b5939" stroke-width="2.4"/>
-    <path fill="#f9e0c8" d="M75 106H108V151L100 155L86 153L75 143Z"/>
-    ${petLayer("dog", "body", "M0 0H224V78H187V103Q207 114 211 129H224V171H89L95 138L88 121Q78 113 68 117H0Z")}
-    <path d="M187 103Q207 111 211 133" stroke="#8b5939" stroke-width="2.1" fill="#f7dac1"/>
-    ${petLayer("dog", "wave", "M48 121L68 116Q87 107 101 133L97 155L89 159H48Z")}
-    <g class="porch-smile">${blink(80.8, 68.4, -15)}${blink(130.4, 52, -16)}</g>`;
-}
-
-function porchPet(species, pose, left, scale, layers) {
+// Both expressions share a baseline. Swap whole frames to avoid ghosting.
+function porchPet(species, left, width) {
   const profile = companionProfiles[species];
-  const [x, y, w, h] = profile.frames.baby[pose];
-  const [width, height] = profile.sheetSize;
-  return `<g transform="translate(${left} ${852 - h * scale}) scale(${scale})">
-    <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" overflow="visible">
-      <defs><image id="porch-${species}-art" x="${-x}" y="${-y}" width="${width}" height="${height}" href="${profile.sheet}"/></defs>
-      <g class="porch-${species}">${layers}</g>
-    </svg>
-  </g>`;
+  const [, , w, h] = profile.frames.baby.idle;
+  const scale = width / w;
+  const frame = (pose, cls) => {
+    const [x, y] = profile.frames.baby[pose];
+    return `<image id="porch-${species}-${pose === "idle" ? "art" : pose}" class="${cls}" x="${-x}" y="${-y}" width="${profile.sheetSize[0]}" height="${profile.sheetSize[1]}" href="${profile.sheet}"/>`;
+  };
+  return `<g transform="translate(${left} ${852 - h * scale}) scale(${scale})"><g class="porch-${species}"><g class="porch-breath"><svg width="${w}" height="${h}" overflow="hidden">${frame("idle", "porch-awake")}${frame("blink", "porch-smile")}</svg></g></g></g>`;
 }
-
 export function loginHero() {
   return `<div class="login-story" aria-hidden="true"><svg class="porch" viewBox="0 90 912 900" fill="none" stroke-linecap="round" stroke-linejoin="round">
   ${definitions}${garden()}${rug()}${door}${plant()}
-  ${porchPet("cat", "idle", 183, 1.36, kitten())}
-  ${porchPet("dog", "petted", 447, 1.45, puppy())}
+  ${porchPet("cat", 194, 225)}
+  ${porchPet("dog", 459, 298)}
   ${[316, 476, 637].map((x, i) => `<g transform="translate(${x} ${[545, 571, 543][i]})"><path class="porch-heart" style="--delay:${i * 90}ms" d="M0 14C-36-6-13-31 0-13C15-31 35-6 0 14Z" fill="#f7b69a" stroke="#c98364" stroke-width="2.5"/></g>`).join("")}
   </svg></div>`;
 }

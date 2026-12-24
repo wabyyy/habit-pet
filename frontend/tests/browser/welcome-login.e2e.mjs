@@ -82,7 +82,7 @@ try {
       await page.locator("[data-motion-toggle]").click();
       assert.equal(
         await page
-          .locator(".porch-wave")
+          .locator(".porch-dog .porch-breath")
           .evaluate((el) => getComputedStyle(el).animationPlayState),
         "paused",
       );
@@ -90,7 +90,7 @@ try {
     } else {
       assert.equal(
         await page
-          .locator(".porch-wave")
+          .locator(".porch-dog .porch-breath")
           .evaluate((el) => getComputedStyle(el).animationName),
         "none",
       );

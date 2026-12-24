@@ -265,7 +265,7 @@ export function mountPractice(
           ),
         );
       feed.textContent = "正在吃飯…";
-      if (pet.typeCode === "dog") pose("walking");
+      pose("walking");
       actor.classList.add("near");
       await wait(760);
       if (signal.aborted) return;
@@ -274,7 +274,7 @@ export function mountPractice(
       await wait(1400);
       if (signal.aborted) return;
       actor.classList.remove("eating");
-      pose("petted");
+      pose("walking");
       await wait(350);
       if (signal.aborted) return;
       actor.classList.remove("near");

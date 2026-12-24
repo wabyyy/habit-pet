@@ -68,7 +68,7 @@ export function mountPetScene(root, { species, stage, mood, name }) {
       if (motion.busy) return;
       feedback.textContent =
         species === "dog"
-          ? `${name}開心地抬起前腳，想和你打招呼。`
+          ? `${name}開心地瞇起眼睛，還想再摸一下。`
           : `${name}舒服地瞇起眼睛，輕輕蹭了蹭。`;
       return motion.play("petting");
     },

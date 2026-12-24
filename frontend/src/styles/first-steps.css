@@ -32,6 +32,8 @@ body,
 .hero svg {
   overflow: visible;
 }
+.welcome .sprite > svg,
+.hero .sprite > svg,
 .welcome .sprite,
 .hero .sprite {
   overflow: hidden;
