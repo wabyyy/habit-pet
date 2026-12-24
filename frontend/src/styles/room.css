@@ -123,8 +123,13 @@
   width: 13%;
   height: 13%;
   top: auto;
-  bottom: calc(100% - var(--head) + 6%);
+  bottom: calc(100% - var(--head) + 2%);
   left: 30%;
+}
+/* The puppy bows with its head below its raised tail. */
+.pet-scene[data-species="dog"] #pet-touch[data-growth="baby"] .pet-hand {
+  bottom: calc(100% - var(--head) - 19%);
+  left: 25%;
 }
 #pet-touch .pet-hand .icon {
   width: 100%;

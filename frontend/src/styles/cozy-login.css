@@ -342,28 +342,27 @@
 .home-wings {
   transform-box: fill-box;
 }
-.porch-cat-head {
-  transform-origin: 95px 144px;
-  animation: porch-look 6s ease-in-out infinite;
+.porch-breath {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: porch-breathe 4s ease-in-out infinite;
+}
+.porch-awake,
+.porch-smile {
+  animation: porch-blink 4s steps(1, end) infinite;
 }
 .porch-smile {
   opacity: 0;
-  animation: porch-blink 3.25s ease-in-out infinite;
+  animation-name: porch-smile;
 }
+.porch-dog .porch-breath,
+.porch-dog .porch-awake,
 .porch-dog .porch-smile {
-  animation-delay: 0.85s;
+  animation-delay: -1.2s;
 }
-.porch-cat-tail {
-  transform-origin: 151px 176px;
-  animation: porch-swishing 3.3s ease-in-out infinite;
-}
-.porch-dog-tail {
-  transform-origin: 203px 115px;
-  animation: porch-wag 0.76s ease-in-out infinite;
-}
-.porch-wave {
-  transform-origin: 96px 141px;
-  animation: porch-wave 4.8s ease-in-out infinite;
+.greeting .porch-awake {
+  animation: none;
+  opacity: 0;
 }
 .meadow-flight {
   transform-origin: center;
@@ -404,61 +403,27 @@
     transform: scaleX(0.33) rotate(9deg);
   }
 }
+@keyframes porch-breathe {
+  50% {
+    transform: scaleY(0.98);
+  }
+}
 @keyframes porch-blink {
   0%,
-  40%,
-  48%,
-  100% {
-    opacity: 0;
-  }
-  42%,
-  46% {
+  48% {
     opacity: 1;
   }
-}
-@keyframes porch-look {
-  0%,
-  28%,
-  76%,
-  100% {
-    transform: rotate(0);
-  }
-  42%,
-  60% {
-    transform: rotate(4deg);
+  44% {
+    opacity: 0;
   }
 }
-@keyframes porch-swishing {
+@keyframes porch-smile {
   0%,
-  100% {
-    transform: rotate(0);
+  48% {
+    opacity: 0;
   }
-  50% {
-    transform: rotate(-18deg);
-  }
-}
-@keyframes porch-wag {
-  0%,
-  100% {
-    transform: rotate(-14deg);
-  }
-  50% {
-    transform: rotate(14deg);
-  }
-}
-@keyframes porch-wave {
-  0%,
-  8%,
-  36%,
-  100% {
-    transform: rotate(0);
-  }
-  16%,
-  29% {
-    transform: rotate(12deg);
-  }
-  22% {
-    transform: rotate(2deg);
+  44% {
+    opacity: 1;
   }
 }
 .porch-heart {

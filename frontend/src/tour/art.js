@@ -5,7 +5,7 @@ export const pencil = `<svg width="0" height="0" aria-hidden="true" style="posit
 export function sprite(key, pose = "idle", cls = "", stage = "baby") {
   const p = companionProfiles[key];
   const [x, y, w, h] = p.frames[stage][pose];
-  return `<svg class="sprite ${cls}" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><image href="./assets/companions/${key}-poses.png" width="${p.sheetSize[0]}" height="${p.sheetSize[1]}"/></svg>`;
+  return `<svg class="sprite ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMax meet" width="${w}" height="${h}" aria-hidden="true"><svg width="${w}" height="${h}" overflow="hidden"><image href="${p.sheet}" x="${-x}" y="${-y}" width="${p.sheetSize[0]}" height="${p.sheetSize[1]}"/></svg></svg>`;
 }
 export const g = (x, y, s, path, deg = 0) =>
   `<g transform="translate(${x} ${y}) scale(${s}) rotate(${deg})">${path}</g>`;

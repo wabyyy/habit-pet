@@ -1,8 +1,12 @@
+import { supportedPet } from "./pet-photo.js";
 import { completionSphere } from "./daily-completion-art.js";
 import { petSprite } from "./companion-art.js";
 import { escapeHTML as e } from "../utils/html.js";
 
 export function dailyCompletionView(model, { sound, paused, reduced }) {
+  const pet = supportedPet(model.pet)
+    ? model.pet
+    : { typeCode: "cat", stage: "baby" };
   const ready =
     Number.isSafeInteger(model.summary?.streak) &&
     !model.loading &&
@@ -28,7 +32,7 @@ export function dailyCompletionView(model, { sound, paused, reduced }) {
     <p id="daily-completion-description" class="completion-description">每一點努力，都有好好算數。<br/>今天的你，又往前走了一點。</p>
     <div class="completion-progress"><div class="progress-caption"><span>今天的完成度</span><span class="completion-count" aria-label="${model.completed} 個習慣，共 ${model.total} 個"><span class="count-slot" aria-hidden="true"><span class="count-digits"><b>${countBefore}</b><b>${model.completed}</b></span></span><span class="count-total" aria-hidden="true"> / ${model.total}</span></span></div><div class="meter-track" role="progressbar" aria-label="今天的習慣完成度" aria-valuemin="0" aria-valuemax="${model.total}" aria-valuenow="${model.completed}" style="--progress-before:${countBefore / model.total}"><span class="meter-fill"></span></div></div>
     ${model.error ? `<p class="completion-help" role="alert">${e(model.error)}</p>` : ""}
-    <div class="companion-cheer"><span class="cheer-pet" aria-hidden="true">${petSprite("cat", "baby", "happy")}</span><p>太好了，<br/><strong>今天也一起做到了。</strong></p><span class="cheer-heart" aria-hidden="true">♡</span></div>
+    <div class="companion-cheer"><span class="cheer-pet" aria-hidden="true">${petSprite(pet.typeCode, pet.stage, "happy")}</span><p>太好了，<br/><strong>今天也一起做到了。</strong></p><span class="cheer-heart" aria-hidden="true">♡</span></div>
     <button type="button" class="main-button receive-button" data-completion="close">收下今天的成就 <span aria-hidden="true">✓</span></button>
     <div class="completion-actions">${model.error ? '<button type="button" data-completion="retry">重讀連續天數</button>' : `<button type="button" data-completion="replay" ${model.loading ? "disabled" : ""}>再看一次</button>`}<span>·</span><button type="button" data-completion="sound" aria-pressed="${sound}">音效：${sound ? "開" : "關"}</button><span>·</span><button type="button" data-completion="motion" aria-pressed="${paused || reduced}" ${reduced ? "disabled" : ""}>${reduced ? "動態已減少" : paused ? "播放動態" : "暫停動態"}</button></div>
   </div>`;

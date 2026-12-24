@@ -465,7 +465,7 @@ export function mountHabitApp(
         const stay = await habitRewardDialog.show({
           habitName,
           amount: newRewardAmount,
-          date: saved.habitDate,
+          pet: state.companion?.pet,
         });
         if (!stay || disposed) return;
       }
@@ -484,6 +484,7 @@ export function mountHabitApp(
         if (after.allCompleted)
           void dailyCompletion.show({
             ...after,
+            pet: state.companion?.pet,
             beforeCompleted: before.completed,
           });
       }
@@ -728,7 +729,11 @@ export function mountHabitApp(
     if (action === "celebrate") {
       const status = completionStatus(state.habits, state.date);
       if (state.date === today() && status.allCompleted)
-        void dailyCompletion.show({ ...status, manual: true });
+        void dailyCompletion.show({
+          ...status,
+          pet: state.companion?.pet,
+          manual: true,
+        });
       return;
     }
     if (action === "select-stat") {
