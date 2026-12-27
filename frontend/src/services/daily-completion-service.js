@@ -39,18 +39,19 @@ export function createDailyCompletionService(
         const activities = [];
         for (let offset = 0; ;) {
           live();
+          // 每筆活動直接屬於一個習慣，依打卡時保存的歸屬日回查。
           let query = client
-            .from("habit_checkins")
+            .from("activity_logs")
             .select(
-              "habit_id,activity_id,habit_date,goal_type,activity_logs!inner(quantity,units!inner(code)),habits!inner(user_id,is_active)",
+              "id,habit_id,habit_date,goal_type,quantity,units!inner(code),habits!inner(user_id,is_active)",
               { count: "exact" },
             )
+            .eq("user_id", expectedUserId)
             .eq("habits.user_id", expectedUserId)
             .eq("habits.is_active", true)
             .gte("habit_date", windowStart)
             .lte("habit_date", windowEnd)
-            .order("activity_id")
-            .order("habit_id")
+            .order("id")
             .range(offset, offset + 499);
           if (signal) query = query.abortSignal(signal);
           const { data, error, count } = await query;
@@ -64,24 +65,22 @@ export function createDailyCompletionService(
             throw completionUnavailable();
           for (const row of data) {
             const owner = one(row.habits),
-              activity = one(row.activity_logs);
-            const unit = one(activity?.units),
+              unit = one(row.units),
               habitId = String(row.habit_id);
             if (
               owner?.user_id !== expectedUserId ||
               owner.is_active !== true ||
-              !/^\d+$/.test(String(row.activity_id)) ||
+              !/^\d+$/.test(String(row.id)) ||
               !ids.has(habitId) ||
-              !activity ||
               !unit?.code
             )
               throw completionUnavailable();
             activities.push({
-              id: String(row.activity_id),
+              id: String(row.id),
               habitId,
               habitDate: row.habit_date,
               goalType: row.goal_type ?? ids.get(habitId).goal.type,
-              quantity: Number(activity.quantity),
+              quantity: Number(row.quantity),
               unitId: unit.code,
             });
           }

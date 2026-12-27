@@ -14,11 +14,12 @@ const habit = {
 };
 const row = (date, id) => ({
   habit_id: "1",
-  activity_id: String(id),
+  id: String(id),
   habit_date: date,
   goal_type: "check",
   habits: { user_id: owner, is_active: true },
-  activity_logs: { quantity: 1, units: { code: "count" } },
+  quantity: 1,
+  units: { code: "count" },
 });
 function fixture({
   rows = Array.from({ length: 6 }, (_, i) =>
@@ -107,17 +108,43 @@ function fixture({
   });
   return { state, client, get, controller };
 }
-test("reads owned current active checkins, uses C today progress and returns actual 6→7", async () => {
+test("reads owned activity logs for active habits, uses C today progress and returns actual 6→7", async () => {
   const f = fixture(),
     result = await f.get();
   assert.equal(result.streak, 7);
   assert.equal(result.previousStreak, 6);
   const call = f.state.calls[0];
-  assert.equal(call.table, "habit_checkins");
+  assert.equal(call.table, "activity_logs");
+  assert.equal(
+    call.columns,
+    "id,habit_id,habit_date,goal_type,quantity,units!inner(code),habits!inner(user_id,is_active)",
+  );
+  assert.equal(call.filters.user_id, owner);
   assert.equal(call.filters["habits.user_id"], owner);
   assert.equal(call.filters["habits.is_active"], true);
-  assert.deepEqual(call.orders, ["activity_id", "habit_id"]);
+  assert.deepEqual(call.orders, ["id"]);
   assert.equal(call.options.count, "exact");
+});
+test("sums same-day activity rows only for the current unit and goal type", async () => {
+  const activity = (id, quantity, code = "min") => ({
+    ...row("2026-12-09", id),
+    quantity,
+    goal_type: "quantity",
+    units: { code },
+  });
+  const f = fixture({
+    rows: [
+      activity(1, 4),
+      activity(2, 6),
+      activity(3, 10, "page"),
+      { ...activity(4, 10), goal_type: "check" },
+    ],
+  });
+  f.state.habits[0].progressUnitId = "min";
+  f.state.habits[0].goal = { type: "quantity", target: 10, unitId: "min" };
+  assert.equal((await f.get()).streak, 2);
+  f.state.rows[1].quantity = 5;
+  assert.equal((await f.get()).streak, 1);
 });
 test("pagination respects exact row counts even when a project caps pages below 500", async () => {
   const f = fixture({
@@ -143,7 +170,7 @@ test("read failures and malformed/other-owner history never fabricate a streak",
     const f = fixture();
     if (mode === "failed") f.state.fail = true;
     if (mode === "owner") f.state.rows[0].habits.user_id = "another";
-    if (mode === "unit") f.state.rows[0].activity_logs.units = null;
+    if (mode === "unit") f.state.rows[0].units = null;
     await assert.rejects(f.get(), (e) => e.code === "COMPLETION_UNAVAILABLE");
   }
 });

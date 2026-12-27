@@ -210,7 +210,7 @@ try {
     0,
     "extra quantity after completion does not replay",
   );
-  backend.fail = "/habit_checkins";
+  backend.fail = "/activity_logs";
   await p.getByRole("button", { name: "查看今天的成就" }).click();
   await popup.getByRole("alert").waitFor();
   assert.deepEqual(

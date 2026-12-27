@@ -21,7 +21,7 @@ export function createCloudBackend({
     calls: [],
     inactive: new Set(),
     nextId: 1000,
-    checkinIds: new Map(),
+    activityIds: new Map(),
     fail: null,
     rewardAmount: null,
     rewards: new Map(),
@@ -178,8 +178,9 @@ export async function installCloudApi(context, backend, state) {
           const amount = backend.rewards.get(`${id}:${habit}:${date}`);
           return send(amount == null ? [] : [{ amount_delta: amount }]);
         }
-        if (path.endsWith("/habit_checkins")) {
+        if (path.endsWith("/activity_logs")) {
           if (
+            url.searchParams.get("user_id") !== `eq.${id}` ||
             url.searchParams.get("habits.user_id") !== `eq.${id}` ||
             url.searchParams.get("habits.is_active") !== "eq.true"
           )
@@ -188,21 +189,19 @@ export async function installCloudApi(context, backend, state) {
           const all = (await service.listActivities())
             .map((a) => {
               const key = `${id}:${a.id}`;
-              if (!backend.checkinIds.has(key))
-                backend.checkinIds.set(
+              if (!backend.activityIds.has(key))
+                backend.activityIds.set(
                   key,
-                  String(backend.checkinIds.size + 1),
+                  String(backend.activityIds.size + 1),
                 );
               return {
                 habit_id: a.habitId,
-                activity_id: backend.checkinIds.get(key),
+                id: backend.activityIds.get(key),
                 habit_date: a.habitDate,
                 goal_type: a.goalType,
                 habits: { user_id: id, is_active: true },
-                activity_logs: {
-                  quantity: a.quantity,
-                  units: { code: cloudUnit(a.unitId) },
-                },
+                quantity: a.quantity,
+                units: { code: cloudUnit(a.unitId) },
               };
             })
             .filter((a) =>
@@ -214,11 +213,7 @@ export async function installCloudApi(context, backend, state) {
                     : a.habit_date <= f.slice(4),
                 ),
             )
-            .sort(
-              (a, b) =>
-                Number(a.activity_id) - Number(b.activity_id) ||
-                a.habit_id.localeCompare(b.habit_id),
-            );
+            .sort((a, b) => Number(a.id) - Number(b.id));
           const offset = Number(url.searchParams.get("offset") || 0),
             limit = Number(url.searchParams.get("limit") || 500),
             rows = all.slice(offset, offset + limit);
